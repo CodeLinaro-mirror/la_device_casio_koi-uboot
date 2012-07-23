@@ -97,6 +97,7 @@ static inline int s5p_get_cpu_rev(void)
 static inline void s5p_set_cpu_id(void)
 {
 	unsigned int pro_id = (readl(EXYNOS4_PRO_ID) & 0x00FFF000) >> 12;
+	unsigned int rev_num = (readl(EXYNOS4_PRO_ID) & 0x000000F0) >> 4;
 
 	switch (pro_id) {
 	case 0x200:
@@ -115,6 +116,7 @@ static inline void s5p_set_cpu_id(void)
 	case 0x520:
 		/* Exynos5250 */
 		s5p_cpu_id = 0x5250;
+		s5p_cpu_rev = rev_num;
 		break;
 	}
 }
