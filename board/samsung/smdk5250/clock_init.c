@@ -33,7 +33,7 @@
 void system_clock_init()
 {
 	struct exynos5_clock *clk = (struct exynos5_clock *)EXYNOS5_CLOCK_BASE;
-
+#if 0
 	/*
 	 * MUX_APLL_SEL[0]: FINPLL = 0
 	 * MUX_CPU_SEL[6]: MOUTAPLL = 0
@@ -199,4 +199,5 @@ void system_clock_init()
 	 * MUX_{MPLL[20]}|{BPLL[24]}_USER_SEL: FOUT{MPLL|BPLL} = 1
 	 */
 	writel(CLK_SRC_TOP2_VAL, &clk->src_top2);
+#endif
 }
