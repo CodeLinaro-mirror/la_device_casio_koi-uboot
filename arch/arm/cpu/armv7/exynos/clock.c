@@ -262,18 +262,20 @@ static unsigned long exynos5_get_pwm_clk(void)
 {
 	struct exynos5_clock *clk =
 		(struct exynos5_clock *)samsung_get_base_clock();
-	unsigned long pclk, sclk;
+	unsigned long pclk, div_aclk_pre, div_aclk;
 	unsigned int ratio;
 
 	/*
 	 * CLK_DIV_PERIC3
 	 * PWM_RATIO [3:0]
 	 */
-	ratio = readl(&clk->div_peric3);
-	ratio = ratio & 0xf;
-	sclk = get_pll_clk(MPLL);
+	div_aclk_pre = readl(&clk->div_top1);
+	div_aclk_pre = (div_aclk_pre >> 24)& 0x7;
 
-	pclk = sclk / (ratio + 1);
+	div_aclk = readl(&clk->div_top0);
+	div_aclk = div_aclk& 0x7;
+
+	pclk = (get_pll_clk(MPLL) / (div_aclk_pre + 1)) / (div_aclk +1);
 
 	return pclk;
 }
