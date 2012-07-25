@@ -136,7 +136,17 @@ int board_mmc_init(bd_t *bis)
 		return err;
 	}
 
-	err = s5p_mmc_init(2, 4);
+	err = exynos_pinmux_config(PERIPH_ID_SDMMC0, PINMUX_FLAG_8BIT_MODE);
+	if (err) {
+		debug("MSHC0 not configured\n");
+		return err;
+	}
+
+	set_mmc_clk(PERIPH_ID_SDMMC2, 1);
+
+	set_mmc_clk(PERIPH_ID_SDMMC0, 1);
+
+	err = s5p_mmc_init(PERIPH_ID_SDMMC0, 8);
 	return err;
 }
 #endif

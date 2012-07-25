@@ -79,7 +79,25 @@
 #define CONFIG_GENERIC_MMC
 #define CONFIG_MMC
 #define CONFIG_SDHCI
+#define CONFIG_S5P_MSHC
 #define CONFIG_S5P_SDHCI
+
+#if defined(CONFIG_S5P_MSHC)
+#define CONFIG_SKIP_MMC_STOP_CMD
+#define MMC_MAX_CHANNEL         4
+#define USE_MMC0
+
+#define PHASE_DEVIDER           4
+
+#define SDR_CH0                 0x03030002
+#define DDR_CH0                 0x03020001
+
+#define SDR_CH2                 0x03020001
+#define DDR_CH2                 0x03030002
+
+#define SDR_CH4                 0x0
+#define DDR_CH4                 0x0
+#endif
 
 #define CONFIG_BOARD_EARLY_INIT_F
 
