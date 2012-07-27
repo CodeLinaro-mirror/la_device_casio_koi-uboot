@@ -363,11 +363,11 @@ struct exynos5_clock {
 	unsigned char	res31[0x1fc];
 	unsigned int	gate_ip_acp;
 	unsigned char	res32[0xfc];
-	unsigned int	clk_div_syslft;
+	unsigned int	div_syslft;
 	unsigned char	res33[0xc];
-	unsigned int	clk_div_stat_syslft;
+	unsigned int	div_stat_syslft;
 	unsigned char	res34[0x1c];
-	unsigned int	clk_gate_ip_syslft;
+	unsigned int	gate_ip_syslft;
 	unsigned char	res35[0xcc];
 	unsigned int	clkout_cmu_acp;
 	unsigned int	clkout_cmu_acp_div_stat;
