@@ -28,7 +28,7 @@
 #include <asm/arch/clock.h>
 #include <asm/arch/cpu.h>
 #include "setup.h"
-
+#if 0
 /* APLL : 1GHz */
 /* MCLK_CDREX: MCLK_CDREX_533*/
 /* LPDDR support: LPDDR2 */
@@ -460,3 +460,4 @@ void mem_ctrl_init()
 	val |= AREF_EN;
 	writel(val, &dmc->concontrol);
 }
+#endif

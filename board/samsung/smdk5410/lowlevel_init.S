@@ -67,20 +67,22 @@ lowlevel_init:
 	bic	r2, r2, r0		/* r2 <- unmasked bits of r2*/
 	cmp	r1, r2			/* compare r1, r2 */
 	beq	1f			/* r0 == r1 then skip sdram init */
-
+#if 0
 	/* init system clock */
 	bl	system_clock_init
 
 	/* Memory initialize */
 	bl	mem_ctrl_init
-
+#endif
 1:
 	bl	tzpc_init
 	ldmia	r13!, {ip,pc}
 
 wakeup_reset:
+#if 0
 	bl	system_clock_init
 	bl	mem_ctrl_init
+#endif
 	bl	tzpc_init
 
 exit_wakeup:

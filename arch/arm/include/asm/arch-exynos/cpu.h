@@ -135,6 +135,14 @@ static inline int cpu_is_##type(void)			\
 IS_SAMSUNG_TYPE(exynos4, 0x4)
 IS_SAMSUNG_TYPE(exynos5, 0x5)
 
+#define IS_SAMSUNG_PKG_TYPE(type, inform)			\
+static inline int exynos_pkg_is_##type(void)			\
+{							        \
+	return ((readl(EXYNOS4_PRO_ID) & 0x00000F00) >> 8)  == inform; \
+}
+
+IS_SAMSUNG_PKG_TYPE(pop, 0x2)
+
 #define SAMSUNG_BASE(device, base)				\
 static inline unsigned int samsung_get_base_##device(void)	\
 {								\

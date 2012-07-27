@@ -75,6 +75,10 @@
 
 #define TZPC_BASE_OFFSET		0x10000
 
+/* Memory Type */
+#undef CONFIG_LPDDR3
+#define CONFIG_DDR3
+
 /* SD/MMC configuration */
 #define CONFIG_GENERIC_MMC
 #define CONFIG_MMC
