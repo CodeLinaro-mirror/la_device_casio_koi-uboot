@@ -126,11 +126,19 @@ static inline char *s5p_get_cpu_name(void)
 	return EXYNOS_CPU_NAME;
 }
 
+#ifndef CONFIG_SPL_BUILD
 #define IS_SAMSUNG_TYPE(type, id)			\
 static inline int cpu_is_##type(void)			\
 {							\
 	return (s5p_cpu_id >> 12) == id;		\
 }
+#else
+#define IS_SAMSUNG_TYPE(type, id)			\
+static inline int cpu_is_##type(void)			\
+{							\
+	return ((readl(EXYNOS4_PRO_ID) & 0x00FFF000) >> 20) == id;      \
+}
+#endif
 
 IS_SAMSUNG_TYPE(exynos4, 0x4)
 IS_SAMSUNG_TYPE(exynos5, 0x5)

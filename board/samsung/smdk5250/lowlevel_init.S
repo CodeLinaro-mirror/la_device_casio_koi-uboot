@@ -36,6 +36,8 @@ lowlevel_init:
 	ldr	sp, =CONFIG_IRAM_STACK
 	stmdb	r13!, {ip,lr}
 
+	bl	relocate_code
+
 	/* check reset status */
 	ldr	r0, =(EXYNOS5_POWER_BASE + INFORM1_OFFSET)
 	ldr	r1, [r0]
@@ -79,13 +81,11 @@ lowlevel_init:
 	bl	mem_ctrl_init
 
 1:
-	bl	tzpc_init
 	ldmia	r13!, {ip,pc}
 
 wakeup_reset:
 	bl	system_clock_init
 	bl	mem_ctrl_init
-	bl	tzpc_init
 
 exit_wakeup:
 	/* Load return address and jump to kernel */
@@ -123,3 +123,57 @@ read_om:
 	str	r3, [r0]
 
 	mov	pc, lr
+
+/*
+ * Relocate code
+ */
+relocate_code:
+	adr	r0, nscode_base			@ r0: source address (start)
+	adr	r1, nscode_end			@ r1: source address (end)
+	ldr	r2, =CONFIG_PHY_IRAM_NS_BASE	@ r2: target address
+
+1:
+	ldmia	r0!, {r3-r6}
+	stmia	r2!, {r3-r6}
+	cmp	r0, r1
+	blt	1b
+
+	.word	0xF57FF04F			@dsb	sy
+	.word	0xF57FF06F			@isb	sy
+
+	mov	pc, lr
+
+/******************************************************************************/
+
+/*
+ * CPU1 waits here until CPU0 wake it up.
+ * - below code is copied to CONFIG_PHY_IRAM_NS_BASE, which is non-secure memory.
+ */
+nscode_base:
+	adr	r0, _ns_reg5
+	b	1f
+
+	.word	0x0			@ REG0: RESUME_ADDR
+	.word	0x0			@ REG1: RESUME_FLAG
+	.word	0x0			@ REG2
+	.word	0x0			@ REG3
+	.word	0x0			@ REG4
+_ns_reg5:
+	.word	0x0			@ REG5: CPU1_BOOT_REG
+	.word	0x0			@ REG6: REG_DIRECTGO_FLAG
+	.word	0x0			@ REG7: REG_DIRECTGO_ADDR
+	.word	0x0			@ REG8
+	.word	0x0			@ REG9
+
+	nop
+	nop
+
+1:
+cpu1_wait:
+	.word	0xE320F002			@ wfe instruction
+	ldr	r1, [r0]
+	cmp	r1, #0x0
+	bxne	r1
+	b	cpu1_wait
+	nop
+nscode_end:

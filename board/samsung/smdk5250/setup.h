@@ -359,5 +359,5 @@ void sdelay(unsigned long);
 void mem_ctrl_init(void);
 void system_clock_init(void);
 void tzpc_init(void);
-
+extern unsigned int second_boot_info;
 #endif
