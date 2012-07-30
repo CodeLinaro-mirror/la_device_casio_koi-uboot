@@ -60,9 +60,14 @@
 #define S5P_CHECK_DIDLE			0xBAD00000
 #define S5P_CHECK_LPA			0xABAD0000
 
+/* Offset for OM status registers */
+#define OM_STATUS_OFFSET                0x0
+
 /* Offset for inform registers */
 #define INFORM0_OFFSET			0x800
 #define INFORM1_OFFSET			0x804
+#define INFORM2_OFFSET			0x808
+#define INFORM3_OFFSET			0x80C
 
 /* Size of malloc() pool */
 #define CONFIG_SYS_MALLOC_LEN		(CONFIG_ENV_SIZE + (1 << 20))
@@ -129,6 +134,29 @@
 #define SDR_CH4                 0x0
 #define DDR_CH4                 0x0
 #endif
+
+/*
+ * Boot configuration
+ */
+#define BOOT_ONENAND		0x1
+#define BOOT_NAND		0x40000
+#define BOOT_MMCSD		0x3
+#define BOOT_NOR		0x4
+#define BOOT_SEC_DEV		0x5
+#define BOOT_EMMC		0x6
+#define BOOT_EMMC_4_4		0x7
+#define BOOT_USB                0x100
+
+/*
+ *  Boot device
+ */
+#define SDMMC_CH2               0x0
+#define SDMMC_CH0               0x4
+#define EMMC                    0x14
+#define SATA                    0x18
+#define SPI_SF                  0x28
+#define SFMC                    0x34
+#define USB                     0x40
 
 #define CONFIG_BOARD_EARLY_INIT_F
 
