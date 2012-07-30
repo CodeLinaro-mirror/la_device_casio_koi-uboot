@@ -28,6 +28,7 @@
 #include <asm/arch/mmc.h>
 #include <asm/arch/pinmux.h>
 #include <asm/arch/sromc.h>
+#include <asm/arch/pmic.h>
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -59,8 +60,59 @@ static int smc9115_pre_init(void)
 }
 #endif
 
+static void display_pmic_info(void)
+{
+	unsigned char read_vol_arm;
+	unsigned char read_vol_int;
+	unsigned char read_vol_g3d;
+	unsigned char read_vol_mif;
+	unsigned char read_vol_mem;
+	unsigned char read_vol_apll;
+	unsigned char pmic_id;
+
+	/* read ID */
+	IIC0_ERead(MAX8997_ADDR, MAX8997_ID, &pmic_id);
+
+	if (pmic_id == 0x77) {
+		/* MAX8997 */
+		printf("PMIC: MAX8997\n");
+		IIC0_ERead(MAX8997_ADDR, MAX8997_BUCK1TV_DVS, &read_vol_arm);
+		IIC0_ERead(MAX8997_ADDR, MAX8997_BUCK2TV_DVS, &read_vol_int);
+		IIC0_ERead(MAX8997_ADDR, MAX8997_BUCK3TV_DVS, &read_vol_g3d);
+		IIC0_ERead(MAX8997_ADDR, MAX8997_BUCK4TV_DVS, &read_vol_mif);
+		IIC0_ERead(MAX8997_ADDR, MAX8997_LDO10CTRL, &read_vol_apll);
+
+		printf("ARM: %dmV\t", ((unsigned int)read_vol_arm * 25) + 650);
+		printf("INT: %dmV\t", ((unsigned int)read_vol_int * 25) + 650);
+		printf("G3D: %dmV\n", ((unsigned int)read_vol_g3d * 50) + 750);
+		printf("MIF: %dmV\t", ((unsigned int)read_vol_mif * 25) + 650);
+		printf("APLL: %dmV\n",	((unsigned int)(read_vol_apll & 0x3F)
+					* 50) + 800);
+	} else if (pmic_id >= 0x0 && pmic_id <= 0x5) {
+		/* S5M8767 */
+		printf("PMIC: S5M8767\n");
+	} else {
+		/* MAX77686 */
+		printf("PMIC: MAX77686\n");
+		IIC0_ERead(MAX77686_ADDR, MAX77686_BUCK2TV_DVS1, &read_vol_arm);
+		IIC0_ERead(MAX77686_ADDR, MAX77686_BUCK3TV_DVS1, &read_vol_int);
+		IIC0_ERead(MAX77686_ADDR, MAX77686_BUCK4TV_DVS1, &read_vol_g3d);
+		IIC0_ERead(MAX77686_ADDR, MAX77686_BUCK1OUT, &read_vol_mif);
+		IIC0_ERead(MAX77686_ADDR, MAX77686_BUCK5OUT, &read_vol_mem);
+
+		printf("ARM: %dmV\t", ((unsigned int)(read_vol_arm >> 1) * 25) + 600);
+		printf("INT: %dmV\t", ((unsigned int)(read_vol_int >> 1) * 25) + 600);
+		printf("G3D: %dmV\n", ((unsigned int)(read_vol_g3d >> 1)* 25) + 600);
+		printf("MIF: %dmV\t", ((unsigned int)(read_vol_mif & 0x3F) * 50) + 750);
+		printf("MEM: %dmV\n", ((unsigned int)(read_vol_mem & 0x3F) * 50) + 750);
+
+	}
+}
+
 int board_init(void)
 {
+	display_pmic_info();
+
 	gd->bd->bi_boot_params = (PHYS_SDRAM_1 + 0x100UL);
 	return 0;
 }

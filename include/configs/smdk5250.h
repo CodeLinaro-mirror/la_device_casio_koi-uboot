@@ -79,6 +79,33 @@
 #undef CONFIG_LPDDR3
 #define CONFIG_DDR3
 
+/* Power Management is enabled */
+#define CONFIG_PM
+/* POP TYPE */
+#define CONFIG_PM_VDD_ARM	        1200
+#define CONFIG_PM_VDD_INT	        1000
+#define CONFIG_PM_VDD_G3D	        1200
+#define CONFIG_PM_VDD_MIF	        1100
+#define CONFIG_PM_VDD_MEM               1250
+#define CONFIG_PM_VDDQ_M1_M2	        1250
+/* SCP TYPE */
+#if defined(CONFIG_LPDDR3)
+/* LPDDR3 */
+#define CONFIG_SCP_PM_VDD_ARM	        1200
+#define CONFIG_SCP_PM_VDD_INT	        1000
+#define CONFIG_SCP_PM_VDD_G3D	        1200
+#define CONFIG_SCP_PM_VDD_MIF	        1100
+#define CONFIG_SCP_PM_VDD_MEM           1250
+#define CONFIG_SCP_PM_VDDQ_M1_M2	1250
+#else
+/* DDR3L */
+#define CONFIG_SCP_PM_VDD_ARM	        1200
+#define CONFIG_SCP_PM_VDD_INT	        1000
+#define CONFIG_SCP_PM_VDD_G3D	        1200
+#define CONFIG_SCP_PM_VDD_MIF	        1100
+#define CONFIG_SCP_PM_VDDQ_M1_M2	1350
+#endif /* CONFIG_LPDDR3 */
+
 /* SD/MMC configuration */
 #define CONFIG_GENERIC_MMC
 #define CONFIG_MMC

@@ -55,6 +55,8 @@ lowlevel_init:
 	cmp	r1, r2
 	beq	wakeup_reset
 
+	bl	pmic_init
+
 	/*
 	 * If U-boot is already running in RAM, no need to relocate U-Boot.
 	 * Memory controller must be configured before relocating U-Boot
