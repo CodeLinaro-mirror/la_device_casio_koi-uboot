@@ -261,8 +261,9 @@ int do_mmcops(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		state = MMC_INVALID;
 
 	if (state != MMC_INVALID) {
-		struct mmc *mmc = find_mmc_device(curr_device);
-		int idx = 2;
+		int dev = simple_strtoul(argv[2], NULL, 10);
+		struct mmc *mmc = find_mmc_device(dev);
+		int idx = 3;
 		u32 blk, cnt, n;
 		void *addr;
 
@@ -313,9 +314,9 @@ int do_mmcops(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 U_BOOT_CMD(
 	mmc, 6, 1, do_mmcops,
 	"MMC sub system",
-	"read addr blk# cnt\n"
-	"mmc write addr blk# cnt\n"
-	"mmc erase blk# cnt\n"
+	"mmc read [dev] addr blk# cnt\n"
+	"mmc write [dev] addr blk# cnt\n"
+	"mmc erase [dev] blk# cnt\n"
 	"mmc rescan\n"
 	"mmc part - lists available partition on current mmc device\n"
 	"mmc dev [dev] [part] - show or set current mmc device [partition]\n"
