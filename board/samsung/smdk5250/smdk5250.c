@@ -60,6 +60,16 @@ static int smc9115_pre_init(void)
 }
 #endif
 
+static void display_bl1_version(void)
+{
+	char bl1_version[9] = {0};
+
+	/* display BL1 version */
+	printf("\nTrustZone Enabled BSP");
+	strncpy(&bl1_version[0], (char *)0x0204f810, 8);
+	printf("\nBL1 version: %s\n", &bl1_version[0]);
+}
+
 static void display_pmic_info(void)
 {
 	unsigned char read_vol_arm;
@@ -111,6 +121,8 @@ static void display_pmic_info(void)
 
 int board_init(void)
 {
+	display_bl1_version();
+
 	display_pmic_info();
 
 	gd->bd->bi_boot_params = (PHYS_SDRAM_1 + 0x100UL);
