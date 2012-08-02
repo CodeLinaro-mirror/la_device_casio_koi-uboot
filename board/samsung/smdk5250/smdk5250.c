@@ -29,6 +29,7 @@
 #include <asm/arch/pinmux.h>
 #include <asm/arch/sromc.h>
 #include <asm/arch/pmic.h>
+#include <asm/arch/sysreg.h>
 
 DECLARE_GLOBAL_DATA_PTR;
 
@@ -59,6 +60,16 @@ static int smc9115_pre_init(void)
 	return 0;
 }
 #endif
+
+static void i2c_interrupt_src_init(void)
+{
+	struct exynos5_sysreg *sysreg =
+		(struct exynos5_sysreg *)samsung_get_base_sysreg();
+
+	/* I2C interrupt source is for i2c, not for USI */
+	writel(0x0, (unsigned int)&sysreg->i2c_cfg);
+
+}
 
 static void display_bl1_version(void)
 {
@@ -126,6 +137,9 @@ int board_init(void)
 	display_pmic_info();
 
 	gd->bd->bi_boot_params = (PHYS_SDRAM_1 + 0x100UL);
+
+	i2c_interrupt_src_init();
+
 	return 0;
 }
 
