@@ -564,39 +564,36 @@ static void mshci_change_clock(struct mshci_host *host, uint clock)
 	return;
 }
 
-#define DDR	1
-#define SDR	0
-
 static void s5p_mshc_set_ios(struct mmc *mmc)
 {
 	struct mshci_host *host = mmc->priv;
-	u32 mode;
+	u32 mode = 0;
 
 	if (mmc->clock > 0)
 		mshci_change_clock(host, mmc->clock);
 
 	if (mmc->bus_width == 0x8) {
-//	if (mmc->bus_width == MMC_BUS_WIDTH_8) {
 		dbg("MMC_BUS_WIDTH_8\n");
 		mshci_writel(host, (0x1<<16), MSHCI_CTYPE);
-		mode = SDR;
+		mode = (mmc->host_caps) & MMC_MODE_DDR;
 	} else if (mmc->bus_width == 0x4) {
-//	} else if (mmc->bus_width == MMC_BUS_WIDTH_4) {
 		dbg("MMC_BUS_WIDTH_4\n");
 		mshci_writel(host, (0x1<<0), MSHCI_CTYPE);
-		mode = SDR;
-#if 0
-	} else if (mmc->bus_width == MMC_BUS_WIDTH_8_DDR) {
-		dbg("MMC_BUS_WIDTH_8_DDR\n");
-		mshci_writel(host, (0x1<<16), MSHCI_CTYPE);
-	} else if (mmc->bus_width == MMC_BUS_WIDTH_4_DDR) {
-		dbg("BUS_WIDTH_4_DDR\n");
-		mshci_writel(host, (0x1<<0), MSHCI_CTYPE);
-#endif
+		mode = (mmc->host_caps) & MMC_MODE_DDR;
 	} else {
 		dbg("BUS_WIDTH_1\n");
 		mshci_writel(host, (0x0<<0), MSHCI_CTYPE);
-		mode = SDR;
+	}
+
+	/* Support DDR Mode */
+	if (mode) {
+		dbg("MMC DDR MODE\n");
+		mshci_writel(host, (0x1<<16), MSHCI_UHS_REG);
+	} else {
+		dbg("MMC SDR MODE\n");
+		mshci_writel(host,
+				mshci_readl(host, MSHCI_UHS_REG) & ~(0x1<<16),
+				MSHCI_UHS_REG);
 	}
 
 	if (host->version >= 0x240a) {
