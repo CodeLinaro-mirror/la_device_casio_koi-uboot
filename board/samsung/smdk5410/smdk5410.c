@@ -1,180 +1,190 @@
 /*
- * (C) Copyright 2011 Samsung Electronics Co. Ltd
+ * Copyright (C) 2012 Samsung Electronics
  *
  * See file CREDITS for list of people who contributed to this
  * project.
  *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License version 2 as
- * published by the Free Software Foundation.
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public License as
+ * published by the Free Software Foundation; either version 2 of
+ * the License, or (at your option) any later version.
  *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place, Suite 330, Boston,
+ * MA 02111-1307 USA
  */
 
 #include <common.h>
+#include <asm/io.h>
+#include <netdev.h>
 #include <asm/arch/cpu.h>
 #include <asm/arch/gpio.h>
-#include <asm/arch/pmic.h>
-
-unsigned int OmPin;
+#include <asm/arch/mmc.h>
+#include <asm/arch/pinmux.h>
+#include <asm/arch/sromc.h>
 
 DECLARE_GLOBAL_DATA_PTR;
-extern int nr_dram_banks;
-unsigned int second_boot_info = 0xffffffff;
 
+#ifdef CONFIG_SMC911X
+static int smc9115_pre_init(void)
+{
+	u32 smc_bw_conf, smc_bc_conf;
+	int err;
+
+	/* Ethernet needs data bus width of 16 bits */
+	smc_bw_conf = SROMC_DATA16_WIDTH(CONFIG_ENV_SROM_BANK)
+			| SROMC_BYTE_ENABLE(CONFIG_ENV_SROM_BANK);
+
+	smc_bc_conf = SROMC_BC_TACS(0x01) | SROMC_BC_TCOS(0x01)
+			| SROMC_BC_TACC(0x06) | SROMC_BC_TCOH(0x01)
+			| SROMC_BC_TAH(0x0C)  | SROMC_BC_TACP(0x09)
+			| SROMC_BC_PMC(0x01);
+
+	/* Select and configure the SROMC bank */
+	err = exynos_pinmux_config(PERIPH_ID_SROMC,
+				CONFIG_ENV_SROM_BANK | PINMUX_FLAG_16BIT);
+	if (err) {
+		debug("SROMC not configured\n");
+		return err;
+	}
+
+	s5p_config_sromc(CONFIG_ENV_SROM_BANK, smc_bw_conf, smc_bc_conf);
+	return 0;
+}
+#endif
 
 int board_init(void)
 {
-	u8 read_vol_arm;
-	u8 read_vol_int;
-	u8 read_vol_g3d;
-	u8 read_vol_mif;
-	u8 read_vol_kfc;
-	u8 read_buck;
-	char bl1_version[9] = {0};
-
-	/* display BL1 version */
-#ifdef CONFIG_TRUSTZONE
-	printf("\nTrustZone Enabled BSP");
-	strncpy(&bl1_version[0], (char *)(CONFIG_PHY_IRAM_NS_BASE + 0x810), 8);
-#else
-	strncpy(&bl1_version[0], (char *)0x02022fc8, 8);
-#endif
-	printf("\nBL1 version: %s\n", &bl1_version[0]);
-
-#if defined(CONFIG_PM)
-	IIC0_ERead(0xcc, 0x26, &read_vol_mif);
-	IIC0_ERead(0xcc, 0x28, &read_vol_arm);
-	IIC0_ERead(0xcc, 0x2a, &read_vol_int);
-	IIC0_ERead(0xcc, 0x2c, &read_vol_g3d);
-	IIC0_ERead(0xcc, 0x34, &read_vol_kfc);
-	printf("vol_mif: %x\n", read_vol_mif);
-	printf("vol_arm: %x\n", read_vol_arm);
-	printf("vol_int: %x\n", read_vol_int);
-	printf("vol_g3d: %x\n", read_vol_g3d);
-	printf("vol_kfc: %x\n", read_vol_kfc);
-#endif
-
-	/* legacy - need to check */
-	*(unsigned int *)0x10050234 = 0;
-
-	gd->bd->bi_arch_number = MACH_TYPE;
-
-	gd->bd->bi_boot_params = (PHYS_SDRAM_1+0x100);
-
-	OmPin = INF_REG3_REG;
-	printf("\nChecking Boot Mode ...");
-	if (OmPin == BOOT_ONENAND) {
-		printf(" OneNand\n");
-	} else if (OmPin == BOOT_NAND) {
-		printf(" NAND\n");
-	} else if (OmPin == BOOT_MMCSD) {
-		printf(" SDMMC\n");
-	} else if (OmPin == BOOT_EMMC) {
-		printf(" EMMC4.3\n");
-	} else if (OmPin == BOOT_EMMC_4_4) {
-		printf(" EMMC4.41\n");
-	} else {
-		printf(" Please check OM_pin\n");
-	}
-
+	gd->bd->bi_boot_params = (PHYS_SDRAM_1 + 0x100UL);
 	return 0;
 }
 
 int dram_init(void)
 {
+	gd->ram_size	= get_ram_size((long *)PHYS_SDRAM_1, PHYS_SDRAM_1_SIZE)
+			+ get_ram_size((long *)PHYS_SDRAM_2, PHYS_SDRAM_2_SIZE)
+			+ get_ram_size((long *)PHYS_SDRAM_3, PHYS_SDRAM_3_SIZE)
+			+ get_ram_size((long *)PHYS_SDRAM_4, PHYS_SDRAM_4_SIZE)
+			+ get_ram_size((long *)PHYS_SDRAM_5, PHYS_SDRAM_7_SIZE)
+			+ get_ram_size((long *)PHYS_SDRAM_6, PHYS_SDRAM_7_SIZE)
+			+ get_ram_size((long *)PHYS_SDRAM_7, PHYS_SDRAM_7_SIZE)
+			+ get_ram_size((long *)PHYS_SDRAM_8, PHYS_SDRAM_8_SIZE);
 	return 0;
 }
 
 void dram_init_banksize(void)
 {
-		nr_dram_banks = CONFIG_NR_DRAM_BANKS;
-		gd->bd->bi_dram[0].start = PHYS_SDRAM_1;
-		gd->bd->bi_dram[0].size = PHYS_SDRAM_1_SIZE;
-		gd->bd->bi_dram[1].start = PHYS_SDRAM_2;
-		gd->bd->bi_dram[1].size = PHYS_SDRAM_2_SIZE;
-		gd->bd->bi_dram[2].start = PHYS_SDRAM_3;
-		gd->bd->bi_dram[2].size = PHYS_SDRAM_3_SIZE;
-		gd->bd->bi_dram[3].start = PHYS_SDRAM_4;
-		gd->bd->bi_dram[3].size = PHYS_SDRAM_4_SIZE;
-#ifdef CONFIG_CPU_EXYNOS5410_EVT1
-		gd->bd->bi_dram[4].start = PHYS_SDRAM_5;
-		gd->bd->bi_dram[4].size = PHYS_SDRAM_5_SIZE;
-		gd->bd->bi_dram[5].start = PHYS_SDRAM_6;
-		gd->bd->bi_dram[5].size = PHYS_SDRAM_6_SIZE;
-		gd->bd->bi_dram[6].start = PHYS_SDRAM_7;
-		gd->bd->bi_dram[6].size = PHYS_SDRAM_7_SIZE;
-		gd->bd->bi_dram[7].start = PHYS_SDRAM_8;
-		gd->bd->bi_dram[7].size = PHYS_SDRAM_8_SIZE;
-#endif
-
-#ifdef CONFIG_TRUSTZONE
-	gd->bd->bi_dram[nr_dram_banks - 1].size -= CONFIG_TRUSTZONE_RESERVED_DRAM;
-#endif
-
+	gd->bd->bi_dram[0].start = PHYS_SDRAM_1;
+	gd->bd->bi_dram[0].size = get_ram_size((long *)PHYS_SDRAM_1,
+							PHYS_SDRAM_1_SIZE);
+	gd->bd->bi_dram[1].start = PHYS_SDRAM_2;
+	gd->bd->bi_dram[1].size = get_ram_size((long *)PHYS_SDRAM_2,
+							PHYS_SDRAM_2_SIZE);
+	gd->bd->bi_dram[2].start = PHYS_SDRAM_3;
+	gd->bd->bi_dram[2].size = get_ram_size((long *)PHYS_SDRAM_3,
+							PHYS_SDRAM_3_SIZE);
+	gd->bd->bi_dram[3].start = PHYS_SDRAM_4;
+	gd->bd->bi_dram[3].size = get_ram_size((long *)PHYS_SDRAM_4,
+							PHYS_SDRAM_4_SIZE);
+	gd->bd->bi_dram[4].start = PHYS_SDRAM_5;
+	gd->bd->bi_dram[4].size = get_ram_size((long *)PHYS_SDRAM_5,
+							PHYS_SDRAM_5_SIZE);
+	gd->bd->bi_dram[5].start = PHYS_SDRAM_6;
+	gd->bd->bi_dram[5].size = get_ram_size((long *)PHYS_SDRAM_6,
+							PHYS_SDRAM_6_SIZE);
+	gd->bd->bi_dram[6].start = PHYS_SDRAM_7;
+	gd->bd->bi_dram[6].size = get_ram_size((long *)PHYS_SDRAM_7,
+							PHYS_SDRAM_7_SIZE);
+	gd->bd->bi_dram[7].start = PHYS_SDRAM_8;
+	gd->bd->bi_dram[7].size = get_ram_size((long *)PHYS_SDRAM_8,
+							PHYS_SDRAM_8_SIZE);
 }
 
 int board_eth_init(bd_t *bis)
 {
-	int rc = 0;
-
-	return rc;
+#ifdef CONFIG_SMC911X
+	if (smc9115_pre_init())
+		return -1;
+	return smc911x_initialize(0, CONFIG_SMC911X_BASE);
+#endif
+	return 0;
 }
 
 #ifdef CONFIG_DISPLAY_BOARDINFO
 int checkboard(void)
 {
-	printf("Board:\tSMDK5250\n");
+	printf("\nBoard: SMDK5410\n");
 
 	return 0;
-
 }
 #endif
 
-int board_late_init(void)
-{
-	/*
-	GPIO_Init();
-	GPIO_SetFunctionEach(eGPIO_X0, eGPIO_0, 0);
-	GPIO_SetPullUpDownEach(eGPIO_X0, eGPIO_0, 0);
-
-	udelay(10);
-	if (GPIO_GetDataEach(eGPIO_X0, eGPIO_0) == 0 || second_boot_info == 1)
-		setenv("bootcmd", CONFIG_BOOTCOMMAND2);*/
-
-	if (second_boot_info == 1)
-		printf("###Secondary Boot###\n");
-
-	return 0;
-}
-
+#ifdef CONFIG_GENERIC_MMC
 int board_mmc_init(bd_t *bis)
 {
-#ifdef CONFIG_S3C_HSMMC
-	setup_hsmmc_clock();
-	setup_hsmmc_cfg_gpio();
+	int err;
 
-	/* legacy - need to check */
-	smdk_s5p_mshc_init();
-#if 0
-	if (OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
-		smdk_s5p_mshc_init();
-		smdk_s3c_hsmmc_init();
-	} else {
-		smdk_s3c_hsmmc_init();
-		smdk_s5p_mshc_init();
+	err = exynos_pinmux_config(PERIPH_ID_SDMMC2, PINMUX_FLAG_NONE);
+	if (err) {
+		debug("SDMMC2 not configured\n");
+		return err;
 	}
+
+	err = exynos_pinmux_config(PERIPH_ID_SDMMC0, PINMUX_FLAG_8BIT_MODE);
+	if (err) {
+		debug("MSHC0 not configured\n");
+		return err;
+	}
+
+	set_mmc_clk(PERIPH_ID_SDMMC2, 1);
+
+	set_mmc_clk(PERIPH_ID_SDMMC0, 1);
+
+	err = s5p_mmc_init(PERIPH_ID_SDMMC0, 8);
+	return err;
+}
 #endif
-#endif
+
+static int board_uart_init(void)
+{
+	int err;
+
+	err = exynos_pinmux_config(PERIPH_ID_UART0, PINMUX_FLAG_NONE);
+	if (err) {
+		debug("UART0 not configured\n");
+		return err;
+	}
+
+	err = exynos_pinmux_config(PERIPH_ID_UART1, PINMUX_FLAG_NONE);
+	if (err) {
+		debug("UART1 not configured\n");
+		return err;
+	}
+
+	err = exynos_pinmux_config(PERIPH_ID_UART2, PINMUX_FLAG_NONE);
+	if (err) {
+		debug("UART2 not configured\n");
+		return err;
+	}
+
+	err = exynos_pinmux_config(PERIPH_ID_UART3, PINMUX_FLAG_NONE);
+	if (err) {
+		debug("UART3 not configured\n");
+		return err;
+	}
+
 	return 0;
 }
 
-#ifdef CONFIG_ENABLE_MMU
-ulong virt_to_phy_exynos5410(ulong addr)
+#ifdef CONFIG_BOARD_EARLY_INIT_F
+int board_early_init_f(void)
 {
-	if ((0xc0000000 <= addr) && (addr < 0xe0000000))
-		return (ulong)(addr - 0xc0000000 + 0x40000000);
-
-	return addr;
+	return board_uart_init();
 }
 #endif
-

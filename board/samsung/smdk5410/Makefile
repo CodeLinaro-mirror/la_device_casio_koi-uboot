@@ -1,11 +1,5 @@
 #
-# (C) Copyright 2000, 2001, 2002
-# Wolfgang Denk, DENX Software Engineering, wd@denx.de.
-#
-# (C) Copyright 2008
-# Guennadi Liakhovetki, DENX Software Engineering, <lg@denx.de>
-#
-# (C) Copyright 2011 Samsung Electronics Co. Ltd
+# Copyright (C) 2012 Samsung Electronics
 #
 # See file CREDITS for list of people who contributed to this
 # project.
@@ -30,29 +24,29 @@ include $(TOPDIR)/config.mk
 
 LIB	= $(obj)lib$(BOARD).o
 
-SOBJS-y	:= lowlevel_init.o
-COBJS-y	:= pmic.o
-COBJS-y	+= smc.o
-ifdef CONFIG_CPU_EXYNOS5410_EVT1
-COBJS-y	+= dmc.o
-else
-SOBJS-y	+= mem_init_smdk5410.o
+SOBJS	:= lowlevel_init.o
+
+COBJS	:= clock_init.o
+COBJS	+= dmc_init.o
+COBJS	+= tzpc_init.o
+
+ifndef CONFIG_SPL_BUILD
+COBJS	+= smdk5410.o
 endif
-SOBJS-y	+= clock_init_smdk5410.o
-COBJS-y	+= smdk5410.o
 
-SRCS    := $(SOBJS-y:.o=.S) $(COBJS-y:.o=.c)
-OBJS	:= $(addprefix $(obj),$(COBJS-y))
-SOBJS	:= $(addprefix $(obj),$(SOBJS-y))
+ifdef CONFIG_SPL_BUILD
+COBJS	+= mmc_boot.o
+endif
 
-$(LIB):	$(obj).depend $(SOBJS) $(OBJS)
-	$(call cmd_link_o_target, $(SOBJS) $(OBJS))
+SRCS	:= $(SOBJS:.o=.S) $(COBJS:.o=.c)
+OBJS	:= $(addprefix $(obj),$(COBJS) $(SOBJS))
 
-clean:
-	rm -f $(SOBJS) $(OBJS)
+ALL	:=	 $(obj).depend $(LIB)
 
-distclean:	clean
-	rm -f $(LIB) core *.bak $(obj).depend
+all:	$(ALL)
+
+$(LIB):	$(OBJS)
+	$(call cmd_link_o_target, $(OBJS))
 
 #########################################################################
 
