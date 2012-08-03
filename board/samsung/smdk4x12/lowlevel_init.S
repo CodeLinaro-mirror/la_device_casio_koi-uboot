@@ -26,6 +26,8 @@
 #include <version.h>
 #include <asm/arch/cpu.h>
 
+#include "smdk4412_val.h"
+
 /*
  * Register usages:
  *
@@ -391,6 +393,14 @@ uart_asm_init:
 	str	r1, [r0, #0x00]			@ EXYNOS4_GPIO_A0_OFFSET
 	ldr	r1, =0x00222222
 	str	r1, [r0, #0x20]			@ EXYNOS4_GPIO_A1_OFFSET
+
+	ldr	r0, =EXYNOS4_CLOCK_BASE
+	ldr	r1, =CLK_SRC_PERIL0_VAL
+	ldr	r2, =0x0C250
+	str	r1, [r0, r2]
+	ldr	r1, =CLK_DIV_PERIL0_VAL
+	ldr	r2, =0x0C550
+	str	r1, [r0, r2]
 
 	ldr r0, =EXYNOS4_UART_BASE
 	add r0, r0, #EXYNOS4_DEFAULT_UART_OFFSET

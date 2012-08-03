@@ -161,6 +161,10 @@ struct exynos4_clock {
 	unsigned char	res38[0x8c];
 	unsigned int	clkout_cmu_top;
 	unsigned int	clkout_cmu_top_div_stat;
+#ifdef	CONFIG_EXYNOS4x12
+	unsigned char	res64[0x3700];
+	unsigned int	mpll_con0;
+#endif
 	unsigned char	res39[0x37f8];
 	unsigned int	src_dmc;
 	unsigned char	res40[0xfc];
@@ -200,7 +204,9 @@ struct exynos4_clock {
 	unsigned char	res53[0xf4];
 	unsigned int	apll_con0;
 	unsigned int	apll_con1;
+#ifndef	CONFIG_EXYNOS4x12
 	unsigned int	mpll_con0;
+#endif
 	unsigned int	mpll_con1;
 	unsigned char	res54[0xf0];
 	unsigned int	src_cpu;
