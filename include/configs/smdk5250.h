@@ -28,8 +28,10 @@
 /* High Level Configuration Options */
 #define CONFIG_SAMSUNG			/* in a SAMSUNG core */
 #define CONFIG_S5P			/* S5P Family */
-#define CONFIG_EXYNOS5			/* which is in a Exynos5 Family */
-#define CONFIG_SMDK5250			/* which is in a SMDK5250 */
+#define CONFIG_ARCH_EXYNOS		/* which is in a Exynos Family */
+#define CONFIG_ARCH_EXYNOS5	        /* which is in a Exynos5 Family */
+#define CONFIG_CPU_EXYNOS5250		/* which is in a Exynos5250 */
+#define CONFIG_MACH_SMDK5250		/* which is in a SMDK5250 */
 
 #include <asm/arch/cpu.h>		/* get chip and board defs */
 
@@ -187,10 +189,46 @@
 #define CONFIG_ZERO_BOOTDELAY_CHECK
 
 /* USB */
-#define CONFIG_CMD_USB
-#define CONFIG_USB_EHCI
-#define CONFIG_USB_EHCI_EXYNOS
-#define CONFIG_USB_STORAGE
+#undef CONFIG_CMD_USB
+/* EHCI : 2.0 Host */
+#undef CONFIG_USB_EHCI
+#undef CONFIG_USB_EHCI_EXYNOS
+#undef CONFIG_USB_STORAGE
+
+/* OHCI : Host 1.0 */
+#define CONFIG_USB_OHCI
+#define CONFIG_EXYNOS_USBD3
+#undef CONFIG_USB_CPUMODE
+
+#ifndef CONFIG_EXYNOS_USBD3
+#undef CONFIG_S3C_USBD
+#endif
+
+#define USBD_DOWN_ADDR                  0x40000000
+#define EXYNOS_SYSREG_BASE              EXYNOS5_SYSREG_BASE
+#define EXYNOS_POWER_BASE               EXYNOS5_POWER_BASE
+
+/*
+ * USBD 3.0 SFR
+ */
+#define USBDEVICE3_LINK_BASE		0x12000000
+#define USBDEVICE3_PHYCTRL_BASE		0x12100000
+
+#define EXYNOS_USB_PHY_BASE             EXYNOS5_USBPHY_BASE
+#define EXYNOS_USB_LINK_BASE            EXYNOS5_USBOTG_BASE
+
+/*
+ * FASTBOOT
+ */
+#define CONFIG_FASTBOOT
+#define CFG_FASTBOOT_SDMMCBSP
+/* Fastboot variables */
+#define CFG_FASTBOOT_TRANSFER_BUFFER            (0x48000000)
+#define CFG_FASTBOOT_TRANSFER_BUFFER_SIZE       (0x30000000)   /* 768MB */
+#define CFG_FASTBOOT_ADDR_KERNEL                (0x40008000)
+#define CFG_FASTBOOT_ADDR_RAMDISK               (0x41000000)
+#define CFG_FASTBOOT_PAGESIZE                   (2048)  // Page size of booting device
+#define CFG_FASTBOOT_SDMMC_BLOCKSIZE            (512)   // Block size of sdmmc
 
 /* MMC SPL */
 #define CONFIG_SPL

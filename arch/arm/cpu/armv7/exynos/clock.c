@@ -374,6 +374,45 @@ static unsigned long exynos5_get_uart_clk(int dev_index)
 	return uclk;
 }
 
+/* exynos4: get the usbdrd clock */
+static unsigned int exynos4_get_usbdrd_clk(void)
+{
+	/* TODO */
+	return 0;
+}
+
+/* exynos5: get the usbdrd clock */
+static unsigned long exynos5_get_usbdrd_clk(void)
+{
+	struct exynos5_clock *clk =
+		(struct exynos5_clock *)samsung_get_base_clock();
+	unsigned int addr;
+	unsigned int sel;
+	unsigned int ratio;
+	unsigned long sclk;
+
+	sel = readl(&clk->src_fsys);
+	sel = (sel >> 28) & 0xf;
+
+	if (sel == 0x0)
+		sclk = get_pll_clk(MPLL);
+	else {
+		printf("Can't get SCLK_CPLL\n");
+		return 0;
+	}
+
+	/*
+	 * CLK_DIV_FSYS0
+	 * USBDRD30_RATIO[27:24], SATA_RATIO[23:20]
+	 */
+	addr = (unsigned int)&clk->div_fsys0;
+	ratio = readl(addr);
+
+	ratio = (ratio >> 24) & 0xff;
+
+	return (sclk / (ratio + 1));
+}
+
 /* exynos4: set the mmc clock */
 static void exynos4_set_mmc_clk(int dev_index, unsigned int div)
 {
@@ -681,6 +720,14 @@ unsigned long get_uart_clk(int dev_index)
 		return exynos5_get_uart_clk(dev_index);
 	else
 		return exynos4_get_uart_clk(dev_index);
+}
+
+unsigned long get_usbdrd_clk(void)
+{
+	if (cpu_is_exynos5())
+		return exynos5_get_usbdrd_clk();
+	else
+		return exynos4_get_usbdrd_clk();
 }
 
 void set_mmc_clk(int dev_index, unsigned int div)
