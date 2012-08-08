@@ -87,7 +87,7 @@ lowlevel_init:
 1:
 	/* for UART */
 	bl uart_asm_init
-	bl tzpc_init
+	//bl tzpc_init
 	pop	{pc}
 
 wakeup_reset:

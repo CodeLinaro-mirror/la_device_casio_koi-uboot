@@ -28,7 +28,7 @@
 /* High Level Configuration Options */
 #define CONFIG_SAMSUNG			1	/* in a SAMSUNG core */
 #define CONFIG_S5P			1	/* S5P Family */
-#define CONFIG_EXYNOS4x12		1	/* which is a EXYNOS4x12 SoC */
+#define CONFIG_EXYNOS4X12		1	/* which is a EXYNOS4x12 SoC */
 #define CONFIG_SMDKV310			1	/* working with SMDKV310*/
 
 #include <asm/arch/cpu.h>		/* get chip and board defs */
@@ -93,6 +93,21 @@
 
 #define CONFIG_BOOTDELAY		3
 #define CONFIG_ZERO_BOOTDELAY_CHECK
+
+/* USB */
+#undef CONFIG_CMD_USB
+/* EHCI : 2.0 Host */
+#undef CONFIG_USB_EHCI
+#undef CONFIG_USB_EHCI_EXYNOS
+#undef CONFIG_USB_STORAGE
+
+/* OHCI : Host 1.0 */
+#define CONFIG_USB_OHCI
+#undef CONFIG_USB_CPUMODE
+
+#define CONFIG_S3C_USBD
+
+#define USBD_DOWN_ADDR                  0x40000000
 
 /* MMC SPL */
 #define CONFIG_SPL
