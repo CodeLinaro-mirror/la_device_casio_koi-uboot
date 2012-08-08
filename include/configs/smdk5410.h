@@ -30,18 +30,48 @@
 #define CONFIG_S5P			/* S5P Family */
 #define CONFIG_EXYNOS5			/* which is in a Exynos5 Family */
 #define CONFIG_SMDK5410			/* which is in a SMDK5410 */
+#define CONFIG_CPU_EXYNOS5410		/* which is in a Exynos5410 */
+#define CONFIG_CPU_EXYNOS5410_EVT1	/* which is in a Exynos5410 EVT1 */
+/*
+#define CONFIG_MACH_UNIVERSAL5410 */
+
+/* Clock Speed Selection */
+#ifdef CONFIG_MACH_UNIVERSAL5410
+#define CONFIG_CLK_ARM_900
+#define CONFIG_CLK_KFC_432
+#else
+#define CONFIG_CLK_ARM_1000
+#define CONFIG_CLK_KFC_330
+#endif
+
+/* Memory type	*/
+#define CONFIG_LPDDR3
+
+/* MCLK_CDREX	*/
+#define MCLK_CDREX_800			1
 
 #include <asm/arch/cpu.h>		/* get chip and board defs */
 
 #define CONFIG_ARCH_CPU_INIT
 #define CONFIG_DISPLAY_CPUINFO
-#define CONFIG_DISPLAY_BOARDINFO
+/*
+#define CONFIG_BOARD_EARLY_INIT_F
+#define CONFIG_DISPLAY_BOARDINFO */
 
 /* Keep L2 Cache Disabled */
 #define CONFIG_SYS_DCACHE_OFF
 
 #define CONFIG_SYS_SDRAM_BASE		0x40000000
 #define CONFIG_SYS_TEXT_BASE		0x43E00000
+
+/* TRUSTZONE */
+#define CONFIG_TRUSTZONE
+#define CONFIG_TRUSTZONE_RESERVED_DRAM	0x100000
+#ifdef CONFIG_TRUSTZONE
+#define CONFIG_BOOTLOADER_MONITOR
+#define CONFIG_PHY_IRAM_BASE		(0x02020000)
+#define CONFIG_PHY_IRAM_NS_BASE		(CONFIG_PHY_IRAM_BASE + 0x53000)
+#endif
 
 /* input clock of PLL: SMDK5410 has 24MHz input clock */
 #define CONFIG_SYS_CLK_FREQ		24000000
@@ -63,13 +93,15 @@
 /* Offset for inform registers */
 #define INFORM0_OFFSET			0x800
 #define INFORM1_OFFSET			0x804
+#define INFORM2_OFFSET			0x808
+#define INFORM3_OFFSET			0x80C
 
 /* Size of malloc() pool */
 #define CONFIG_SYS_MALLOC_LEN		(CONFIG_ENV_SIZE + (1 << 20))
 
 /* select serial console configuration */
 #define CONFIG_SERIAL_MULTI
-#define CONFIG_SERIAL1			/* use SERIAL 1 */
+#define CONFIG_SERIAL2			/* use SERIAL 2 */
 #define CONFIG_BAUDRATE			115200
 #define EXYNOS5_DEFAULT_UART_OFFSET	0x010000
 
@@ -99,8 +131,6 @@
 #define DDR_CH4                 0x0
 #endif
 
-#define CONFIG_BOARD_EARLY_INIT_F
-
 /* PWM */
 #define CONFIG_PWM
 
@@ -115,7 +145,6 @@
 #define CONFIG_CMD_MMC
 #define CONFIG_CMD_EXT2
 #define CONFIG_CMD_FAT
-#define CONFIG_CMD_NET
 
 #define CONFIG_BOOTDELAY		3
 #define CONFIG_ZERO_BOOTDELAY_CHECK
@@ -128,7 +157,6 @@
 
 /* MMC SPL */
 #define CONFIG_SPL
-#define COPY_BL2_FNPTR_ADDR	0x02020030
 
 #define CONFIG_BOOTCOMMAND	"mmc read 40007000 451 2000; bootm 40007000"
 
@@ -187,10 +215,45 @@
 
 /* Secure FW size configuration */
 #ifdef	CONFIG_SECURE_BL1_ONLY
-#define	CONFIG_SEC_FW_SIZE		(8 << 10)	/* 8KB */
+#define	CONFIG_SEC_FW_SIZE		(15 << 10)	/* 8KB */
 #else
 #define	CONFIG_SEC_FW_SIZE		0
 #endif
+
+/* Power Management is enabled */
+#define CONFIG_PM
+#ifdef CONFIG_MACH_UNIVERSAL5410
+#define CONFIG_PM_VDD_ARM	1.00
+#define CONFIG_PM_VDD_KFC	1.00
+#define CONFIG_PM_VDD_INT	0.95
+#define CONFIG_PM_VDD_G3D	1.00
+#define CONFIG_PM_VDD_MIF	1.00
+#else
+#define CONFIG_PM_VDD_ARM	1.20
+#define CONFIG_PM_VDD_KFC	1.20
+#define CONFIG_PM_VDD_INT	0.95
+#define CONFIG_PM_VDD_G3D	1.20
+#define CONFIG_PM_VDD_MIF	1.00
+#endif
+
+/* Boot configuration */
+#define BOOT_ONENAND		0x1
+#define BOOT_NAND		0x40000
+#define BOOT_MMCSD		0x3
+#define BOOT_NOR		0x4
+#define BOOT_SEC_DEV		0x5
+#define BOOT_EMMC		0x6
+#define BOOT_EMMC_4_4		0x7
+#define BOOT_USB                0x100
+
+/* Boot device */
+#define SDMMC_CH2               0x0
+#define SDMMC_CH0               0x4
+#define EMMC                    0x14
+#define SATA                    0x18
+#define SPI_SF                  0x28
+#define SFMC                    0x34
+#define USB                     0x40
 
 /* Configuration of BL1, BL2, ENV Blocks on mmc */
 #define CONFIG_RES_BLOCK_SIZE	(512)
@@ -206,18 +269,15 @@
 #define BL2_START_OFFSET	(CONFIG_BL2_OFFSET/512)
 #define BL2_SIZE_BLOC_COUNT	(CONFIG_BL2_SIZE/512)
 #define CONFIG_DOS_PARTITION
-#define CFG_PARTITION_START     0x4000000
+#define CFG_PARTITION_START	0x4000000
 
-#define CONFIG_IRAM_STACK	0x02050000
+#define CONFIG_IRAM_STACK	0x02074000
 
 #define CONFIG_SYS_INIT_SP_ADDR	(CONFIG_SYS_LOAD_ADDR - 0x1000000)
 
 /* Ethernet Controllor Driver */
 #ifdef CONFIG_CMD_NET
-#define CONFIG_SMC911X
-#define CONFIG_SMC911X_BASE		0x5000000
-#define CONFIG_SMC911X_16_BIT
-#define CONFIG_ENV_SROM_BANK		1
+#define CONFIG_NET_MULTI
 #endif /*CONFIG_CMD_NET*/
 
 /* Enable devicetree support */

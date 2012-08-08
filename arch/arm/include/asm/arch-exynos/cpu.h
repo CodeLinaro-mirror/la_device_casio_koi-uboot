@@ -68,7 +68,11 @@
 #define EXYNOS5_DMC_PHY1_BASE		0x10C10000
 #define EXYNOS5_GPIO_PART3_BASE		0x10D10000
 #define EXYNOS5_DMC_CTRL_BASE		0x10DD0000
+#ifdef CONFIG_CPU_EXYNOS5410
+#define EXYNOS5_GPIO_PART1_BASE		0x13400000
+#else
 #define EXYNOS5_GPIO_PART1_BASE		0x11400000
+#endif
 #define EXYNOS5_MIPI_DSIM_BASE		0x11D00000
 #define EXYNOS5_USB_HOST_EHCI_BASE	0x12110000
 #define EXYNOS5_USBPHY_BASE		0x12130000
@@ -83,6 +87,8 @@
 #define EXYNOS5_ADC_BASE		DEVICE_NOT_AVAILABLE
 #define EXYNOS5_MODEM_BASE		DEVICE_NOT_AVAILABLE
 
+#define __REG(x)			(*(unsigned int *)(x))
+
 #ifndef __ASSEMBLY__
 #include <asm/io.h>
 /* CPU detection macros */
@@ -96,7 +102,11 @@ static inline int s5p_get_cpu_rev(void)
 
 static inline void s5p_set_cpu_id(void)
 {
+#ifdef CONFIG_CPU_EXYNOS5410
+	unsigned int pro_id = (readl(EXYNOS4_PRO_ID) & 0x0FFFF000) >> 12;
+#else
 	unsigned int pro_id = (readl(EXYNOS4_PRO_ID) & 0x00FFF000) >> 12;
+#endif
 	unsigned int rev_num = (readl(EXYNOS4_PRO_ID) & 0x000000F0) >> 4;
 
 	switch (pro_id) {
@@ -118,6 +128,11 @@ static inline void s5p_set_cpu_id(void)
 		s5p_cpu_id = 0x5250;
 		s5p_cpu_rev = rev_num;
 		break;
+	case 0x5410:
+		/* Exynos5410 */
+		s5p_cpu_id = 0x5410;
+		s5p_cpu_rev = rev_num;
+		break;
 	}
 }
 
@@ -133,11 +148,19 @@ static inline int cpu_is_##type(void)			\
 	return (s5p_cpu_id >> 12) == id;		\
 }
 #else
+#ifdef CONFIG_CPU_EXYNOS5410
+#define IS_SAMSUNG_TYPE(type, id)			\
+static inline int cpu_is_##type(void)			\
+{							\
+	return ((readl(EXYNOS4_PRO_ID) & 0x0FFFF000) >> 24) == id;      \
+}
+#else
 #define IS_SAMSUNG_TYPE(type, id)			\
 static inline int cpu_is_##type(void)			\
 {							\
 	return ((readl(EXYNOS4_PRO_ID) & 0x00FFF000) >> 20) == id;      \
 }
+#endif
 #endif
 
 IS_SAMSUNG_TYPE(exynos4, 0x4)

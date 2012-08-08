@@ -25,43 +25,71 @@
 #include <netdev.h>
 #include <asm/arch/cpu.h>
 #include <asm/arch/gpio.h>
+#include <asm/arch/pmic.h>
 #include <asm/arch/mmc.h>
 #include <asm/arch/pinmux.h>
 #include <asm/arch/sromc.h>
 
+unsigned int OmPin;
+
 DECLARE_GLOBAL_DATA_PTR;
+unsigned int second_boot_info = 0xffffffff;
 
-#ifdef CONFIG_SMC911X
-static int smc9115_pre_init(void)
-{
-	u32 smc_bw_conf, smc_bc_conf;
-	int err;
-
-	/* Ethernet needs data bus width of 16 bits */
-	smc_bw_conf = SROMC_DATA16_WIDTH(CONFIG_ENV_SROM_BANK)
-			| SROMC_BYTE_ENABLE(CONFIG_ENV_SROM_BANK);
-
-	smc_bc_conf = SROMC_BC_TACS(0x01) | SROMC_BC_TCOS(0x01)
-			| SROMC_BC_TACC(0x06) | SROMC_BC_TCOH(0x01)
-			| SROMC_BC_TAH(0x0C)  | SROMC_BC_TACP(0x09)
-			| SROMC_BC_PMC(0x01);
-
-	/* Select and configure the SROMC bank */
-	err = exynos_pinmux_config(PERIPH_ID_SROMC,
-				CONFIG_ENV_SROM_BANK | PINMUX_FLAG_16BIT);
-	if (err) {
-		debug("SROMC not configured\n");
-		return err;
-	}
-
-	s5p_config_sromc(CONFIG_ENV_SROM_BANK, smc_bw_conf, smc_bc_conf);
-	return 0;
-}
-#endif
 
 int board_init(void)
 {
-	gd->bd->bi_boot_params = (PHYS_SDRAM_1 + 0x100UL);
+	u8 read_vol_arm, read_vol_kfc;
+	u8 read_vol_int, read_vol_g3d;
+	u8 read_vol_mif;
+	u8 read_buck;
+
+	char bl1_version[9] = {0};
+
+	/* display BL1 version */
+#ifdef CONFIG_TRUSTZONE
+	printf("\nTrustZone Enabled BSP");
+	strncpy(&bl1_version[0], (char *)(CONFIG_PHY_IRAM_NS_BASE + 0x810), 8);
+#else
+	strncpy(&bl1_version[0], (char *)0x02022fc8, 8);
+#endif
+	printf("\nBL1 version: %s\n", &bl1_version[0]);
+
+#if defined(CONFIG_PM)
+	IIC0_ERead(0xcc, 0x26, &read_vol_mif);
+	IIC0_ERead(0xcc, 0x28, &read_vol_arm);
+	IIC0_ERead(0xcc, 0x2a, &read_vol_int);
+	IIC0_ERead(0xcc, 0x2c, &read_vol_g3d);
+	IIC0_ERead(0xcc, 0x34, &read_vol_kfc);
+	printf("vol_mif: %x\n", read_vol_mif);
+	printf("vol_arm: %x\n", read_vol_arm);
+	printf("vol_int: %x\n", read_vol_int);
+	printf("vol_g3d: %x\n", read_vol_g3d);
+	printf("vol_kfc: %x\n", read_vol_kfc);
+#endif
+
+	/* legacy - need to check */
+	*(unsigned int *)0x10050234 = 0;
+
+	gd->bd->bi_arch_number = MACH_TYPE_SMDK5410;
+
+	gd->bd->bi_boot_params = (PHYS_SDRAM_1+0x100);
+
+	OmPin = __REG(EXYNOS5_POWER_BASE + INFORM3_OFFSET);
+	printf("\nChecking Boot Mode ...");
+	if (OmPin == BOOT_ONENAND) {
+		printf(" OneNand\n");
+	} else if (OmPin == BOOT_NAND) {
+		printf(" NAND\n");
+	} else if (OmPin == BOOT_MMCSD) {
+		printf(" SDMMC\n");
+	} else if (OmPin == BOOT_EMMC) {
+		printf(" EMMC4.3\n");
+	} else if (OmPin == BOOT_EMMC_4_4) {
+		printf(" EMMC4.41\n");
+	} else {
+		printf(" Please check OM_pin\n");
+	}
+
 	return 0;
 }
 
@@ -108,11 +136,6 @@ void dram_init_banksize(void)
 
 int board_eth_init(bd_t *bis)
 {
-#ifdef CONFIG_SMC911X
-	if (smc9115_pre_init())
-		return -1;
-	return smc911x_initialize(0, CONFIG_SMC911X_BASE);
-#endif
 	return 0;
 }
 

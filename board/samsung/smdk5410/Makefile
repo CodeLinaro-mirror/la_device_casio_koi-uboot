@@ -26,9 +26,10 @@ LIB	= $(obj)lib$(BOARD).o
 
 SOBJS	:= lowlevel_init.o
 
-COBJS	:= clock_init.o
+COBJS	:= pmic.o
+COBJS	+= smc.o
+SOBJS	+= clock_init.o
 COBJS	+= dmc_init.o
-COBJS	+= tzpc_init.o
 
 ifndef CONFIG_SPL_BUILD
 COBJS	+= smdk5410.o

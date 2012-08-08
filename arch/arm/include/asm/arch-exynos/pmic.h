@@ -13,19 +13,33 @@
 #ifndef __PMIC_H__
 #define __PMIC_H__
 
+#ifdef CONFIG_CPU_EXYNOS5410
+#define GPD1CON		*(volatile unsigned long *)(0x13400040)
+#define GPD1DAT		*(volatile unsigned long *)(0x13400044)
+#define GPD1PUD		*(volatile unsigned long *)(0x13400048)
+#else
 #define GPD1CON		*(volatile unsigned long *)(0x114000C0)
 #define GPD1DAT		*(volatile unsigned long *)(0x114000C4)
 #define GPD1PUD		*(volatile unsigned long *)(0x114000C8)
+#endif
+
 #ifdef CONFIG_SMDKC220
 #define GPA1CON		*(volatile unsigned long *)(0x11400020)
 #define GPA1DAT		*(volatile unsigned long *)(0x11400024)
 #define GPA1PUD		*(volatile unsigned long *)(0x11400028)
 #endif
 
+#ifdef CONFIG_MACH_UNIVERSAL5410
+#define IIC0_ESCL_Hi	GPD1DAT |= (0x1<<3)
+#define IIC0_ESCL_Lo	GPD1DAT &= ~(0x1<<3)
+#define IIC0_ESDA_Hi	GPD1DAT |= (0x1<<2)
+#define IIC0_ESDA_Lo	GPD1DAT &= ~(0x1<<2)
+#else
 #define IIC0_ESCL_Hi	GPD1DAT |= (0x1<<1)
 #define IIC0_ESCL_Lo	GPD1DAT &= ~(0x1<<1)
 #define IIC0_ESDA_Hi	GPD1DAT |= (0x1<<0)
 #define IIC0_ESDA_Lo	GPD1DAT &= ~(0x1<<0)
+#endif
 
 #define IIC1_ESCL_Hi	GPD1DAT |= (0x1<<3)
 #define IIC1_ESCL_Lo	GPD1DAT &= ~(0x1<<3)
@@ -39,11 +53,19 @@
 #define IIC3_ESDA_Lo	GPA1DAT &= ~(0x1<<2)
 #endif
 
+#ifdef CONFIG_MACH_UNIVERSAL5410
+#define IIC0_ESCL_INP	GPD1CON &= ~(0xf<<12)
+#define IIC0_ESCL_OUTP	GPD1CON = (GPD1CON & ~(0xf<<12))|(0x1<<12)
+
+#define IIC0_ESDA_INP	GPD1CON &= ~(0xf<<8)
+#define IIC0_ESDA_OUTP	GPD1CON = (GPD1CON & ~(0xf<<8))|(0x1<<8)
+#else
 #define IIC0_ESCL_INP	GPD1CON &= ~(0xf<<4)
 #define IIC0_ESCL_OUTP	GPD1CON = (GPD1CON & ~(0xf<<4))|(0x1<<4)
 
 #define IIC0_ESDA_INP	GPD1CON &= ~(0xf<<0)
 #define IIC0_ESDA_OUTP	GPD1CON = (GPD1CON & ~(0xf<<0))|(0x1<<0)
+#endif
 
 #define IIC1_ESCL_INP	GPD1CON &= ~(0xf<<12)
 #define IIC1_ESCL_OUTP	GPD1CON = (GPD1CON & ~(0xf<<12))|(0x1<<12)
@@ -87,6 +109,12 @@ extern void pmic8767_init(void);
 #define CALC_MAXIM77686_BUCK234_VOLT(x) 	( (x<600) ? 0 : ((x-600)/12.5) )
 #define CALC_MAXIM77686_LDO1267815_VOLT(x)	( (x<800) ? 0 : ((x-800)/25) )
 #define CALC_MAXIM77686_ALL_LDO_VOLT(x)         ( (x<800) ? 0 : ((x-800)/50) )
+
+#ifdef CONFIG_CPU_EXYNOS5410
+#define VDD_BASE_VOLT	1.0
+#define VDD_BASE_VAL	0x40
+#define CONFIG_PM_CALC_VOLT(x)	(VDD_BASE_VAL + ((x - VDD_BASE_VOLT) * 20 * 8))
+#endif
 
 typedef enum
 {

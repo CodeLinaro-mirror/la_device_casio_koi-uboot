@@ -270,22 +270,16 @@ void pmic_init(void)
 	float vdd_arm, vdd_kfc;
 	float vdd_int, vdd_g3d;
 
-	vdd_arm = CONFIG_PM_VDD_ARM;
-	vdd_kfc = CONFIG_PM_VDD_KFC;
-	vdd_int = CONFIG_PM_VDD_INT;
-	vdd_g3d = CONFIG_PM_VDD_G3D;
+	vdd_arm = CONFIG_PM_CALC_VOLT(CONFIG_PM_VDD_ARM);
+	vdd_kfc = CONFIG_PM_CALC_VOLT(CONFIG_PM_VDD_KFC);
+	vdd_int = CONFIG_PM_CALC_VOLT(CONFIG_PM_VDD_INT);
+	vdd_g3d = CONFIG_PM_CALC_VOLT(CONFIG_PM_VDD_G3D);
 
 	IIC0_ESetport();
-#ifdef CONFIG_MACH_UNIVERSAL5410
-	IIC0_EWrite(0xcc, 0x28, 0x40); // BUCK2 VDD_ARM
-	IIC0_EWrite(0xcc, 0x2a, 0x38); // BUCK3 VDD_INT
-	IIC0_EWrite(0xcc, 0x2c, 0x40); // BUCK4 VDD_G3D
-#else
-	IIC0_EWrite(0xcc, 0x28, 0x60); // BUCK2 VDD_ARM
-	IIC0_EWrite(0xcc, 0x2a, 0x38); // BUCK3 VDD_INT
-	IIC0_EWrite(0xcc, 0x2c, 0x60); // BUCK4 VDD_G3D
-	IIC0_EWrite(0xcc, 0x34, 0x60); // BUCK6 VDD_KFC
-#endif
+	IIC0_EWrite(0xcc, 0x28, vdd_arm); // BUCK2 VDD_ARM
+	IIC0_EWrite(0xcc, 0x2a, vdd_int); // BUCK3 VDD_INT
+	IIC0_EWrite(0xcc, 0x2c, vdd_g3d); // BUCK4 VDD_G3D
+	IIC0_EWrite(0xcc, 0x34, vdd_kfc); // BUCK6 VDD_KFC
 
 	IIC0_EWrite(0xcc, 0x43, 0xD4); // LDO7 always on
 	IIC0_EWrite(0xcc, 0x49, 0xE8); // LDO13 always on
@@ -305,12 +299,8 @@ void pmic_late_init(void)
 {
 	float vdd_mif;
 
-	vdd_mif = CONFIG_PM_VDD_MIF;
+	vdd_mif = CONFIG_PM_CALC_VOLT(CONFIG_PM_VDD_MIF);
 
 	IIC0_ESetport();
-#ifdef CONFIG_MACH_UNIVERSAL5410
-	IIC0_EWrite(0xcc, 0x26, 0x40); // BUCK1 VDD_MIF
-#else
-	IIC0_EWrite(0xcc, 0x26, 0x40); // BUCK1 VDD_MIF
-#endif
+	IIC0_EWrite(0xcc, 0x26, vdd_mif); // BUCK1 VDD_MIF
 }
