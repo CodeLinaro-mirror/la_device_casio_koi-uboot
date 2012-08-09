@@ -24,6 +24,7 @@
 #include <asm/io.h>
 #include <netdev.h>
 #include <asm/arch/cpu.h>
+#include <asm/arch/power.h>
 #include <asm/arch/gpio.h>
 #include <asm/arch/mmc.h>
 #include <asm/arch/pinmux.h>
@@ -206,7 +207,10 @@ int checkboard(void)
 #ifdef CONFIG_GENERIC_MMC
 int board_mmc_init(bd_t *bis)
 {
-	int err;
+	struct exynos5_power *pmu = (struct exynos5_power *)EXYNOS5_POWER_BASE;
+	int err, OmPin;
+
+	OmPin = readl(&pmu->inform3);
 
 	err = exynos_pinmux_config(PERIPH_ID_SDMMC2, PINMUX_FLAG_NONE);
 	if (err) {
@@ -220,11 +224,33 @@ int board_mmc_init(bd_t *bis)
 		return err;
 	}
 
-	set_mmc_clk(PERIPH_ID_SDMMC2, 1);
+	switch (OmPin) {
+	case BOOT_EMMC_4_4:
+#if defined(USE_MMC0)
+		set_mmc_clk(PERIPH_ID_SDMMC0, 1);
 
-	set_mmc_clk(PERIPH_ID_SDMMC0, 1);
+		err = s5p_mmc_init(PERIPH_ID_SDMMC0, 8);
+#endif
+#if defined(USE_MMC2)
+		set_mmc_clk(PERIPH_ID_SDMMC2, 1);
 
-	err = s5p_mmc_init(PERIPH_ID_SDMMC0, 8);
+		err = s5p_mmc_init(PERIPH_ID_SDMMC2, 4);
+#endif
+		break;
+	default:
+#if defined(USE_MMC2)
+		set_mmc_clk(PERIPH_ID_SDMMC2, 1);
+
+		err = s5p_mmc_init(PERIPH_ID_SDMMC2, 4);
+#endif
+#if defined(USE_MMC0)
+		set_mmc_clk(PERIPH_ID_SDMMC0, 1);
+
+		err = s5p_mmc_init(PERIPH_ID_SDMMC0, 8);
+#endif
+		break;
+	}
+
 	return err;
 }
 #endif

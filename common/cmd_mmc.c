@@ -270,6 +270,8 @@ int do_mmcops(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		void *addr;
 		int part, err;
 
+		curr_device = dev;
+
 		if (state != MMC_ERASE) {
 			addr = (void *)simple_strtoul(argv[idx], NULL, 16);
 			++idx;
