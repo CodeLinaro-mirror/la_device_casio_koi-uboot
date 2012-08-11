@@ -154,16 +154,9 @@ wakeup_reset:
 	bl	mem_ctrl_init
 
 exit_wakeup:
-	/* Load return address and jump to kernel */
-	ldr	r0, =(EXYNOS5_POWER_BASE + INFORM0_OFFSET)
+	bl	relocate_code
 
-	/* r1 = physical address of exynos5_cpu_resume function*/
-	ldr	r1, [r0]
-
-	/* Jump to kernel */
-	mov	pc, r1
-	nop
-	nop
+	b       warmboot
 
 read_om:
 	/* Read booting information */
