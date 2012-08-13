@@ -46,11 +46,27 @@ u32 get_device_type(void)
 #ifdef CONFIG_DISPLAY_CPUINFO
 int print_cpuinfo(void)
 {
+#ifdef CONFIG_EXYNOS5
+	unsigned int cpuid;
+	unsigned int subrev;
+
+	__asm__ __volatile__("mrc p15, 0, %0, c0, c0, 0":"=r"(cpuid));
+	subrev = (readl(EXYNOS5_PRO_ID) & 0x0000000F);
+
+	printf("CPU: %s%x Rev%x.%x [Samsung SOC on SMP Platform Base on ARM CortexA%d]\n"	\
+		, s5p_get_cpu_name(), s5p_cpu_id, s5p_cpu_rev, subrev, ((cpuid >> 4) & 0xf));
+
+#ifdef CONFIG_CPU_EXYNOS5410
+	/*
+	printf("APLL = %ldMHz, MPLL = %ldMHz\n", get_APLL_CLK()/1000000, get_MPLL_CLK()/1000000);*/
+#endif
+#else
 	char buf[32];
 
 	printf("CPU:\t%s%X@%sMHz\n",
 			s5p_get_cpu_name(), s5p_cpu_id,
 			strmhz(buf, get_arm_clk()));
+#endif
 
 	return 0;
 }

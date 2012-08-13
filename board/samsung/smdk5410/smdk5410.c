@@ -132,6 +132,10 @@ void dram_init_banksize(void)
 	gd->bd->bi_dram[7].start = PHYS_SDRAM_8;
 	gd->bd->bi_dram[7].size = get_ram_size((long *)PHYS_SDRAM_8,
 							PHYS_SDRAM_8_SIZE);
+
+#ifdef CONFIG_TRUSTZONE
+	gd->bd->bi_dram[CONFIG_NR_DRAM_BANKS - 1].size -= CONFIG_TRUSTZONE_RESERVED_DRAM;
+#endif
 }
 
 int board_eth_init(bd_t *bis)
@@ -211,3 +215,20 @@ int board_early_init_f(void)
 	return board_uart_init();
 }
 #endif
+
+int board_late_init(void)
+{
+	/*
+	GPIO_Init();
+	GPIO_SetFunctionEach(eGPIO_X0, eGPIO_0, 0);
+	GPIO_SetPullUpDownEach(eGPIO_X0, eGPIO_0, 0);
+
+	udelay(10);
+	if (GPIO_GetDataEach(eGPIO_X0, eGPIO_0) == 0 || second_boot_info == 1)
+		setenv("bootcmd", CONFIG_BOOTCOMMAND2);*/
+
+	if (second_boot_info == 1)
+		printf("###Secondary Boot###\n");
+
+	return 0;
+}

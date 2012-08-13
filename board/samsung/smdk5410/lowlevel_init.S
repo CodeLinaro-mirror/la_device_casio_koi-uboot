@@ -455,7 +455,7 @@ ns_svc_entry:
 	bne	wait_for_addr
 
 	/* clear INFORM1 for security reason  */
-	ldr	r0, =(EXYNOS5_POWER_BASE + INFORM3_OFFSET)
+	ldr	r0, =(EXYNOS5_POWER_BASE + INFORM1_OFFSET)
 	ldr	r1, [r0]
 	cmp	r1, #0x0
 	movne	r1, #0x0

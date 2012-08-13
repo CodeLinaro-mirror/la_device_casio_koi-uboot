@@ -111,7 +111,7 @@ extern void pmic8767_init(void);
 #define CALC_MAXIM77686_ALL_LDO_VOLT(x)         ( (x<800) ? 0 : ((x-800)/50) )
 
 #ifdef CONFIG_CPU_EXYNOS5410
-#define VDD_BASE_VOLT	1.0
+#define VDD_BASE_VOLT	1.00
 #define VDD_BASE_VAL	0x40
 #define CONFIG_PM_CALC_VOLT(x)	(VDD_BASE_VAL + ((x - VDD_BASE_VOLT) * 20 * 8))
 #endif
