@@ -520,12 +520,8 @@ static void mshci_change_clock(struct mshci_host *host, uint clock)
 
 	#ifdef USE_MMC4
 	/* Calculate SCLK_MMC4 */
-	if (host->ioaddr == (void *)ELFIN_HSMMC_4_BASE) {
-		div_mmc = (CLK_DIV_FSYS3 & (0x0000000f)) + 1;
-		div_mmc_pre = ((CLK_DIV_FSYS3 & (0x0000ff00))>>8) + 1;
-		mpll_clock = get_MPLL_CLK();
-		sclk_mmc = (mpll_clock / div_mmc) / div_mmc_pre;
-	}
+	dev_index = ((u32)(host->ioaddr) >> 16) & 0xf;
+	sclk_mmc = get_mmc_clk(dev_index);
 	#endif
 	dbg("sclk_mmc: %dKHz\n", sclk_mmc / KHZ);
 	dbg("Phase Shift CLK: %dKHz\n", (sclk_mmc / host->phase_devide) / KHZ);

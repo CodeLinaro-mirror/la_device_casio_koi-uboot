@@ -424,18 +424,29 @@ static void exynos4_set_mmc_clk(int dev_index, unsigned int div)
 	/*
 	 * CLK_DIV_FSYS1
 	 * MMC0_PRE_RATIO [15:8], MMC1_PRE_RATIO [31:24]
+	 * MMC0_RATIO [3:0],      MMC1_RATIO [16:19]
 	 * CLK_DIV_FSYS2
 	 * MMC2_PRE_RATIO [15:8], MMC3_PRE_RATIO [31:24]
+	 * MMC2_RATIO [3:0],      MMC3_RATIO [16:19]
+	 * CLK_DIV_FSYS3
+	 * MMC4_PRE_RATIO [15:8]
+	 * MMC4_RATIO [3:0]
 	 */
 	if (dev_index < 2) {
 		addr = (unsigned int)&clk->div_fsys1;
-	} else {
+	} else if (2 <= dev_index && dev_index < 4) {
 		addr = (unsigned int)&clk->div_fsys2;
 		dev_index -= 2;
+	} else {
+		addr = (unsigned int)&clk->div_fsys3;
+		dev_index = 0;
 	}
 
 	val = readl(addr);
+	/* clear MMCx_PRE_RATIO */
 	val &= ~(0xff << ((dev_index << 4) + 8));
+	/* clear MMCx_RATIO */
+	val &= ~(0xff << (dev_index << 4));
 	val |= (div & 0xff) << ((dev_index << 4) + 8);
 	writel(val, addr);
 }
@@ -475,9 +486,53 @@ static void exynos5_set_mmc_clk(int dev_index, unsigned int div)
 /* exynos4: get the mmc clock */
 static unsigned int exynos4_get_mmc_clk(int dev_index)
 {
-	/* TODO */
-	printf("exynos4_get_mmc_clk\n");
-	return 0;
+	struct exynos4_clock *clk =
+		(struct exynos4_clock *)samsung_get_base_clock();
+	unsigned int addr;
+	unsigned int sel;
+	unsigned int pre_ratio, ratio;
+	unsigned long sclk;
+
+	sel = readl(&clk->src_fsys);
+	sel = (sel >> (dev_index << 2)) & 0xf;
+
+	if (sel == 0x6)
+		sclk = get_pll_clk(MPLL);
+	else if (sel == 0x7)
+		sclk = get_pll_clk(EPLL);
+	else if (sel == 0x8)
+		sclk = get_pll_clk(VPLL);
+	else
+		return 0;
+
+	/*
+	 * CLK_DIV_FSYS1
+	 * MMC0_PRE_RATIO [15:8], MMC1_PRE_RATIO [31:24]
+	 * MMC0_RATIO [3:0],	  MMC1_RATIO [16:19]
+	 * CLK_DIV_FSYS2
+	 * MMC2_PRE_RATIO [15:8], MMC3_PRE_RATIO [31:24]
+	 * MMC2_RATIO [3:0],	  MMC3_RATIO [16:19]
+	 * CLK_DIV_FSYS3
+	 * MMC4_PRE_RATIO [15:8]
+	 * MMC4_RATIO [3:0]
+	 */
+	if (dev_index < 2) {
+		addr = (unsigned int)&clk->div_fsys1;
+	} else if (2 <= dev_index && dev_index < 4) {
+		addr = (unsigned int)&clk->div_fsys2;
+		dev_index -= 2;
+	} else {
+		addr = (unsigned int)&clk->div_fsys3;
+		dev_index = 0;
+	}
+
+	ratio = readl(addr);
+	/* get MMCx_PRE_RATIO */
+	pre_ratio = (ratio >> ((dev_index << 4) + 8)) & 0xff;
+	/* get MMCx_RATIO */
+	ratio = (ratio >> (dev_index << 4)) & 0xff;
+
+	return (sclk / (pre_ratio + 1)) / (ratio + 1);
 }
 
 /* exynos5: get the mmc clock */
@@ -518,9 +573,9 @@ static unsigned long exynos5_get_mmc_clk(int dev_index)
 	}
 
 	ratio = readl(addr);
-	/* clear MMCx_PRE_RATIO */
+	/* get MMCx_PRE_RATIO */
 	pre_ratio = (ratio >> ((dev_index << 4) + 8)) & 0xff;
-	/* clear MMCx_RATIO */
+	/* get MMCx_RATIO */
 	ratio = (ratio >> (dev_index << 4)) & 0xff;
 
 	return (sclk / (pre_ratio + 1)) / (ratio + 1);

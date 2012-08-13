@@ -74,6 +74,19 @@
 #define CONFIG_MMC
 #define CONFIG_SDHCI
 #define CONFIG_S5P_SDHCI
+#define CONFIG_S5P_MSHC
+
+#if defined(CONFIG_S5P_MSHC)
+#define CONFIG_SKIP_MMC_STOP_CMD
+#define MMC_MAX_CHANNEL		5
+
+#define USE_MMC4
+
+#define PHASE_DEVIDER			4
+
+#define SDR_CH4			0x00010001
+#define DDR_CH4			0x00010001
+#endif
 
 /* PWM */
 #define CONFIG_PWM			1

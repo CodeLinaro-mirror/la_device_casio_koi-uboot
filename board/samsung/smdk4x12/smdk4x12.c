@@ -27,6 +27,7 @@
 #include <asm/arch/gpio.h>
 #include <asm/arch/mmc.h>
 #include <asm/arch/sromc.h>
+#include <asm/arch/clk.h>
 
 DECLARE_GLOBAL_DATA_PTR;
 struct exynos4_gpio_part1 *gpio1;
@@ -108,6 +109,7 @@ int checkboard(void)
 int board_mmc_init(bd_t *bis)
 {
 	int i, err;
+	u32 clock;
 
 	/*
 	 * MMC2 SD card GPIO:
@@ -133,7 +135,57 @@ int board_mmc_init(bd_t *bis)
 		/* GPK2[2:6] pull up */
 		s5p_gpio_set_pull(&gpio2->k2, i, GPIO_PULL_UP);
 	}
-	//err = s5p_mmc_init(2, 4);
+
+	/*
+	 * MMC4 MSHC GPIO:
+	 *
+	 * GPK0[0]	SD_4_CLK
+	 * GPK0[1]	SD_4_CMD
+	 * GPK0[2]	SD_4_CDn
+	 * GPK0[3:6]	SD_4_DATA[0:3]
+	 * GPK1[3:6]	SD_4_DATA[4:7]
+	 */
+	for (i = 0; i < 7; i++) {
+		/* GPK0[0:6] special function 3 */
+		s5p_gpio_cfg_pin(&gpio2->k0, i, GPIO_FUNC(0x3));
+
+		/* GPK0[0:6] drv 4x */
+		s5p_gpio_set_drv(&gpio2->k0, i, GPIO_DRV_4X);
+
+		/* GPK0[0:1] pull disable */
+		if (i == 0 || i == 1) {
+			s5p_gpio_set_pull(&gpio2->k0, i, GPIO_PULL_NONE);
+			continue;
+		}
+
+		/* GPK0[2:6] pull up */
+		s5p_gpio_set_pull(&gpio2->k0, i, GPIO_PULL_UP);
+	}
+
+	for (i = 3; i < 7; i++) {
+		/* GPK1[3:6] special function 3 */
+		s5p_gpio_cfg_pin(&gpio2->k1, i, GPIO_FUNC(0x3));
+
+		/* GPK1[3:6] drv 4x */
+		s5p_gpio_set_drv(&gpio2->k1, i, GPIO_DRV_4X);
+
+		/* GPK1[3:6] pull up */
+		s5p_gpio_set_pull(&gpio2->k1, i, GPIO_PULL_UP);
+	}
+
+	/* Drive Strength */
+	writel(0x00010001, 0x1255009C);
+
+	clock = get_pll_clk(MPLL)/1000000;
+	for(i=0 ; i<=0xf; i++)
+	{
+		if((clock /(i+1)) <= 400) {
+			set_mmc_clk(4, i);
+			break;
+		}
+	}
+
+	err = s5p_mmc_init(4, 8);
 	return err;
 }
 #endif
