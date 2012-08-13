@@ -72,6 +72,39 @@
 #define CLK_DIV_KFC0_OFFSET		0x28500
 
 /* DIV CPU0 VAL	*/
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_CLK_ARM_1700)
+#define CLK_DIV_CPU0_VAL		(0x04770040)
+#elif defined(CONFIG_CLK_ARM_1500)
+#define CLK_DIV_CPU0_VAL		(0x03770040)
+#elif defined(CONFIG_CLK_ARM_1400)
+#define CLK_DIV_CPU0_VAL		(0x03660060)
+#elif defined(CONFIG_CLK_ARM_1200)
+#define CLK_DIV_CPU0_VAL		(0x03660030)
+#elif defined(CONFIG_CLK_ARM_1100)
+#define CLK_DIV_CPU0_VAL		(0x02660030)
+#elif defined(CONFIG_CLK_ARM_1000)
+#define CLK_DIV_CPU0_VAL		(0x02660030)
+#elif defined(CONFIG_CLK_ARM_900)
+#define CLK_DIV_CPU0_VAL		(0x02660030)
+#elif defined(CONFIG_CLK_ARM_800)
+#define CLK_DIV_CPU0_VAL		(0x01440020)
+#elif defined(CONFIG_CLK_ARM_600)
+#define CLK_DIV_CPU0_VAL		(0x00440020)
+#elif defined(CONFIG_CLK_ARM_533)
+#define CLK_DIV_CPU0_VAL		(0x00330010)
+#elif defined(CONFIG_CLK_ARM_400)
+#define CLK_DIV_CPU0_VAL		(0x00330010)
+#elif defined(CONFIG_CLK_ARM_333)
+#define CLK_DIV_CPU0_VAL		(0x00330010)
+#elif defined(CONFIG_CLK_ARM_300)
+#define CLK_DIV_CPU0_VAL		(0x00330010)
+#elif defined(CONFIG_CLK_ARM_200)
+#define CLK_DIV_CPU0_VAL		(0x00330010)
+#elif defined(CONFIG_CLK_ARM_100)
+#define CLK_DIV_CPU0_VAL		(0x00330010)
+#endif
+#else
 #if defined(CONFIG_CLK_ARM_1200)
 #define CLK_DIV_CPU0_VAL		(0x03460030)
 #elif defined(CONFIG_CLK_ARM_1100)
@@ -96,6 +129,7 @@
 #define CLK_DIV_CPU0_VAL		(0x00130010)
 #elif defined(CONFIG_CLK_ARM_100)
 #define CLK_DIV_CPU0_VAL		(0x00130010)
+#endif
 #endif
 
 /* DIV KFC VAL	*/
@@ -141,7 +175,13 @@
 #define APLL_CON0_OFFSET		0x00100
 #define APLL_CON1_OFFSET		0x00104
 
-#if defined(CONFIG_CLK_ARM_1200)
+#if defined(CONFIG_CLK_ARM_1700)
+#define APLL_CON0_VAL			(0x81A90600)
+#elif defined(CONFIG_CLK_ARM_1500)
+#define APLL_CON0_VAL			(0x80FA0400)
+#elif defined(CONFIG_CLK_ARM_1400)
+#define APLL_CON0_VAL			(0x80AF0300)
+#elif defined(CONFIG_CLK_ARM_1200)
 #define APLL_CON0_VAL			(0x80C80201)
 #elif defined(CONFIG_CLK_ARM_1100)
 #define APLL_CON0_VAL			(0x81130606)

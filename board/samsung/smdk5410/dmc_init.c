@@ -963,7 +963,7 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 	Outp32( PHY_address+0x0000, 0x17021A00 );	// PHY_CON0 ctrl_ddr_mode[12:11]=3(LPDDR3), ctrl_atgate	(automatic gate control-controller drive gate signals)[6]=1
 
 	// 3. Force lock values (DLL cannot be locked under 400MHz)
-	Outp32( PHY_address+0x0030, 0x10107F50 );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8 
+	Outp32( PHY_address+0x0030, 0x10107F50 );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8
 	Outp32( PHY_address+0x0028, 0x0000007F );	// ctrl_offsetd[7:0]=0x7F
 
 	// 4. Set ctrl_offsetr, crtrl_offsetw to 0x7F
@@ -977,7 +977,7 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 
 	// Setting PHY_CON12 later
 	// 6. Set ctrl_dll_on to 0
-	// Outp32( PHY_address+0x0030, 0x10107F50); // PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8 
+	// Outp32( PHY_address+0x0030, 0x10107F50); // PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8
 	// DMC_Delay(100); // Wait for 10 PCLK cycles
 
 	// 7. Issue dfi_ctrlupd_req for more than 10 cycles
@@ -1061,7 +1061,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	Outp32( PHY_address+0x0038, 0x001F000F); // PHY_CON14 ctrl_pulld_dq[11:8]=0xf, ctrl_pulld_dqs[3:0]=0xf
 
 	// ZQ calibration
-	// zq_mode_dds :: Driver strength selection. . It recommends one of the following settings instead of 3'h0.
+	// zq_mode_dds :: Driver strength selection. . It recommends one of the following settings instead of 3'h0
 	// Outp32( PHY_address+0x0040, 0x0F040306); // PHY_CON16 zq_clk_en[27]=ZQ I/O Clock enable, zq_manual_mode[3:2]=Manual calibration mode selection 2'b01: long calibration, zq_manual_str[1]=Manual calibration start
 	// PHY_CON39 :: Driver Strength
 	// Outp32( PHY_address+0x00A0 , 0x0FFF0FFF); // PHY_CON39
@@ -1129,7 +1129,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	Outp32( DREX_address+0x000C, 0x00001323); // MemConfig1 chip_map	[15:12],chip_col	[11:8],chip_row	[7:4],chip_bank	[3:0]
 
 	// 4. Set the PrechConfig and PwrdnConfig registers.
-	Outp32( DREX_address+0x0014, 0xFF000000); // PrechConfig tp_cnt[31:24]=Timeout Precharge Cycles. 0xn = n cclk cycles. Refer to chapter 1.6.2 .Timeout precharge 
+	Outp32( DREX_address+0x0014, 0xFF000000); // PrechConfig tp_cnt[31:24]=Timeout Precharge Cycles. 0xn = n cclk cycles. Refer to chapter 1.6.2 .Timeout precharge
 	Outp32( DREX_address+0x0028, 0xFFFF00FF); // PwrdnConfig dsref_cyc[31:16]=Number of Cycles for dynamic self refresh entry. 0xn = n aclk cycles. Refer to chapter 1.5.3 . Dynamic self refresh
 
 	// 5. Set the TimingAref, TimingRow, TimingData and TimingPower registers.
@@ -1178,7 +1178,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	}
 
 	// ctrl_atgate = 0
-	// T_WrWrCmd	[30:24] 	It controls the interval between Write and Write during DQ Calibration. This value should be always kept by 5'h17. It will be used for debug purpose. 
+	// T_WrWrCmd	[30:24] 	It controls the interval between Write and Write during DQ Calibration. This value should be always kept by 5'h17. It will be used for debug purpose.
 	// T_WrRdCmd	[19:17] 	It controls the interval between Write and Read by cycle unit during Write Calibration. It will be used for debug purpose. 3'b111 : tWTR = 6 cycles (=3'b001)
 	// ctrl_ddr_mode[12:11] 	2'b11: LPDDR3
 	// ctrl_dfdqs[9] 	1¡¯b1: differential DQS
@@ -1310,6 +1310,53 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 
 		DMC_Delay(100);
 	}
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	else if (nMEMCLK==933)
+	{
+		// ENABLE(1), MDIV(200), PDIV(3), SDIV(1)
+		// uBits = (1 << 31) | (200 << 16) | (3 << 8) | (1 << 0);
+		Outp32( CMU_MEMPART+0x0110, 0x80E90301);	// rBPLL_CON0	BPLL=933MHz(3:233:1)
+		DMC_Delay(100);
+
+		// ACLK_CDREX1_RATIO and CCLK_DREX0_RATIO should always have same
+		// value to keep synchronization between two DREXs and BUS.
+		// PCLK_CDREX(1/4), SCLK_CDREX(0/2), ACLK_CDREX1(1/2), CCLK_DREX0(1/2), CLK2X_PHY0(1/1)
+		// uBits = (3 << 28) | (0 << 24) | (1 << 16) | (1 << 8) | (0 << 3) ;
+		Outp32( CMU_MEMPART+0x0500, 0x30010100);	// rCLK_DIV_CDREX0
+
+		DMC_Delay(100);
+	}
+	else if (nMEMCLK==1065)
+	{
+		// ENABLE(1), MDIV(200), PDIV(3), SDIV(1)
+		// uBits = (1 << 31) | (200 << 16) | (3 << 8) | (1 << 0);
+		Outp32( CMU_MEMPART+0x0110, 0x81630401);	// rBPLL_CON0	BPLL=1065MHz(4:355:1)
+		DMC_Delay(100);
+
+		// ACLK_CDREX1_RATIO and CCLK_DREX0_RATIO should always have same
+		// value to keep synchronization between two DREXs and BUS.
+		// PCLK_CDREX(1/4), SCLK_CDREX(0/2), ACLK_CDREX1(1/2), CCLK_DREX0(1/2), CLK2X_PHY0(1/1)
+		// uBits = (3 << 28) | (0 << 24) | (1 << 16) | (1 << 8) | (0 << 3) ;
+		Outp32( CMU_MEMPART+0x0500, 0x30010100);	// rCLK_DIV_CDREX0
+
+		DMC_Delay(100);
+	}
+	else
+	{
+		// ENABLE(1), MDIV(200), PDIV(3), SDIV(1)
+		// uBits = (1 << 31) | (200 << 16) | (3 << 8) | (1 << 0);
+		Outp32( CMU_MEMPART+0x0110, 0x80C80301);	// rBPLL_CON0	BPLL=800MHz(3:200:1)
+		DMC_Delay(100);
+
+		// ACLK_CDREX1_RATIO and CCLK_DREX0_RATIO should always have same
+		// value to keep synchronization between two DREXs and BUS.
+		// PCLK_CDREX(1/4), SCLK_CDREX(0/2), ACLK_CDREX1(1/2), CCLK_DREX0(1/2), CLK2X_PHY0(1/1)
+		// uBits = (3 << 28) | (0 << 24) | (1 << 16) | (1 << 8) | (0 << 3) ;
+		Outp32( CMU_MEMPART+0x0500, 0x30010100);	// rCLK_DIV_CDREX0
+
+		DMC_Delay(100);
+	}
+#endif
 
 	// C2C_CLK_400(1), BPLL(1)
 	// uBits =  (1 << 12) | (1 << 0);

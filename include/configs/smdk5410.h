@@ -26,22 +26,27 @@
 #define __CONFIG_H
 
 /* High Level Configuration Options */
+#define CONFIG_ARMV7
 #define CONFIG_SAMSUNG			/* in a SAMSUNG core */
 #define CONFIG_S5P			/* S5P Family */
 #define CONFIG_EXYNOS5			/* which is in a Exynos5 Family */
 #define CONFIG_SMDK5410			/* which is in a SMDK5410 */
+#define CONFIG_ARCH_EXYNOS
+#define CONFIG_ARCH_EXYNOS5
+#define CONFIG_MACH_SMDK5410
 #define CONFIG_CPU_EXYNOS5410		/* which is in a Exynos5410 */
 #define CONFIG_CPU_EXYNOS5410_EVT1	/* which is in a Exynos5410 EVT1 */
 /*
+#define CONFIG_CPU_EXYNOS5410_EVT2
 #define CONFIG_MACH_UNIVERSAL5410 */
 
 /* Clock Speed Selection */
 #ifdef CONFIG_MACH_UNIVERSAL5410
 #define CONFIG_CLK_ARM_900
-#define CONFIG_CLK_KFC_432
+#define CONFIG_CLK_KFC_600
 #else
-#define CONFIG_CLK_ARM_1000
-#define CONFIG_CLK_KFC_330
+#define CONFIG_CLK_ARM_900
+#define CONFIG_CLK_KFC_600
 #endif
 
 /* Memory type	*/
@@ -57,6 +62,7 @@
 /*
 #define CONFIG_BOARD_EARLY_INIT_F
 #define CONFIG_DISPLAY_BOARDINFO */
+#define CONFIG_BOARD_LATE_INIT
 
 /* Keep L2 Cache Disabled */
 #define CONFIG_SYS_DCACHE_OFF
@@ -117,6 +123,7 @@
 #if defined(CONFIG_S5P_MSHC)
 #define CONFIG_SKIP_MMC_STOP_CMD
 #define MMC_MAX_CHANNEL         4
+
 #define USE_MMC0
 
 #define PHASE_DEVIDER           4
@@ -155,10 +162,69 @@
 #define CONFIG_USB_EHCI_EXYNOS
 #define CONFIG_USB_STORAGE
 
+/* OHCI : Host 1.0 */
+#define CONFIG_USB_OHCI
+#define CONFIG_EXYNOS_USBD3
+#undef CONFIG_USB_CPUMODE
+
+#ifndef CONFIG_EXYNOS_USBD3
+#undef CONFIG_S3C_USBD
+#endif
+
+#define USBD_DOWN_ADDR                  0x40000000
+#define EXYNOS_SYSREG_BASE              EXYNOS5_SYSREG_BASE
+#define EXYNOS_POWER_BASE               EXYNOS5_POWER_BASE
+
+/*
+ * USBD 3.0 SFR
+ */
+#define USBDEVICE3_LINK_BASE		0x12000000
+#define USBDEVICE3_PHYCTRL_BASE		0x12100000
+
+#define EXYNOS_USB_PHY_BASE             EXYNOS5_USBPHY_BASE
+#define EXYNOS_USB_LINK_BASE            EXYNOS5_USBOTG_BASE
+
+/*
+ * FASTBOOT
+ */
+#define CONFIG_FASTBOOT
+#define CFG_FASTBOOT_SDMMCBSP
+/* Fastboot variables */
+#define CFG_FASTBOOT_TRANSFER_BUFFER            (0x48000000)
+#define CFG_FASTBOOT_TRANSFER_BUFFER_SIZE       (0x30000000)   /* 768MB */
+#define CFG_FASTBOOT_ADDR_KERNEL                (0x40008000)
+#define CFG_FASTBOOT_ADDR_RAMDISK               (0x41000000)
+#define CFG_FASTBOOT_PAGESIZE                   (2048)  // Page size of booting device
+#define CFG_FASTBOOT_SDMMC_BLOCKSIZE            (512)   // Block size of sdmmc
+
 /* MMC SPL */
 #define CONFIG_SPL
 
-#define CONFIG_BOOTCOMMAND	"mmc read 40007000 451 2000; bootm 40007000"
+#define CONFIG_BOOTCOMMAND	"movi read kernel 0 40008000;movi read rootfs 0 41000000 900000;bootm 40008000 41000000"
+#define CONFIG_BOOTARGS	""
+
+#define CONFIG_BOOTCOMMAND2	\
+		"mmc erase user 0 1072 1;"	\
+		"movi r f 1 40000000;emmc open 0;movi w z f 0 40000000;emmc close 0;"	\
+		"movi r u 1 40000000;emmc open 0;movi w z u 0 40000000;emmc close 0;"	\
+		"movi r k 1 40000000;movi w k 0 40000000;"				\
+		"movi r r 1 40000000 100000;movi w r 0 40000000 100000;"		\
+		"fdisk -c 0;"								\
+		"movi init 0;"								\
+		"fatformat mmc 0:1;"							\
+		"mmc read 1 48000000 20000 a0000;"					\
+		"fastboot flash system 48000000;"					\
+		"mmc read 1 48000000 c0000 a0000;"					\
+		"fastboot flash userdata 48000000;"					\
+		"mmc read 1 48000000 160000 a0000;"					\
+		"fastboot flash cache 48000000;"					\
+		"reset"
+
+#define CONFIG_ROOTFS_ATAGS
+#ifdef CONFIG_ROOTFS_ATAGS
+#define CONFIG_EXTRA_ENV_SETTINGS                                       \
+                "rootfslen= 100000"
+#endif
 
 /* Miscellaneous configurable options */
 #define CONFIG_SYS_LONGHELP		/* undef to save memory */
@@ -212,6 +278,19 @@
 #define CONFIG_SYS_MMC_ENV_DEV		0
 
 #define CONFIG_SECURE_BL1_ONLY
+/*
+#ifdef CONFIG_CPU_EXYNOS5410_EVT1
+#define CONFIG_SECURE_TZSW_ONLY
+#endif
+#define CONFIG_SECURE_BOOT
+*/
+#ifdef CONFIG_SECURE_BOOT
+#define CONFIG_SECURE_ROOTFS
+#define CONFIG_SECURE_KERNEL_BASE	0xc0008000
+#define CONFIG_SECURE_KERNEL_SIZE	0x400000
+#define CONFIG_SECURE_ROOTFS_BASE	0xc1000000
+#define CONFIG_SECURE_ROOTFS_SIZE	0x100000
+#endif
 
 /* Secure FW size configuration */
 #ifdef	CONFIG_SECURE_BL1_ONLY
@@ -223,8 +302,8 @@
 /* Power Management is enabled */
 #define CONFIG_PM
 #ifdef CONFIG_MACH_UNIVERSAL5410
-#define CONFIG_PM_VDD_ARM	1.00
-#define CONFIG_PM_VDD_KFC	1.00
+#define CONFIG_PM_VDD_ARM	1.025
+#define CONFIG_PM_VDD_KFC	1.0625
 #define CONFIG_PM_VDD_INT	0.95
 #define CONFIG_PM_VDD_G3D	1.00
 #define CONFIG_PM_VDD_MIF	1.00
