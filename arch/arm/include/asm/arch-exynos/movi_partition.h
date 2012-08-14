@@ -41,7 +41,11 @@
 #define MOVI_UBOOT_POS		((eFUSE_SIZE / MOVI_BLKSIZE) + MOVI_BL1_BLKCNT + MOVI_BL2_BLKCNT)
 #define MOVI_TZSW_POS           ((eFUSE_SIZE / MOVI_BLKSIZE) + MOVI_BL1_BLKCNT \
                                   + MOVI_BL2_BLKCNT + MOVI_UBOOT_BLKCNT)
+#define MOVI_ENV_POS            (MOVI_TZSW_POS + MOVI_TZSW_BLKCNT)
+#define CONFIG_ENV_OFFSET	(MOVI_ENV_POS)
 
+#ifndef __ASSEMBLY__
+#include <asm/io.h>
 
 /*
  *
@@ -84,5 +88,5 @@ typedef struct raw_area {
 } raw_area_t; /* 512 bytes */
 
 extern raw_area_t raw_area_control;
-
+#endif
 #endif /*__MOVI_PARTITION_H__*/
