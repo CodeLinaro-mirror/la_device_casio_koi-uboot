@@ -83,7 +83,11 @@
 DECLARE_GLOBAL_DATA_PTR;
 #endif
 
+#if defined(CONFIG_EXYNOS4X12)
+#define OmPin	readl(EXYNOS4_POWER_BASE + INFORM3_OFFSET)
+#else
 #define OmPin	readl(EXYNOS5_POWER_BASE + INFORM3_OFFSET)
+#endif
 
 #if defined(CONFIG_FASTBOOT)
 

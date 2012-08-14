@@ -43,6 +43,24 @@
 /* Keep L2 Cache Disabled */
 #define CONFIG_L2_OFF			1
 
+/* Offset for OM status registers */
+#define OM_STATUS_OFFSET                0x0
+
+/* Offset for inform registers */
+#define INFORM0_OFFSET			0x800
+#define INFORM1_OFFSET			0x804
+#define INFORM2_OFFSET			0x808
+#define INFORM3_OFFSET			0x80C
+
+#define BOOT_ONENAND		0x1
+#define BOOT_NAND		0x40000
+#define BOOT_MMCSD		0x3
+#define BOOT_NOR		0x4
+#define BOOT_SEC_DEV		0x5
+#define BOOT_EMMC		0x6
+#define BOOT_EMMC_4_4		0x7
+#define BOOT_USB		0x8
+
 #define CONFIG_SYS_SDRAM_BASE		0x40000000
 #define CONFIG_SYS_TEXT_BASE		0x43E00000
 
@@ -121,6 +139,21 @@
 #define CONFIG_S3C_USBD
 
 #define USBD_DOWN_ADDR                  0x40000000
+#define EXYNOS_SYSREG_BASE              EXYNOS4_SYSREG_BASE
+
+/*
+ *  Fast Boot
+*/
+/* Fastboot variables */
+#define CONFIG_FASTBOOT
+
+#define CFG_FASTBOOT_TRANSFER_BUFFER            (0x48000000)
+#define CFG_FASTBOOT_TRANSFER_BUFFER_SIZE       (0x10000000)   /* 256MB */
+#define CFG_FASTBOOT_ADDR_KERNEL                (0x40008000)
+#define CFG_FASTBOOT_ADDR_RAMDISK               (0x40800000)
+#define CFG_FASTBOOT_PAGESIZE                   (2048)  // Page size of booting device
+#define CFG_FASTBOOT_SDMMC_BLOCKSIZE            (512)   // Block size of sdmmc
+#define CFG_FASTBOOT_SDMMCBSP
 
 /* MMC SPL */
 #define CONFIG_SPL

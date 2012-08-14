@@ -1,5 +1,5 @@
 /*
- * (C) Copyright 2011 Samsung Electronics Co. Ltd
+ * Copyright 2011 Samsung Electronics Co. Ltd
  *
  * See file CREDITS for list of people who contributed to this
  * project.
@@ -13,6 +13,12 @@
 
 #ifndef _EXYNOS_USB2_H
 #define _EXYNOS_USB2_H
+
+/*
+ * SYSREG
+ */
+#define USB_CFG_OFFSET			0x21C
+#define USB_CFG_REG			(EXYNOS_SYSREG_BASE + USB_CFG_OFFSET)
 
 /* USBD 2.0 SFR */
 #define USBOTG_LINK_BASE		(0x12480000) //(0xEC000000)

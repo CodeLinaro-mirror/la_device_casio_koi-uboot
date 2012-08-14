@@ -64,6 +64,8 @@ lowlevel_init:
 	cmp	r1, r2
 	beq	wakeup_reset
 
+	bl read_om
+
 	/*
 	 * If U-boot is already running in ram, no need to relocate U-Boot.
 	 * Memory controller must be configured before relocating U-Boot
@@ -106,6 +108,31 @@ exit_wakeup:
 	mov	pc, r1
 	nop
 	nop
+
+read_om:
+	/* Read booting information */
+	ldr	r0, =(EXYNOS4_POWER_BASE + OM_STATUS_OFFSET)
+	ldr	r1, [r0]
+	bic	r2, r1, #0xffffffc1
+
+	/* SD/MMC BOOT */
+	cmp     r2, #0x4
+	moveq   r3, #BOOT_MMCSD
+
+	/* eMMC BOOT */
+	cmp	r2, #0x6
+	moveq	r3, #BOOT_EMMC
+
+	/* eMMC 4.4 BOOT */
+	cmp	r2, #0x8
+	moveq	r3, #BOOT_EMMC_4_4
+	cmp	r2, #0x28
+	moveq	r3, #BOOT_EMMC_4_4
+
+	ldr	r0, =(EXYNOS4_POWER_BASE + INFORM3_OFFSET)
+	str	r3, [r0]
+
+	mov	pc, lr
 
 /*
  * system_clock_init: Initialize core clock and bus clock.

@@ -367,7 +367,7 @@ void s3c_usb_init_phy(void)
 #if defined(CONFIG_S5PC110)
 	writel(0xa0, S5P_OTG_PHYPWR);
 	writel(0x3, S5P_OTG_PHYCLK);
-#elif defined(CONFIG_S5PC220)
+#elif defined(CONFIG_EXYNOS4X12)
 	writel(0x0, USB_CFG_REG);
 	writel(0x7f80, S5P_OTG_PHYPWR);
 	writel(0x5, S5P_OTG_PHYCLK);
@@ -1152,13 +1152,13 @@ void s3c_usb_transfer_ep0(void)
 	u32 string_desc1_size, string_desc2_size, string_desc3_size;
 
 	if (is_fastboot) {
-		//string_desc1 = fboot_string_desc1;
-		//string_desc2 = fboot_string_desc2;
-		//string_desc3 = fboot_string_desc3;
+		string_desc1 = fboot_string_desc1;
+		string_desc2 = fboot_string_desc2;
+		string_desc3 = fboot_string_desc3;
 
-		//string_desc1_size = sizeof(fboot_string_desc1);
-		//string_desc2_size = sizeof(fboot_string_desc2);
-		//string_desc3_size = sizeof(fboot_string_desc3);
+		string_desc1_size = sizeof(fboot_string_desc1);
+		string_desc2_size = sizeof(fboot_string_desc2);
+		string_desc3_size = sizeof(fboot_string_desc3);
 	} else {
 		string_desc1 = dnw_string_desc1;
 		string_desc2 = dnw_string_desc2;
@@ -2119,7 +2119,7 @@ int s3c_usb_set_init(void)
 
 	s3c_usb_set_endpoint();
 	if (is_fastboot)
-		;//fboot_usb_set_descriptors();
+		fboot_usb_set_descriptors();
 	else
 		s3c_usb_set_descriptors();
 	s3c_usb_clear_dnfile_info();
@@ -2147,7 +2147,7 @@ void s3c_usb_pkt_receive(void)
 
 		if((rx_status & BULK_OUT_EP)&&(fifo_cnt_byte)) {
 			if (is_fastboot)
-				;//fboot_usb_int_bulkout(fifo_cnt_byte);
+				fboot_usb_int_bulkout(fifo_cnt_byte);
 			else
 				s3c_usb_int_bulkout(fifo_cnt_byte);
 			if( otg.op_mode == USB_CPU )
@@ -2226,7 +2226,7 @@ void s3c_usb_transfer(void)
 #ifdef CONFIG_USB_CPUMODE
 		if ( (ep_int_status&INTKN_TXFEMP) && otg.op_mode == USB_CPU) {
 			if (is_fastboot)
-				;//fboot_usb_int_bulkin();
+				fboot_usb_int_bulkin();
 			else
 				s3c_usb_int_bulkin();
 		}
@@ -2238,7 +2238,7 @@ void s3c_usb_transfer(void)
 		check_dma = readl(S5P_OTG_GAHBCFG);
 		if ((check_dma&MODE_DMA)&&(ep_int_status&TRANSFER_DONE)) {
 			if (is_fastboot)
-				;//fboot_response_flag=0;
+				fboot_response_flag=0;
 			else
 				s3c_usb_upload_continue();
 		}
@@ -2254,7 +2254,7 @@ void s3c_usb_transfer(void)
 			s3c_usb_dma_out_done();
 #else
 			if (is_fastboot)
-				;//fboot_usb_int_bulkout();
+				fboot_usb_int_bulkout();
 			else
 				s3c_usb_int_bulkout();
 #endif
