@@ -496,7 +496,9 @@ void board_init_r(gd_t *id, ulong dest_addr)
 	set_cpu_clk_info(); /* Setup clock information */
 #endif
 #ifdef CONFIG_SERIAL_MULTI
+#ifndef CONFIG_CPU_EXYNOS5410
 	serial_initialize();
+#endif
 #endif
 
 	debug("Now running in RAM - U-Boot at: %08lx\n", dest_addr);

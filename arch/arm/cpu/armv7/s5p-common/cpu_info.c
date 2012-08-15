@@ -22,6 +22,7 @@
  */
 #include <common.h>
 #include <asm/io.h>
+#include <asm/arch/clock.h>
 #include <asm/arch/clk.h>
 
 /* Default is s5pc100 */
@@ -57,8 +58,13 @@ int print_cpuinfo(void)
 		, s5p_get_cpu_name(), s5p_cpu_id, s5p_cpu_rev, subrev, ((cpuid >> 4) & 0xf));
 
 #ifdef CONFIG_CPU_EXYNOS5410
-	/*
-	printf("APLL = %ldMHz, MPLL = %ldMHz\n", get_APLL_CLK()/1000000, get_MPLL_CLK()/1000000);*/
+	unsigned int apll = get_pll_clk(APLL);
+	unsigned int kpll = get_pll_clk(KPLL);
+	unsigned int mpll = get_pll_clk(MPLL);
+	unsigned int bpll = get_pll_clk(BPLL);
+
+	printf("APLL = %ldMHz, KPLL = %ldMHz\n", apll/1000000, kpll/1000000);
+	printf("MPLL = %ldMHz, BPLL = %ldMHz\n", mpll/1000000, bpll/1000000);
 #endif
 #else
 	char buf[32];

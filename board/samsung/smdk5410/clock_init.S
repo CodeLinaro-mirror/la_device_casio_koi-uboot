@@ -78,11 +78,7 @@ system_clock_init:
 	str	r1, [r0, r2]
 
 @ Turn off PLL Mout
-#ifdef CONFIG_CPU_EXYNOS5410_EVT0
-	ldr	r1, =0x0
-#else
 	ldr	r1, =0x00100000
-#endif
 	ldr	r2, =CLK_SRC_CPU_OFFSET		@0x00200
 	str	r1, [r0, r2]
 
@@ -98,27 +94,15 @@ system_clock_init:
 	ldr	r2, =CLK_SRC_CDREX_OFFSET	@0x20200
 	str	r1, [r0, r2]
 
-#ifdef CONFIG_CPU_EXYNOS5410_EVT0
-	ldr	r1, =0x0
-#else
 	ldr	r1, =0x00008000
-#endif
 	ldr	r2, =CLK_SRC_KFC_OFFSET		@0x28200
 	str	r1, [r0, r2]
 
-#ifdef CONFIG_CPU_EXYNOS5410_EVT0
-	ldr	r3, =0x00110001
-#else
 	ldr	r3, =0x00210001
-#endif
 	bl	wait_mux_state
 
 @ Set CMU_CPU, MUX & DIV
-#ifdef CONFIG_CPU_EXYNOS5410_EVT0
-	ldr	r1, =0x0
-#else
 	ldr	r1, =0x00100000
-#endif
 	ldr	r2, =CLK_SRC_CPU_OFFSET		@0x00200
 	str	r1, [r0, r2]
 
@@ -144,19 +128,11 @@ system_clock_init:
 	bl	wait_pll_lock
 
 @ Set CMU_KFC, MUX & DIV
-#ifdef CONFIG_CPU_EXYNOS5410_EVT0
-	ldr	r1, =0x0
-#else
 	ldr	r1, =0x00008000
-#endif
 	ldr	r2, =CLK_SRC_KFC_OFFSET		@0x28200
 	str	r1, [r0, r2]
 
-#ifdef CONFIG_CPU_EXYNOS5410_EVT0
-	ldr	r3, =0x00110001
-#else
 	ldr	r3, =0x00210001
-#endif
 	bl	wait_mux_state
 
 	ldr	r1, =CLK_DIV_KFC0_VAL
@@ -199,15 +175,6 @@ system_clock_init:
 	ldr	r1, =CLK_SRC_CORE0_VAL		@0x00090000
 	ldr	r2, =CLK_SRC_CORE0_OFFSET	@0x04200
 	str	r1, [r0, r2]
-
-#ifdef CONFIG_CPU_EXYNOS5410_EVT0
-	ldr	r1, =CLK_SRC_CORE1_VAL		@0x0
-	ldr	r2, =CLK_SRC_CORE1_OFFSET	@0x04204
-	str	r1, [r0, r2]
-
-	ldr	r3, =0x00000100
-	bl	wait_mux_state
-#endif
 
 	ldr	r1, =CLK_DIV_CORE1_VAL		@0x00000F00
 	ldr	r2, =CLK_DIV_CORE1_OFFSET	@0x04504
@@ -287,11 +254,7 @@ system_clock_init:
 	bl	wait_div_state
 
 @ Turn on PLL Mout
-#ifdef CONFIG_CPU_EXYNOS5410_EVT0
-	ldr	r1, =0x00000001
-#else
 	ldr	r1, =0x00100001
-#endif
 	ldr	r2, =CLK_SRC_CPU_OFFSET
 	str	r1, [r0, r2]
 
@@ -303,25 +266,11 @@ system_clock_init:
 	ldr	r2, =CLK_SRC_TOP2_OFFSET
 	str	r1, [r0, r2]
 
-#ifdef CONFIG_CPU_EXYNOS5410_EVT0
-	ldr	r1, =0x00001001
-	ldr	r2, =CLK_SRC_CDREX_OFFSET
-	str	r1, [r0, r2]
-#endif
-
-#ifdef CONFIG_CPU_EXYNOS5410_EVT0
-	ldr	r1, =0x00000001
-#else
 	ldr	r1, =0x00008001
-#endif
 	ldr	r2, =CLK_SRC_KFC_OFFSET
 	str	r1, [r0, r2]
 
-#ifdef CONFIG_CPU_EXYNOS5410_EVT0
-	ldr	r3, =0x00110002
-#else
 	ldr	r3, =0x00210002
-#endif
 	bl	wait_mux_state
 
 @ Setting CLKOUT

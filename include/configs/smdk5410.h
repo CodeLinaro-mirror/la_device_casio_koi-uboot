@@ -153,6 +153,9 @@
 #define CONFIG_CMD_EXT2
 #define CONFIG_CMD_FAT
 
+#define CONFIG_CMD_MOVI
+#define CONFIG_CMD_MOVINAND
+
 #define CONFIG_BOOTDELAY		3
 #define CONFIG_ZERO_BOOTDELAY_CHECK
 
@@ -189,6 +192,7 @@
  */
 #define CONFIG_FASTBOOT
 #define CFG_FASTBOOT_SDMMCBSP
+
 /* Fastboot variables */
 #define CFG_FASTBOOT_TRANSFER_BUFFER            (0x48000000)
 #define CFG_FASTBOOT_TRANSFER_BUFFER_SIZE       (0x30000000)   /* 768MB */
@@ -196,6 +200,11 @@
 #define CFG_FASTBOOT_ADDR_RAMDISK               (0x41000000)
 #define CFG_FASTBOOT_PAGESIZE                   (2048)  // Page size of booting device
 #define CFG_FASTBOOT_SDMMC_BLOCKSIZE            (512)   // Block size of sdmmc
+
+#ifdef CONFIG_CMD_MOVINAND
+#define CONFIG_FASTBOOT
+#define CFG_FASTBOOT_SDMMCBSP
+#endif
 
 /* MMC SPL */
 #define CONFIG_SPL

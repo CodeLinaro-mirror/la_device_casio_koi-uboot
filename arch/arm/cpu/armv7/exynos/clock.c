@@ -95,8 +95,13 @@ static unsigned long exynos4_get_pll_clk(int pllreg)
 /* exynos5: return pll clock frequency */
 static unsigned long exynos5_get_pll_clk(int pllreg)
 {
+#ifdef CONFIG_CPU_EXYNOS5410
+	struct exynos5410_clock *clk =
+		(struct exynos5_clock *)samsung_get_base_clock();
+#else
 	struct exynos5_clock *clk =
 		(struct exynos5_clock *)samsung_get_base_clock();
+#endif
 	unsigned long r, m, p, s, k = 0, mask, fout;
 	unsigned int freq;
 	unsigned int  clk_mux_stat_cdrex, mpll_fout_sel;
@@ -116,6 +121,12 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 		r = readl(&clk->vpll_con0);
 		k = readl(&clk->vpll_con1);
 		break;
+	case KPLL:
+		r = readl(&clk->kpll_con0);
+		break;
+	case BPLL:
+		r = readl(&clk->bpll_con0);
+		break;
 	default:
 		printf("Unsupported PLL (%d)\n", pllreg);
 		return 0;
@@ -127,7 +138,8 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 	 * EPLL_CON: MIDV [24:16]
 	 * VPLL_CON: MIDV [24:16]
 	 */
-	if (pllreg == APLL || pllreg == MPLL)
+	if (pllreg == APLL || pllreg == MPLL ||
+			pllreg == KPLL || pllreg == BPLL)
 		mask = 0x3ff;
 	else
 		mask = 0x1ff;
@@ -150,8 +162,12 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 		/* FOUT = (MDIV + K / 1024) * FIN / (PDIV * 2^SDIV) */
 		fout = (m + k / 1024) * (freq / (p * (1 << s)));
 	} else {
+#ifdef CONFIG_CPU_EXYNOS5410
+		s += 1;
+#else
 		if (s < 1)
 			s = 1;
+#endif
 		/* FOUT = MDIV * FIN / (PDIV * 2^(SDIV - 1)) */
 		fout = m * (freq / (p * (1 << (s - 1))));
 
@@ -161,6 +177,13 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 			clk_mux_stat_cdrex = readl(&clk->mux_stat_cdrex);
 
 			mpll_fout_sel = ( clk_mux_stat_cdrex >> 16 ) && 0x1;
+
+			if(mpll_fout_sel)
+				fout = fout >> 1;
+		} else if ((pllreg == MPLL) && (s5p_cpu_id == 0x5410)) {
+			clk_mux_stat_cdrex = readl(&clk->div_cdrex0);
+
+			mpll_fout_sel = ( clk_mux_stat_cdrex >> 24 ) && 0x7;
 
 			if(mpll_fout_sel)
 				fout = fout >> 1;
