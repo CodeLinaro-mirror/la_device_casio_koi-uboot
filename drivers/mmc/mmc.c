@@ -1163,6 +1163,10 @@ int mmc_startup(struct mmc *mmc)
 				* (erase_gmul + 1);
 		}
 
+		/* store the partition size info of emmc */
+	        mmc->boot_size_multi = ext_csd[EXT_CSD_BOOT_SIZE_MULTI] * 128
+									* 1024;
+
 		/* store the partition info of emmc */
 		if (ext_csd[EXT_CSD_PARTITIONING_SUPPORT] & PART_SUPPORT)
 			mmc->part_config = ext_csd[EXT_CSD_PART_CONF];
