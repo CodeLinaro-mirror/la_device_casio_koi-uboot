@@ -295,6 +295,12 @@
 #define CONFIG_ENV_SIZE		(16 << 10)	/* 16 KB */
 #include <asm/arch/movi_partition.h>
 
+/* Configuration of ROOTFS_ATAGS */
+#define CONFIG_ROOTFS_ATAGS
+#ifdef CONFIG_ROOTFS_ATAGS
+#define CONFIG_EXTRA_ENV_SETTINGS       "rootfslen= 100000"
+#endif
+
 /* U-boot copy size from boot Media to DRAM.*/
 #define BL2_START_OFFSET	(CONFIG_BL2_OFFSET/512)
 #define BL2_SIZE_BLOC_COUNT	(CONFIG_BL2_SIZE/512)
