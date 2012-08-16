@@ -261,11 +261,14 @@ int do_mmcops(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		state = MMC_INVALID;
 
 	if (state != MMC_INVALID) {
-		int dev = simple_strtoul(argv[2], NULL, 10);
-		struct mmc *mmc = find_mmc_device(dev);
 		int idx = 3;
-		u32 blk, cnt, n;
+		if (state == MMC_ERASE)
+			idx = 4;
+		int dev = simple_strtoul(argv[idx - 1], NULL, 10);
+		struct mmc *mmc = find_mmc_device(dev);
+		u32 blk, cnt, count, n;
 		void *addr;
+		int part, err;
 
 		if (state != MMC_ERASE) {
 			addr = (void *)simple_strtoul(argv[idx], NULL, 16);
@@ -297,7 +300,47 @@ int do_mmcops(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 						      cnt, addr);
 			break;
 		case MMC_ERASE:
+
+			/* Select erase partition */
+			if (strcmp(argv[2], "boot") == 0) {
+				part = 0;
+				/* Read Boot partition size. */
+				count = mmc->boot_size_multi / mmc->read_bl_len;
+			} else if (strcmp(argv[2], "user") == 0) {
+				part = 1;
+				/* Read User partition size. */
+				count = mmc->capacity / mmc->read_bl_len;
+			} else {
+				part = 1;
+				count = mmc->capacity / mmc->read_bl_len;
+				printf("Default erase user partition\n");
+			}
+
+			/* If input counter is larger than max counter */
+			if ((blk + cnt) > count) {
+				cnt = (count - blk) - 1;
+				printf("Block count is Too BIG!!\n");
+			}
+
+			/* If input counter is 0 */
+			if (!cnt ) {
+				cnt = (count - blk) - 1;
+				printf("Erase all from %d block\n", blk);
+			}
+
+			if (part == 0) {
+				err = emmc_boot_open(mmc);
+				if (err)
+					printf("eMMC OPEN Failed.!!\n");
+			}
+
 			n = mmc->block_dev.block_erase(curr_device, blk, cnt);
+
+			if (part == 0) {
+				err = emmc_boot_close(mmc);
+				if (err)
+					printf("eMMC CLOSE Failed.!!\n");
+			}
 			break;
 		default:
 			BUG();
@@ -316,7 +359,7 @@ U_BOOT_CMD(
 	"MMC sub system",
 	"mmc read [dev] addr blk# cnt\n"
 	"mmc write [dev] addr blk# cnt\n"
-	"mmc erase [dev] blk# cnt\n"
+	"mmc erase [boot | user] [dev] blk# cnt\n"
 	"mmc rescan\n"
 	"mmc part - lists available partition on current mmc device\n"
 	"mmc dev [dev] [part] - show or set current mmc device [partition]\n"
