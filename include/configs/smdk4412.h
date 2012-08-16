@@ -29,7 +29,39 @@
 #define CONFIG_SAMSUNG			1	/* in a SAMSUNG core */
 #define CONFIG_S5P			1	/* S5P Family */
 #define CONFIG_EXYNOS4X12		1	/* which is a EXYNOS4x12 SoC */
+#define CONFIG_EXYNOS4412		1	/* which is a EXYNOS4412 SoC */
 #define CONFIG_SMDKV310			1	/* working with SMDKV310*/
+
+#define CONFIG_SECURE_BL1_ONLY
+
+#define CONFIG_TRUSTZONE
+#define CONFIG_TRUSTZONE_RESERVED_DRAM	0x100000
+#ifdef CONFIG_TRUSTZONE
+#define CONFIG_PHY_IRAM_BASE            (0x02020000)
+#define CONFIG_PHY_IRAM_NS_BASE         (CONFIG_PHY_IRAM_BASE + 0x2F000)
+#endif
+
+/* APLL : 800MHz */
+/* #define CONFIG_CLK_ARM_800_APLL_800 */
+/* APLL : 1GHz */
+#define CONFIG_CLK_ARM_1000_APLL_1000
+/* APLL : 1.5GHz */
+/* #define CONFIG_CLK_ARM_1500_APLL_1500 */
+
+#ifdef CONFIG_EXYNOS4412_EVT2
+/* bus clock: 220Mhz, DMC clock 440Mhz */
+#define CONFIG_CLK_BUS_DMC_220_440
+#else
+/* bus clock: 200Mhz, DMC clock 400Mhz */
+#define CONFIG_CLK_BUS_DMC_200_400
+#endif
+
+/* Power Management is enabled */
+#define CONFIG_PM_VDD_ARM	1.2
+#define CONFIG_PM_VDD_INT	1.0
+#define CONFIG_PM_VDD_G3D	1.1
+#define CONFIG_PM_VDD_MIF	1.1
+#define CONFIG_PM_VDD_LDO14	1.8
 
 #include <asm/arch/cpu.h>		/* get chip and board defs */
 
@@ -44,14 +76,15 @@
 #define CONFIG_L2_OFF			1
 
 /* Offset for OM status registers */
-#define OM_STATUS_OFFSET                0x0
+#define OM_STATUS_OFFSET	0x0
 
 /* Offset for inform registers */
-#define INFORM0_OFFSET			0x800
-#define INFORM1_OFFSET			0x804
-#define INFORM2_OFFSET			0x808
-#define INFORM3_OFFSET			0x80C
+#define INFORM0_OFFSET		0x800
+#define INFORM1_OFFSET		0x804
+#define INFORM2_OFFSET		0x808
+#define INFORM3_OFFSET		0x80C
 
+/* Boot configuration */
 #define BOOT_ONENAND		0x1
 #define BOOT_NAND		0x40000
 #define BOOT_MMCSD		0x3
@@ -60,6 +93,13 @@
 #define BOOT_EMMC		0x6
 #define BOOT_EMMC_4_4		0x7
 #define BOOT_USB		0x8
+
+/* Boot device */
+#define SDMMC_CH2		0x0
+#define SDMMC_CH0		0x4
+#define EMMC			0x10
+#define EMMC_4_4		0x14
+#define USB			0x40
 
 #define CONFIG_SYS_SDRAM_BASE		0x40000000
 #define CONFIG_SYS_TEXT_BASE		0x43E00000

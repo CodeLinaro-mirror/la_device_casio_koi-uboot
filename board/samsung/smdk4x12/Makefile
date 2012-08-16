@@ -24,8 +24,10 @@ include $(TOPDIR)/config.mk
 
 LIB	= $(obj)lib$(BOARD).o
 
-SOBJS	:= mem_setup.o
+SOBJS	:= mem_init_smdk4x12.o
+SOBJS	+= clock_init_smdk4x12.o
 SOBJS	+= lowlevel_init.o
+COBJS	+= smc.o
 ifndef CONFIG_SPL_BUILD
 COBJS	+= smdk4x12.o
 endif

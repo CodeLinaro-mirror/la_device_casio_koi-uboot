@@ -43,7 +43,16 @@ _TEXT_BASE:
 
 	.globl lowlevel_init
 lowlevel_init:
+	/* use iROM stack in bl2 */
+	ldr	sp, =0x02060000
 	push	{lr}
+
+	/* initialization for CMU_SYSCLK_ISP function */
+	mov	r1, #0
+	ldr	r0, =0x10021174		/* CMU_RESET_ISP_SYS_PWR_REG */
+	str	r1, [r0]
+	ldr	r0, =0x100213B8		/* CMU_SYSCLK_ISP_SYS_PWR_REG */
+	str	r1, [r0]
 
 	/* r5 has always zero */
 	mov	r5, #0
@@ -54,15 +63,35 @@ lowlevel_init:
 	ldr     r0, =(EXYNOS4_POWER_BASE + 0x81C)	@ INFORM7
 	ldr     r1, [r0]
 
-	/* AFTR wakeup reset */
-	ldr	r2, =S5P_CHECK_DIDLE
-	cmp	r1, r2
-	beq	exit_wakeup
-
 	/* Sleep wakeup reset */
 	ldr	r2, =S5P_CHECK_SLEEP
 	cmp	r1, r2
 	beq	wakeup_reset
+
+	/* PS-Hold high */
+	ldr	r0, =0x1002330c
+	ldr	r1, [r0]
+	orr	r1, r1, #0x300
+	str	r1, [r0]
+
+	/* set CP reset to low */
+	ldr	r0, =0x11000C60
+	ldr	r1, [r0]
+	ldr	r2, =0xFFFFFF0F
+	and	r1, r1, r2
+	orr	r1, r1, #0x10
+	str	r1, [r0]
+	ldr	r0, =0x11000C68
+	ldr	r1, [r0]
+	ldr	r2, =0xFFFFFFF3
+	and	r1, r1, r2
+	orr	r1, r1, #0x4
+	str	r1, [r0]
+	ldr	r0, =0x11000C64
+	ldr	r1, [r0]
+	ldr	r2, =0xFFFFFFFD
+	and	r1, r1, r2
+	str	r1, [r0]
 
 	bl read_om
 
@@ -78,24 +107,46 @@ lowlevel_init:
 	ldr	r2, _TEXT_BASE		/* r2 <- original base addr in ram */
 	bic	r2, r2, r0		/* r2 <- unmasked bits of r2*/
 	cmp     r1, r2                  /* compare r1, r2 */
-	beq     1f			/* r0 == r1 then skip sdram init */
+	beq     after_copy		/* r0 == r1 then skip sdram init */
+					/* and image loading             */
 
-	/* init system clock */
-	bl system_clock_init
+	//bl pmic_init
+
+	ldr	r0, =0x10000000 /* CHIP_ID_BASE */
+	ldr	r1, [r0]
+	lsr r1, r1, #8
+	and r1, r1, #3
+	cmp r1, #2
+	bne SCP
 
 	/* Memory initialize */
 	bl mem_ctrl_asm_init
 
+	/* init system clock */
+	bl system_clock_init
+
+	b  1f
+
+SCP:
+	/* init system clock */
+	bl system_clock_init
+
+	/* Memory initialize */
+	bl mem_ctrl_asm_init_ddr3
+
 1:
+	b load_uboot
+
+after_copy:
 	/* for UART */
 	bl uart_asm_init
-	//bl tzpc_init
+
 	pop	{pc}
 
 wakeup_reset:
 	bl system_clock_init
 	bl mem_ctrl_asm_init
-	bl tzpc_init
+
 
 exit_wakeup:
 	/* Load return address and jump to kernel */
@@ -134,279 +185,6 @@ read_om:
 
 	mov	pc, lr
 
-/*
- * system_clock_init: Initialize core clock and bus clock.
- * void system_clock_init(void)
- */
-system_clock_init:
-	push	{lr}
-	ldr	r0, =EXYNOS4_CLOCK_BASE
-
-	/* APLL(1), MPLL(1), CORE(0), HPM(0) */
-	ldr	r1, =0x0101
-	ldr	r2, =0x14200			@CLK_SRC_CPU
-	str	r1, [r0, r2]
-
-	/* wait ?us */
-	mov	r1, #0x10000
-2:	subs	r1, r1, #1
-	bne	2b
-
-	ldr	r1, =0x00
-	ldr	r2, =0x0C210			@CLK_SRC_TOP0
-	str	r1, [r0, r2]
-
-	ldr	r1, =0x00
-	ldr	r2, =0x0C214			@CLK_SRC_TOP1_OFFSET
-	str	r1, [r0, r2]
-
-	/* DMC */
-	ldr	r1, =0x00
-	ldr	r2, =0x10200			@CLK_SRC_DMC_OFFSET
-	str	r1, [r0, r2]
-
-	/*CLK_SRC_LEFTBUS */
-	ldr	r1, =0x00
-	ldr	r2, =0x04200			@CLK_SRC_LEFTBUS_OFFSET
-	str	r1, [r0, r2]
-
-	/*CLK_SRC_RIGHTBUS */
-	ldr	r1, =0x00
-	ldr	r2, =0x08200			@CLK_SRC_RIGHTBUS_OFFSET
-	str	r1, [r0, r2]
-
-	/* SATA: SCLKMPLL(0), MMC[0:4]: SCLKMPLL(6) */
-	ldr	r1, =0x066666
-	ldr	r2, =0x0C240			@ CLK_SRC_FSYS
-	str	r1, [r0, r2]
-
-	/* UART[0:4], PWM: SCLKMPLL(6) */
-	ldr	r1, =0x06666666
-	ldr	r2, =0x0C250			@CLK_SRC_PERIL0_OFFSET
-	str	r1, [r0, r2]
-
-	/* wait ?us */
-	mov	r1, #0x10000
-3:	subs	r1, r1, #1
-	bne	3b
-
-	/*
-	 * CLK_DIV_CPU0:
-	 *
-	 * PCLK_DBG_RATIO[20]	0x1
-	 * ATB_RATIO[16]	0x3
-	 * PERIPH_RATIO[12]	0x3
-	 * COREM1_RATIO[8]	0x7
-	 * COREM0_RATIO[4]	0x3
-	 */
-	ldr	r1, =0x0133730
-	ldr	r2, =0x14500			@CLK_DIV_CPU0_OFFSET
-	str	r1, [r0, r2]
-
-	/* CLK_DIV_CPU1: COPY_RATIO [0]	0x3 */
-	ldr	r1, =0x03
-	ldr	r2, =0x14504			@CLK_DIV_CPU1_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * CLK_DIV_DMC0:
-	 *
-	 * CORE_TIMERS_RATIO[28]	0x1
-	 * COPY2_RATIO[24]	0x3
-	 * DMCP_RATIO[20]	0x1
-	 * DMCD_RATIO[16]	0x1
-	 * DMC_RATIO[12]	0x1
-	 * DPHY_RATIO[8]	0x1
-	 * ACP_PCLK_RATIO[4]	0x1
-	 * ACP_RATIO[0]		0x3
-	 */
-	ldr	r1, =0x13111113
-	ldr	r2, =0x010500			@CLK_DIV_DMC0_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * CLK_DIV_DMC1:
-	 *
-	 * DPM_RATIO[24]	0x1
-	 * DVSEM_RATIO[16]	0x1
-	 * PWI_RATIO[8]		0x1
-	 */
-	ldr	r1, =0x01010100
-	ldr	r2, =0x010504			@CLK_DIV_DMC1_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * CLK_DIV_LEFRBUS:
-	 *
-	 * GPL_RATIO[4]		0x1
-	 * GDL_RATIO[0]		0x3
-	 */
-	ldr	r1, =0x013
-	ldr	r2, =0x04500			@CLK_DIV_LEFTBUS_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * CLK_DIV_RIGHTBUS:
-	 *
-	 * GPR_RATIO[4]		0x1
-	 * GDR_RATIO[0]		0x3
-	 */
-	ldr	r1, =0x013
-	ldr	r2, =0x08500			@CLK_DIV_RIGHTBUS_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * CLK_DIV_TOP:
-	 *
-	 * ONENAND_RATIO[16]	0x0
-	 * ACLK_133_RATIO[12]	0x5
-	 * ACLK_160_RATIO[8]	0x4
-	 * ACLK_100_RATIO[4]	0x7
-	 * ACLK_200_RATIO[0]	0x3
-	 */
-	ldr	r1, =0x05473
-	ldr	r2, =0x0C510			@CLK_DIV_TOP_OFFSET
-	str	r1, [r0, r2]
-
-	/* MMC[0:1] */
-	ldr	r1, =0x000f000f			/* 800(MPLL) / (15 + 1) */
-	ldr	r2, =0x0C544			@ CLK_DIV_FSYS1
-	str	r1, [r0, r2]
-
-	/* MMC[2:3] */
-	ldr	r1, =0x000f000f			/* 800(MPLL) / (15 + 1) */
-	ldr	r2, =0x0C548			@ CLK_DIV_FSYS2
-	str	r1, [r0, r2]
-
-	/* MMC4 */
-	ldr	r1, =0x000f			/* 800(MPLL) / (15 + 1) */
-	ldr	r2, =0x0C54C			@ CLK_DIV_FSYS3
-	str	r1, [r0, r2]
-
-	/* wait ?us */
-	mov	r1, #0x10000
-4:	subs	r1, r1, #1
-	bne	4b
-
-	/*
-	 * CLK_DIV_PERIL0:
-	 *
-	 * UART5_RATIO[20]	8
-	 * UART4_RATIO[16]	8
-	 * UART3_RATIO[12]	8
-	 * UART2_RATIO[8]	8
-	 * UART1_RATIO[4]	8
-	 * UART0_RATIO[0]	8
-	 */
-	ldr	r1, =0x774777
-	ldr	r2, =0x0C550			@CLK_DIV_PERIL0_OFFSET
-	str	r1, [r0, r2]
-
-	/* SLIMBUS: ???, PWM */
-	ldr	r1, =0x8
-	ldr	r2, =0x0C55C			@ CLK_DIV_PERIL3
-	str	r1, [r0, r2]
-
-	/* Set PLL locktime */
-	ldr	r1, =0x01C20
-	ldr	r2, =0x014000			@APLL_LOCK_OFFSET
-	str	r1, [r0, r2]
-	ldr	r1, =0x01C20
-	ldr	r2, =0x014008			@MPLL_LOCK_OFFSET
-	str	r1, [r0, r2]
-	ldr	r1, =0x01C20
-	ldr	r2, =0x0C010			@EPLL_LOCK_OFFSET
-	str	r1, [r0, r2]
-	ldr	r1, =0x01C20
-	ldr	r2, =0x0C020			@VPLL_LOCK_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * APLL_CON1:
-	 *
-	 * APLL_AFC_ENB[31]	0x1
-	 * APLL_AFC[0]		0xC
-	 */
-	ldr	r1, =0x8000000C
-	ldr	r2, =0x014104			@APLL_CON1_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * APLL_CON0:
-	 *
-	 * APLL_MDIV[16]	0xFA
-	 * APLL_PDIV[8]		0x6
-	 * APLL_SDIV[0]		0x1
-	 */
-	ldr	r1, =0x80FA0601
-	ldr	r2, =0x014100			@APLL_CON0_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * MPLL_CON1:
-	 *
-	 * MPLL_AFC_ENB[31]	0x1
-	 * MPLL_AFC[0]		0x1C
-	 */
-	ldr	r1, =0x0000001C
-	ldr	r2, =0x01410C			@MPLL_CON1_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * MPLL_CON0:
-	 *
-	 * MPLL_MDIV[16]	0xC8
-	 * MPLL_PDIV[8]		0x6
-	 * MPLL_SDIV[0]		0x1
-	 */
-	ldr	r1, =0x80C80601
-	ldr	r2, =0x014108			@MPLL_CON0_OFFSET
-	str	r1, [r0, r2]
-
-	/* EPLL */
-	ldr	r1, =0x0
-	ldr	r2, =0x0C114			@EPLL_CON1_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * EPLL_CON0:
-	 *
-	 * EPLL_MDIV[16]	0x30
-	 * EPLL_PDIV[8]		0x3
-	 * EPLL_SDIV[0]		0x2
-	 */
-	ldr	r1, =0x80300302
-	ldr	r2, =0x0C110			@EPLL_CON0_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * VPLL_CON1:
-	 *
-	 * VPLL_MRR[24]		0x11
-	 * VPLL_MFR[16]		0x0
-	 * VPLL_K[0]		0x400
-	 */
-	ldr	r1, =0x11000400
-	ldr	r2, =0x0C124			@VPLL_CON1_OFFSET
-	str	r1, [r0, r2]
-
-	/*
-	 * VPLL_CON0:
-	 *
-	 * VPLL_MDIV[16]	0x35
-	 * VPLL_PDIV[8]		0x3
-	 * VPLL_SDIV[0]		0x2
-	 */
-	ldr	r1, =0x80350302
-	ldr	r2, =0x0C120			@VPLL_CON0_OFFSET
-	str	r1, [r0, r2]
-
-	/* wait ?us */
-	mov	r1, #0x30000
-3:	subs	r1, r1, #1
-	bne	3b
-
-	pop	{pc}
 /*
  * uart_asm_init: Initialize UART in asm mode, 115200bps fixed.
  * void uart_asm_init(void)
@@ -448,60 +226,155 @@ uart_asm_init:
 	nop
 	nop
 
-/* Setting TZPC[TrustZone Protection Controller] */
-tzpc_init:
-	ldr	r0, =0x10110000
-	mov	r1, #0x0
-	str	r1, [r0]
-	mov	r1, #0xff
-	str	r1, [r0, #0x0804]
-	str	r1, [r0, #0x0810]
-	str	r1, [r0, #0x081C]
-	str	r1, [r0, #0x0828]
+cold_boot:
+	bl	relocate_nscode
 
-	ldr	r0, =0x10120000
-	mov	r1, #0x0
-	str	r1, [r0]
-	mov	r1, #0xff
-	str	r1, [r0, #0x0804]
-	str	r1, [r0, #0x0810]
-	str	r1, [r0, #0x081C]
-	str	r1, [r0, #0x0828]
+	ldr	r0, _boot_device
 
-	ldr	r0, =0x10130000
-	mov	r1, #0x0
-	str	r1, [r0]
-	mov	r1, #0xff
-	str	r1, [r0, #0x0804]
-	str	r1, [r0, #0x0810]
-	str	r1, [r0, #0x081C]
-	str	r1, [r0, #0x0828]
+	b coldboot
 
-	ldr	r0, =0x10140000
-	mov	r1, #0x0
-	str	r1, [r0]
-	mov	r1, #0xff
-	str	r1, [r0, #0x0804]
-	str	r1, [r0, #0x0810]
-	str	r1, [r0, #0x081C]
-	str	r1, [r0, #0x0828]
+_boot_device:
+	.word	0x0
 
-	ldr	r0, =0x10150000
-	mov	r1, #0x0
-	str	r1, [r0]
-	mov	r1, #0xff
-	str	r1, [r0, #0x0804]
-	str	r1, [r0, #0x0810]
-	str	r1, [r0, #0x081C]
-	str	r1, [r0, #0x0828]
+load_uboot:
+	ldr	r0, =EXYNOS4_POWER_BASE
+	ldr	r1, [r0, #INFORM3_OFFSET]
+	cmp r1, #BOOT_MMCSD
+	beq mmcsd_boot
+	cmp	r1, #BOOT_EMMC
+	beq	emmc_boot
+	cmp	r1, #BOOT_EMMC_4_4
+	beq	emmc_boot_4_4
+	cmp r1, #BOOT_SEC_DEV
+	beq mmcsd_boot
 
-	ldr	r0, =0x10160000
-	mov	r1, #0x0
-	str	r1, [r0]
-	mov	r1, #0xff
-	str	r1, [r0, #0x0804]
-	str	r1, [r0, #0x0810]
-	str	r1, [r0, #0x081C]
-	str	r1, [r0, #0x0828]
+mmcsd_boot:
+	ldr	r0, =EXYNOS4_CLOCK_BASE
+	ldr	r2, =0x0C548 /* CLK_DIV_FSYS2_OFFSET */
+	ldr	r1, [r0, r2]
+	orr r1, r1, #0xf
+	str r1, [r0, r2]
+
+	mov	r0, #SDMMC_CH2
+	str	r0, _boot_device
+	bl load_uboot_image
+
+	b cold_boot
+	b after_copy
+
+emmc_boot:
+	ldr	r0, =EXYNOS4_CLOCK_BASE
+	ldr	r2, =0x0C544 /* CLK_DIV_FSYS1_OFFSET */
+	ldr	r1, [r0, r2]
+	orr r1, r1, #0xf
+	str r1, [r0, r2]
+
+	mov	r0, #EMMC
+	str	r0, _boot_device
+	bl load_uboot_image
+
+	b cold_boot
+	b after_copy
+
+emmc_boot_4_4:
+	/* read TCBCNT to get Transferred CIU card byte count */
+	ldr r0, =0x1255005c
+	ldr r1, [r0]
+	ldr r2, =0x6000
+	cmp r1, r2
+	/* store second boot information in DRAM */
+	ldr r0, =CONFIG_SYS_TEXT_BASE
+	sub r0, r0, #8
+	mov r3, #0
+	movlo r3, #1
+	str r3, [r0]
+
+	/* if transferred CIU card byte count >= 0x6000 (24 KB)  */
+	/* BL1 and BL2 are loaded from emmc 4.4			 */
+	/* Otherwise BL1 and BL2 are loaded from sdmmc ch2.      */
+	blo mmcsd_boot
+
+	/* mmc ch4 devider value change */
+	bl mmc_ch4_devider_change
+
+	mov	r0, #EMMC_4_4
+	str	r0, _boot_device
+	bl load_uboot_image
+
+	b cold_boot
+	b after_copy
+
+check_om_setting:
+	b check_om_setting
+
+
+/*
+ * MPLL is Changed from 400MHz to 800MHz.
+ * So, MMC CH4 devider need to change.
+ */
+
+mmc_ch4_devider_change:
+	ldr	r0, =EXYNOS4_CLOCK_BASE
+	ldr	r2, =0x0C54C /* CLK_DIV_FSYS3_OFFSET */
+	ldr	r1, [r0, r2]
+	bic	r1, r1, #(0xFF << 8)
+	bic	r1, r1, #(0xF)
+	orr r1, r1, #(0x1 << 8)
+	orr r1, r1, #0x7
+	str r1, [r0, r2]
+	mov	pc, lr
+
+/*
+ * Relocate codes for secondary core to non-secure iRAM
+ */
+relocate_nscode:
+	adr	r0, nscode_base			@ r0: source address (start)
+	adr	r1, nscode_end			@ r1: source address (end)
+	ldr	r2, =CONFIG_PHY_IRAM_NS_BASE	@ r2: target address
+
+1:
+	ldmia	r0!, {r3-r6}
+	stmia	r2!, {r3-r6}
+	cmp	r0, r1
+	blt	1b
+
+	dsb
+	isb
 
 	mov	pc, lr
+
+
+	.align	4
+nscode_base:
+	adr	r0, _ns_reg5
+	b	1f
+
+	.word	0x0		@ REG0: RESUME_ADDR
+	.word	0x0		@ REG1: RESUME_FLAG
+	.word	0x0		@ REG2
+	.word	0x0		@ REG3
+	.word	0x0		@ REG4
+_ns_reg5:
+	.word	0x0		@ REG5: CPU1_BOOT_REG
+	.word	0x0		@ REG6: REG_DIRECTGO_FLAG
+	.word	0x0		@ REG7: REG_DIRECTGO_ADDR
+	.word	0x0		@ REG8
+	.word	0x0		@ REG9
+
+	nop
+	nop
+
+1:
+#if defined(CONFIG_EXYNOS4412)
+	mrc	p15, 0, r1, c0, c0, 5		@ MPIDR
+	and	r1, r1, #0x3
+	add	r0, r0, r1, lsl #0x2
+#endif
+cpu1_wait:
+	.word	0xE320F002			@ wfe instruction
+	ldr	r1, [r0]
+	cmp	r1, #0x0
+	bxne	r1
+	b	cpu1_wait
+	nop
+nscode_end:

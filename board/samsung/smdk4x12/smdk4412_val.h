@@ -1,5 +1,5 @@
 /*
- * (C) Copyright 2011 Samsung Electronics Co. Ltd
+ * (C) Copyright 2012 Samsung Electronics Co. Ltd
  *
  * See file CREDITS for list of people who contributed to this
  * project.
@@ -10,12 +10,10 @@
  *
  */
 
-#ifndef _VAL_SMDKC220_H
-#define _VAL_SMDKC220_H
+#ifndef _VAL_SMDK4412_H
+#define _VAL_SMDK4412_H
 
 #include <config.h>
-#include <version.h>
-
 #include <asm/arch/cpu.h>
 
 #define CORE2_RATIO	0x0
