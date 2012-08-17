@@ -70,7 +70,7 @@
 #define CONFIG_DISPLAY_BOARDINFO
 
 /* Mach Type */
-#define CONFIG_MACH_TYPE		MACH_TYPE_SMDKV310
+#define CONFIG_MACH_TYPE		MACH_TYPE_SMDK4412
 
 /* Keep L2 Cache Disabled */
 #define CONFIG_L2_OFF			1
@@ -161,6 +161,7 @@
 #define CONFIG_CMD_MMC
 #define CONFIG_CMD_NET
 #define CONFIG_CMD_FAT
+#define CONFIG_CMD_BOOTZ
 
 #define CONFIG_BOOTDELAY		3
 #define CONFIG_ZERO_BOOTDELAY_CHECK
@@ -199,7 +200,7 @@
 #define CONFIG_SPL
 #define COPY_BL2_FNPTR_ADDR	0x00002488
 
-#define CONFIG_BOOTCOMMAND	"fatload mmc 0 40007000 uImage; bootm 40007000"
+#define CONFIG_BOOTCOMMAND	"movi r k 0 40008000; movi r r 0 41000000 100000; bootz 40008000 41000000"
 
 /* Miscellaneous configurable options */
 #define CONFIG_SYS_LONGHELP		/* undef to save memory */
