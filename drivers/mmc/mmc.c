@@ -1576,6 +1576,24 @@ int mmc_initialize(bd_t *bis)
 
 	print_mmc_devices(',');
 
+#if defined(CONFIG_MMC_EARLY_INIT)
+	struct mmc *mmc;
+	int err, dev;
+
+	for (dev = 0; dev < MMC_MAX_CHANNEL; dev++) {
+		printf("MMC Device %d: ", dev);
+		mmc = find_mmc_device(dev);
+		if (mmc) {
+			err = mmc_init(mmc);
+		} else {
+			/* Can not find no more channels */
+			break;
+		}
+		if (err)
+			return err;
+		print_size(mmc->capacity, "\n");
+	}
+#endif
 	return 0;
 }
 
