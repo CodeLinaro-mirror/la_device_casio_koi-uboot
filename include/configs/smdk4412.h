@@ -159,6 +159,7 @@
 #define CONFIG_CMD_ELF
 #define CONFIG_CMD_DHCP
 #define CONFIG_CMD_MMC
+#define CONFIG_CMD_EXT2
 #define CONFIG_CMD_NET
 #define CONFIG_CMD_FAT
 #define CONFIG_CMD_BOOTZ
