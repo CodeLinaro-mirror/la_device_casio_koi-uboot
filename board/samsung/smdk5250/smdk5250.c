@@ -292,3 +292,27 @@ int board_early_init_f(void)
 	return board_uart_init();
 }
 #endif
+
+int board_late_init(void)
+{
+	struct exynos5_power *pmu = (struct exynos5_power *)EXYNOS5_POWER_BASE;
+	struct exynos5_gpio_part1 *gpio1 =
+		(struct exynos5_gpio_part1 *) samsung_get_base_gpio_part1();
+	int err;
+	u32 second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
+
+	err = exynos_pinmux_config(PERIPH_ID_INPUT_X0_0, PINMUX_FLAG_NONE);
+	if (err) {
+		debug("GPX0_0 INPUT not configured\n");
+		return err;
+	}
+
+	udelay(10);
+	if ((s5p_gpio_get_value(&gpio1->x0, 0) == 0) || second_boot_info == 1)
+		setenv("bootcmd", CONFIG_BOOTCOMMAND2);
+
+	if (second_boot_info == 1)
+		printf("###Secondary Boot###\n");
+
+	return 0;
+}

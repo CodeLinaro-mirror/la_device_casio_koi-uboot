@@ -169,6 +169,7 @@
 #define USB                     0x40
 
 #define CONFIG_BOARD_EARLY_INIT_F
+#define CONFIG_BOARD_LATE_INIT
 
 /* PWM */
 #define CONFIG_PWM
@@ -237,6 +238,25 @@
 #define COPY_BL2_FNPTR_ADDR	0x02020030
 
 #define CONFIG_BOOTCOMMAND	"movi read kernel 0 40008000;movi read rootfs 0 41000000 100000;bootz 40008000 41000000"
+
+#define CONFIG_BOOTCOMMAND2	\
+		"mmc erase user 0 1072 1;"	\
+		"movi r f 1 40000000;emmc open 0;movi w z f 0 40000000;emmc close 0;"	\
+		"movi r b 1 40000000;emmc open 0;movi w z b 0 40000000;emmc close 0;"	\
+		"movi r u 1 40000000;emmc open 0;movi w z u 0 40000000;emmc close 0;"	\
+		"movi r t 1 40000000;emmc open 0;movi w z t 0 40000000;emmc close 0;"	\
+		"movi r k 1 40000000;movi w k 0 40000000;"				\
+		"movi r r 1 40000000 100000;movi w r 0 40000000 100000;"		\
+		"fdisk -c 0;"								\
+		"movi init 0;"								\
+		"fatformat mmc 0:1;"							\
+		"mmc read 1 48000000 20000 a0000;"					\
+		"fastboot flash system 48000000;"					\
+		"mmc read 1 48000000 c0000 a0000;"					\
+		"fastboot flash userdata 48000000;"					\
+		"mmc read 1 48000000 160000 a0000;"					\
+		"fastboot flash cache 48000000;"					\
+		"reset"
 
 /* Miscellaneous configurable options */
 #define CONFIG_SYS_LONGHELP		/* undef to save memory */
@@ -321,5 +341,8 @@
 
 /* Disable devicetree support */
 /* #define CONFIG_OF_LIBFDT */
+
+/* Base address for secondary boot information */
+#define CONFIG_SECONDARY_BOOT_INFORM_BASE       (CONFIG_SYS_TEXT_BASE - 0x8)
 
 #endif	/* __CONFIG_H */

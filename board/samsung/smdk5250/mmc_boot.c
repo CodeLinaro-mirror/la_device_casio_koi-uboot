@@ -34,8 +34,6 @@
 #define SDMMC_SECOND_DEV	0x101
 #define USB_SECOND_DEV		0x100
 
-unsigned int second_boot_info = 0xffffffff;
-
 /*
 * Copy U-boot from mmc to RAM:
 * COPY_BL2_FNPTR_ADDR: Address in iRAM, which Contains
@@ -81,12 +79,12 @@ static int find_second_boot_dev(void)
 	struct exynos5_power *pmu = (struct exynos5_power *)EXYNOS5_POWER_BASE;
 	unsigned int dev =  readl(&pmu->irom_data_reg0);
 
-	second_boot_info = 0x1;
+	writel(0x1, CONFIG_SECONDARY_BOOT_INFORM_BASE);
 
 	if (dev == SDMMC_SECOND_DEV)
-		return SDMMC_CH2;
+		return BOOT_SEC_DEV;
 	else if (dev == USB_SECOND_DEV)
-		return USB;
+		return BOOT_USB;
 	else return 0;
 }
 

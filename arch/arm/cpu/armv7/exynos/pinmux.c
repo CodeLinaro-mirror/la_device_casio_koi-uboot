@@ -196,6 +196,26 @@ static void exynos5_sromc_config(int flags)
 	}
 }
 
+static void exynos5_input_config(int peripheral)
+{
+	struct exynos5_gpio_part1 *gpio1 =
+		(struct exynos5_gpio_part1 *) samsung_get_base_gpio_part1();
+	struct s5p_gpio_bank *bank;
+	int i, start = 0, count = 0;
+
+	switch (peripheral) {
+	case PERIPH_ID_INPUT_X0_0:
+		bank = &gpio1->x0;
+		start = 0;
+		count = 1;
+		break;
+	}
+	for (i = start; i < start + count; i++) {
+		s5p_gpio_set_pull(bank, i, GPIO_PULL_NONE);
+		s5p_gpio_direction_input(bank, i);
+	}
+}
+
 static int exynos5_pinmux_config(int peripheral, int flags)
 {
 	switch (peripheral) {
@@ -212,6 +232,9 @@ static int exynos5_pinmux_config(int peripheral, int flags)
 		return exynos5_mmc_config(peripheral, flags);
 	case PERIPH_ID_SROMC:
 		exynos5_sromc_config(flags);
+		break;
+	case PERIPH_ID_INPUT_X0_0:
+		exynos5_input_config(peripheral);
 		break;
 	default:
 		debug("%s: invalid peripheral %d", __func__, peripheral);
