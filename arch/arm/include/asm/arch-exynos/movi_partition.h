@@ -42,7 +42,7 @@
 #define MOVI_TZSW_POS           ((eFUSE_SIZE / MOVI_BLKSIZE) + MOVI_BL1_BLKCNT \
                                   + MOVI_BL2_BLKCNT + MOVI_UBOOT_BLKCNT)
 #define MOVI_ENV_POS            (MOVI_TZSW_POS + MOVI_TZSW_BLKCNT)
-#define CONFIG_ENV_OFFSET	(MOVI_ENV_POS)
+#define CONFIG_ENV_OFFSET	(MOVI_ENV_POS * MOVI_BLKSIZE)
 
 #ifndef __ASSEMBLY__
 #include <asm/io.h>
