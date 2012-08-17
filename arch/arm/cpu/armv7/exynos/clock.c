@@ -412,12 +412,16 @@ static unsigned long exynos5_get_usbdrd_clk(void)
 	sel = readl(&clk->src_fsys);
 	sel = (sel >> 28) & 0xf;
 
+#ifdef CONFIG_CPU_EXYNOS5410
+	sclk = 24000000;
+#else
 	if (sel == 0x0)
 		sclk = get_pll_clk(MPLL);
 	else {
 		printf("Can't get SCLK_CPLL\n");
 		return 0;
 	}
+#endif
 
 	/*
 	 * CLK_DIV_FSYS0
