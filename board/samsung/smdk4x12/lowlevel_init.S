@@ -110,7 +110,7 @@ lowlevel_init:
 	beq     after_copy		/* r0 == r1 then skip sdram init */
 					/* and image loading             */
 
-	//bl pmic_init
+	bl pmic_init
 
 	ldr	r0, =0x10000000 /* CHIP_ID_BASE */
 	ldr	r1, [r0]

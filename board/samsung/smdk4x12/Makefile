@@ -28,6 +28,7 @@ SOBJS	:= mem_init_smdk4x12.o
 SOBJS	+= clock_init_smdk4x12.o
 SOBJS	+= lowlevel_init.o
 COBJS	+= smc.o
+COBJS	+= pmic.o
 ifndef CONFIG_SPL_BUILD
 COBJS	+= smdk4x12.o
 endif
