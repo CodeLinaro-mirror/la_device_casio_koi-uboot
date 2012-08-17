@@ -60,8 +60,8 @@ lowlevel_init:
 	ldr	r6, =EXYNOS4_GPIO_PART2_BASE
 
 	/* check reset status  */
-	ldr     r0, =(EXYNOS4_POWER_BASE + 0x81C)	@ INFORM7
-	ldr     r1, [r0]
+	ldr r0, =(EXYNOS4_POWER_BASE + INFORM1_OFFSET)
+	ldr r1, [r0]
 
 	/* Sleep wakeup reset */
 	ldr	r2, =S5P_CHECK_SLEEP
@@ -144,21 +144,45 @@ after_copy:
 	pop	{pc}
 
 wakeup_reset:
-	bl system_clock_init
+	/* clear INFORM1 for security reason  */
+	ldr r0, =(EXYNOS4_POWER_BASE + INFORM1_OFFSET)
+	mov r1, #0x0
+	str r1, [r0]
+
+	ldr r0, =0x10000000 /* CHIP_ID_BASE */
+	ldr r1, [r0]
+	lsr r1, r1, #8
+	and r1, r1, #3
+	cmp r1, #2
+	bne SCP_wake
+
+	/* check C2C_CTRL enable bit */
+	ldr r3, =EXYNOS4_POWER_BASE
+	ldr r1, [r3, #0x24] /* 0x24: C2C_CTRL_OFFSET */
+	and r1, r1, #1
+	cmp r1, #0
+	bne skip_dmc
+
+	/* Memory initialize */
 	bl mem_ctrl_asm_init
+skip_dmc:
+	/* init system clock */
+	bl system_clock_init
+
+	b exit_wakeup
+
+SCP_wake:
+	/* init system clock */
+	bl system_clock_init
+
+	/* Memory initialize */
+	bl mem_ctrl_asm_init_ddr3
 
 
 exit_wakeup:
-	/* Load return address and jump to kernel */
-	ldr     r0, =(EXYNOS4_POWER_BASE + 0x800)	@ INFORM0
+	bl relocate_nscode
 
-	/* r1 = physical address of exynos4210_cpu_resume function */
-	ldr	r1, [r0]
-
-	/* Jump to kernel*/
-	mov	pc, r1
-	nop
-	nop
+	b warmboot
 
 read_om:
 	/* Read booting information */
