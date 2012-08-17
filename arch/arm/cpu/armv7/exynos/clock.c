@@ -121,12 +121,14 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 		r = readl(&clk->vpll_con0);
 		k = readl(&clk->vpll_con1);
 		break;
+#ifdef CONFIG_CPU_EXYNOS5410
 	case KPLL:
 		r = readl(&clk->kpll_con0);
 		break;
 	case BPLL:
 		r = readl(&clk->bpll_con0);
 		break;
+#endif
 	default:
 		printf("Unsupported PLL (%d)\n", pllreg);
 		return 0;
@@ -177,13 +179,6 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 			clk_mux_stat_cdrex = readl(&clk->mux_stat_cdrex);
 
 			mpll_fout_sel = ( clk_mux_stat_cdrex >> 16 ) && 0x1;
-
-			if(mpll_fout_sel)
-				fout = fout >> 1;
-		} else if ((pllreg == MPLL) && (s5p_cpu_id == 0x5410)) {
-			clk_mux_stat_cdrex = readl(&clk->div_cdrex0);
-
-			mpll_fout_sel = ( clk_mux_stat_cdrex >> 24 ) && 0x7;
 
 			if(mpll_fout_sel)
 				fout = fout >> 1;
