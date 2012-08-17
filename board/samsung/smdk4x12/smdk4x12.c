@@ -86,6 +86,10 @@ void dram_init_banksize(void)
 	gd->bd->bi_dram[3].start = PHYS_SDRAM_4;
 	gd->bd->bi_dram[3].size = get_ram_size((long *)PHYS_SDRAM_4, \
 							PHYS_SDRAM_4_SIZE);
+
+#ifdef CONFIG_TRUSTZONE
+	gd->bd->bi_dram[3].size -= CONFIG_TRUSTZONE_RESERVED_DRAM;
+#endif
 }
 
 int board_eth_init(bd_t *bis)
