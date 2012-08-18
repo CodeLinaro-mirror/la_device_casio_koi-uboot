@@ -257,6 +257,14 @@
 		"fastboot flash cache 48000000;"					\
 		"reset"
 
+/* Configuration for factory reset mode */
+#define CONFIG_FACTORY_RESET_MODE       0xf
+#define CONFIG_FACTORY_RESET_BOOTCOMMAND        \
+                "ext3format mmc 0:3;ext3format mmc 0:4;"		\
+                "movi read kernel 0 40008000;"                          \
+                "movi read rootfs 0 41000000 100000;"                   \
+                "bootz 40008000 41000000"
+
 /* Miscellaneous configurable options */
 #define CONFIG_SYS_LONGHELP		/* undef to save memory */
 #define CONFIG_SYS_HUSH_PARSER		/* use "hush" command parser	*/
