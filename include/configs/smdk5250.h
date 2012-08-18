@@ -199,13 +199,11 @@
 #undef CONFIG_USB_EHCI_EXYNOS
 #undef CONFIG_USB_STORAGE
 
-/* OHCI : Host 1.0 */
-#define CONFIG_USB_OHCI
 #define CONFIG_EXYNOS_USBD3
 #undef CONFIG_USB_CPUMODE
 
 #ifndef CONFIG_EXYNOS_USBD3
-#undef CONFIG_S3C_USBD
+#define CONFIG_S3C_USBD
 #endif
 
 #define USBD_DOWN_ADDR                  0x40000000
