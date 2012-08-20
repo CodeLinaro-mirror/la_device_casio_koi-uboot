@@ -155,6 +155,7 @@
 
 #define CONFIG_CMD_MOVI
 #define CONFIG_CMD_MOVINAND
+#define CONFIG_CMD_BOOTZ
 
 #define CONFIG_BOOTDELAY		3
 #define CONFIG_ZERO_BOOTDELAY_CHECK
@@ -217,7 +218,7 @@
 /* MMC SPL */
 #define CONFIG_SPL
 
-#define CONFIG_BOOTCOMMAND	"movi read kernel 0 40008000;movi read rootfs 0 41000000 900000;bootm 40008000 41000000"
+#define CONFIG_BOOTCOMMAND	"movi read kernel 0 40008000;movi read rootfs 0 41000000 900000;bootz 40008000 41000000"
 #define CONFIG_BOOTARGS	""
 
 #define CONFIG_BOOTCOMMAND2	\
@@ -237,10 +238,10 @@
 		"fastboot flash cache 48000000;"					\
 		"reset"
 
+/* Configuration of ROOTFS_ATAGS */
 #define CONFIG_ROOTFS_ATAGS
 #ifdef CONFIG_ROOTFS_ATAGS
-#define CONFIG_EXTRA_ENV_SETTINGS                                       \
-                "rootfslen= 100000"
+#define CONFIG_EXTRA_ENV_SETTINGS       "rootfslen= 100000"
 #endif
 
 /* Miscellaneous configurable options */
@@ -299,21 +300,13 @@
 #ifdef CONFIG_CPU_EXYNOS5410_EVT1
 #define CONFIG_SECURE_TZSW_ONLY
 #endif
-#define CONFIG_SECURE_BOOT
-*/
+#define CONFIG_SECURE_BOOT*/
 #ifdef CONFIG_SECURE_BOOT
 #define CONFIG_SECURE_ROOTFS
 #define CONFIG_SECURE_KERNEL_BASE	0xc0008000
 #define CONFIG_SECURE_KERNEL_SIZE	0x400000
 #define CONFIG_SECURE_ROOTFS_BASE	0xc1000000
 #define CONFIG_SECURE_ROOTFS_SIZE	0x100000
-#endif
-
-/* Secure FW size configuration */
-#ifdef	CONFIG_SECURE_BL1_ONLY
-#define	CONFIG_SEC_FW_SIZE		(15 << 10)	/* 8KB */
-#else
-#define	CONFIG_SEC_FW_SIZE		0
 #endif
 
 /* Power Management is enabled */
@@ -351,15 +344,10 @@
 #define SFMC                    0x34
 #define USB                     0x40
 
-/* Configuration of BL1, BL2, ENV Blocks on mmc */
-#define CONFIG_RES_BLOCK_SIZE	(512)
-#define CONFIG_BL1_SIZE		(16 << 10) /*16 K reserved for BL1*/
-#define	CONFIG_BL2_SIZE		(512UL << 10UL)	/* 512 KB */
+/* Configuration of ENV size on mmc */
 #define CONFIG_ENV_SIZE		(16 << 10)	/* 16 KB */
 
-#define CONFIG_BL1_OFFSET	(CONFIG_RES_BLOCK_SIZE + CONFIG_SEC_FW_SIZE)
-#define CONFIG_BL2_OFFSET	(CONFIG_BL1_OFFSET + CONFIG_BL1_SIZE)
-#define CONFIG_ENV_OFFSET	(CONFIG_BL2_OFFSET + CONFIG_BL2_SIZE)
+#include <asm/arch/movi_partition.h>
 
 /* U-boot copy size from boot Media to DRAM.*/
 #define BL2_START_OFFSET	(CONFIG_BL2_OFFSET/512)
@@ -377,6 +365,6 @@
 #endif /*CONFIG_CMD_NET*/
 
 /* Enable devicetree support */
-#define CONFIG_OF_LIBFDT
+/* #define CONFIG_OF_LIBFDT  */
 
 #endif	/* __CONFIG_H */
