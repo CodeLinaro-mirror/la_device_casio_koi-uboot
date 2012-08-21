@@ -125,6 +125,7 @@
 #define MMC_MAX_CHANNEL         4
 
 #define USE_MMC0
+#define USE_MMC2
 
 #define PHASE_DEVIDER           4
 
