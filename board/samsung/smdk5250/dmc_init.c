@@ -32,6 +32,7 @@
 #define CONFIG_DMC_CALIBRATION
 #define CONFIG_ODTOFF_GATELEVELINGON
 #define CONFIG_DMC_BRB
+#define CONFIG_WR_DQ_CAL
 
 static void set_memclk(void)
 {
@@ -330,13 +331,13 @@ static void mem_ctrl_init_lpddr3()
 
 	if (exynos_pkg_is_pop()) {
 		/* LPDDR3PHY_CON3[31]=1. */
-		writel(0x80000000, &clk->lpddr3phy_ctrl);
+		writel(0x80000000, &clk->lpddr3phy_con3);
 		/* PHY.CON24=1. */
 		writel(0x1, &phy0_ctrl->phy_con24);
 		writel(0x1, &phy1_ctrl->phy_con24);
 	} else {
 		/* LPDDR3PHY_CON3[31]=0. */
-		writel(0x0, &clk->lpddr3phy_ctrl);
+		writel(0x0, &clk->lpddr3phy_con3);
 		/* PHY.CON24=0. */
 		writel(0x0, &phy0_ctrl->phy_con24);
 		writel(0x0, &phy1_ctrl->phy_con24);
@@ -690,6 +691,7 @@ static void mem_ctrl_init_lpddr3()
 		writel(0x0, &phy1_ctrl->phy_con5);
 
 		/* Write DQ Calibration. */
+#if defined(CONFIG_WR_DQ_CAL)
 		/* Wait for DMC.chip_busy_state CH0 */
 		while((readl(&dmc->chipstatus_ch0) & 0x3) != 0x0);
 		while((readl(&dmc->chipstatus_ch1) & 0x3) != 0x0);
@@ -719,6 +721,7 @@ static void mem_ctrl_init_lpddr3()
 
 		writel(0x0, &phy0_ctrl->phy_con5);
 		writel(0x0, &phy1_ctrl->phy_con5);
+#endif
 	}
 
 	/* Step43. Enable PHY_CON12.ctrl_dll_on */
