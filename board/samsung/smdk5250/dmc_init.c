@@ -34,6 +34,12 @@
 #define CONFIG_DMC_BRB
 #define CONFIG_WR_DQ_CAL
 
+#define DDR_R1_FBM_BASE		0x10c30000
+#define DDR_R0_FBM_BASE		0x10dc0000
+#define FBM_MODESEL0		0x0
+#define FBM_THRESHOLDSEL0	0x40
+
+
 static void set_memclk(void)
 {
 	struct exynos5_clock *clk = (struct exynos5_clock *)EXYNOS5_CLOCK_BASE;
@@ -1046,5 +1052,11 @@ void mem_ctrl_init()
 	writel(0x66668666, &dmc->brbrsvconfig);
 	writel(0xFF, &dmc->brbrsvcontrol);
 	writel(0x1, &dmc->brbqosconfig);
+
+	/* DMC FBM */
+	writel(0x0, DDR_R1_FBM_BASE + FBM_MODESEL0);
+	writel(0x4, DDR_R1_FBM_BASE + FBM_THRESHOLDSEL0);
+	writel(0x2, DDR_R1_FBM_BASE + FBM_MODESEL0);
+	writel(0x1, DDR_R1_FBM_BASE + FBM_THRESHOLDSEL0);
 #endif
 }
