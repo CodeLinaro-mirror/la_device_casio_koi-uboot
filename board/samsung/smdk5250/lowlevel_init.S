@@ -36,6 +36,12 @@ lowlevel_init:
 	ldr	sp, =CONFIG_IRAM_STACK
 	stmdb	r13!, {ip,lr}
 
+	/* PS-Hold high */
+	ldr	r0, =0x1004330c
+	ldr	r1, [r0]
+	orr	r1, r1, #0x100
+	str	r1, [r0]
+
 	bl	relocate_code
 
 	/* check reset status */
@@ -84,20 +90,27 @@ lowlevel_init:
 	ldmia	r13!, {ip,pc}
 
 wakeup_reset:
+	/* clear INFORM1 for security reason  */
+	ldr	r0, =(EXYNOS5_POWER_BASE + INFORM1_OFFSET)
+	mov	r1, #0x0
+	str     r1, [r0]
+
+	bl	read_om
+
+	/* If eMMC booting */
+	ldr	r0, =(EXYNOS5_POWER_BASE + INFORM3_OFFSET)
+	ldr	r1, [r0]
+	cmp	r1, #BOOT_EMMC_4_4
+	bleq	emmc_endbootop
+
+	/* init system clock */
 	bl	system_clock_init
+
+	/* Memory initialize */
 	bl	mem_ctrl_init
 
 exit_wakeup:
-	/* Load return address and jump to kernel */
-	ldr	r0, =(EXYNOS5_POWER_BASE + INFORM0_OFFSET)
-
-	/* r1 = physical address of exynos5_cpu_resume function*/
-	ldr	r1, [r0]
-
-	/* Jump to kernel */
-	mov	pc, r1
-	nop
-	nop
+	b       warmboot
 
 read_om:
 	/* Read booting information */

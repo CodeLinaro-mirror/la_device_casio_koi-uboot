@@ -105,7 +105,7 @@ void coldboot(u32 boot_device)
 
 void warmboot(void)
 {
-	exynos_smc(SMC_CMD_WARMBOOT, 0, 0, (EXYNOS5_POWER_BASE + INFORM1_OFFSET));
+	exynos_smc(SMC_CMD_WARMBOOT, 0, 0, (EXYNOS5_POWER_BASE + INFORM0_OFFSET));
 }
 
 unsigned int find_second_boot(void)
