@@ -292,6 +292,10 @@ void pmic_init(void)
 	IIC0_EWrite(0xcc, 0x81, 0x53);
 	IIC0_EWrite(0xcc, 0x87, 0x66);
 	IIC0_EWrite(0xcc, 0x94, 0x66);
+
+#ifdef CONFIG_MACH_UNIVERSAL5410
+	IIC0_EWrite(0xcc, 0x0B, 0x07); /* 32KHZ_AP/CP/BT Enable */
+#endif
 }
 
 

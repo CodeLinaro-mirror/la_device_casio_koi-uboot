@@ -122,6 +122,7 @@
 
 #if defined(CONFIG_S5P_MSHC)
 #define CONFIG_SKIP_MMC_STOP_CMD
+#define CONFIG_MMC_EARLY_INIT
 #define MMC_MAX_CHANNEL         4
 
 #define USE_MMC0
@@ -219,7 +220,7 @@
 /* MMC SPL */
 #define CONFIG_SPL
 
-#define CONFIG_BOOTCOMMAND	"movi read kernel 0 40008000;movi read rootfs 0 41000000 900000;bootz 40008000 41000000"
+#define CONFIG_BOOTCOMMAND	"movi read kernel 0 40008000;movi read rootfs 0 41000000 100000;bootz 40008000 41000000"
 #define CONFIG_BOOTARGS	""
 
 #define CONFIG_BOOTCOMMAND2	\

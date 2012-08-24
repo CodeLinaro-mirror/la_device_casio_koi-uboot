@@ -155,10 +155,6 @@ int board_mmc_init(bd_t *bis)
 		return err;
 	}
 
-	set_mmc_clk(PERIPH_ID_SDMMC2, 1);
-
-	set_mmc_clk(PERIPH_ID_SDMMC0, 1);
-
 	if (OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
 #ifdef USE_MMC0
 		set_mmc_clk(PERIPH_ID_SDMMC0, 1);
