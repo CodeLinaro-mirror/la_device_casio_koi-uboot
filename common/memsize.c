@@ -72,6 +72,9 @@ long get_ram_size(long *base, long maxsize)
 			*addr = save[--i];
 		}
 		return (0);
+	} else {
+		/* Restore the original data to *addr */
+		*addr = save[i];
 	}
 
 	for (cnt = 1; cnt < maxsize / sizeof (long); cnt <<= 1) {
