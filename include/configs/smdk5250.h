@@ -317,7 +317,7 @@
 #define CONFIG_ENV_IS_IN_MMC
 #define CONFIG_SYS_MMC_ENV_DEV		0
 
-#define CONFIG_SECURE_BL1_ONLY
+#define CONFIG_BL_MONITOR
 
 /* Configuration of ENV size on mmc */
 #define CONFIG_ENV_SIZE		(16 << 10)	/* 16 KB */

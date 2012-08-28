@@ -18,7 +18,7 @@
 #define MOVI_BLKSIZE		(1<<9) /* 512 bytes */
 
 /* partition information */
-#if defined(CONFIG_SECURE_BOOT) || defined(CONFIG_SECURE_BL1_ONLY)
+#if defined(CONFIG_BL_MONITOR)
 #define PART_SIZE_BL1		(15 * 1024)
 #else
 #define PART_SIZE_BL1		(8 * 1024)
