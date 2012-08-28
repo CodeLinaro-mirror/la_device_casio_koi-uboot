@@ -42,6 +42,25 @@
 /* TRUSTZONE */
 #define CONFIG_TRUSTZONE_RESERVED_DRAM  0x100000
 
+/* Configuration of bl1 partition size */
+#define CONFIG_BL_MONITOR
+
+/* Configuration of secure boot */
+#undef CONFIG_UBOOT_SECURE_BOOT
+#undef CONFIG_TZSW_SECURE_BOOT
+#undef CONFIG_SECURE_BOOT
+
+#ifdef CONFIG_SECURE_BOOT
+#define CONFIG_UBOOT_SECURE_BOOT
+#define CONFIG_TZSW_SECURE_BOOT
+#define CONFIG_SECURE_ROOTFS
+#define CONFIG_SECURE_CONTEXT_BASE      0x40003800
+#define CONFIG_SECURE_KERNEL_BASE       0x40008000
+#define CONFIG_SECURE_KERNEL_SIZE       0x400000
+#define CONFIG_SECURE_ROOTFS_BASE       0x41000000
+#define CONFIG_SECURE_ROOTFS_SIZE       0x100000
+#endif
+
 /* Keep L2 Cache Disabled */
 #define CONFIG_SYS_DCACHE_OFF
 
@@ -236,7 +255,12 @@
 #define CONFIG_SPL
 #define COPY_BL2_FNPTR_ADDR	0x02020030
 
+#ifdef CONFIG_SECURE_BOOT
+#define CONFIG_BOOTCOMMAND	"emmc open 0;movi r z f 0 40000000;emmc close 0;"       \
+                                "movi read kernel 0 40008000;movi read rootfs 0 41000000 100000;bootz 40008000 41000000"
+#else
 #define CONFIG_BOOTCOMMAND	"movi read kernel 0 40008000;movi read rootfs 0 41000000 100000;bootz 40008000 41000000"
+#endif
 
 #define CONFIG_BOOTCOMMAND2	\
 		"mmc erase user 0 1072 1;"	\
@@ -316,12 +340,6 @@
 
 #define CONFIG_ENV_IS_IN_MMC
 #define CONFIG_SYS_MMC_ENV_DEV		0
-
-#define CONFIG_BL_MONITOR
-
-/* Configuration of secure boot */
-#undef CONFIG_UBOOT_SECURE_BOOT
-#undef CONFIG_TZSW_SECURE_BOOT
 
 /* Configuration of ENV size on mmc */
 #define CONFIG_ENV_SIZE		(16 << 10)	/* 16 KB */
