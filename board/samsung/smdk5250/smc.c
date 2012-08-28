@@ -67,7 +67,7 @@ void load_uboot_image(u32 boot_device)
 	info_image->image_base_addr = CONFIG_PHY_UBOOT_BASE;
 	info_image->size = (MOVI_UBOOT_BLKCNT * MOVI_BLKSIZE);
 	info_image->secure_context_base = SMC_SECURE_CONTEXT_BASE;
-	info_image->signature_size = SMC_SIGNATURE_SIZE;
+	info_image->signature_size = SMC_UBOOT_SIGNATURE_SIZE;
 
 	exynos_smc(SMC_CMD_LOAD_UBOOT, boot_device, CONFIG_IMAGE_INFO_BASE, 0);
 }
@@ -94,11 +94,7 @@ void coldboot(u32 boot_device)
 	info_image->image_base_addr = CONFIG_PHY_TZSW_BASE;
 	info_image->size = (MOVI_TZSW_BLKCNT * MOVI_BLKSIZE);
 	info_image->secure_context_base = SMC_SECURE_CONTEXT_BASE;
-#if defined(CONFIG_SECURE_TZSW_ONLY)
-	info_image->signature_size = 256;
-#else
-	info_image->signature_size = SMC_SIGNATURE_SIZE;
-#endif
+	info_image->signature_size = SMC_TZSW_SIGNATURE_SIZE;
 
 	exynos_smc(SMC_CMD_COLDBOOT, boot_device, CONFIG_IMAGE_INFO_BASE, CONFIG_PHY_UBOOT_BASE);
 }

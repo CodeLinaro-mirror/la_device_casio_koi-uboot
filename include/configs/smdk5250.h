@@ -319,6 +319,10 @@
 
 #define CONFIG_BL_MONITOR
 
+/* Configuration of secure boot */
+#undef CONFIG_UBOOT_SECURE_BOOT
+#undef CONFIG_TZSW_SECURE_BOOT
+
 /* Configuration of ENV size on mmc */
 #define CONFIG_ENV_SIZE		(16 << 10)	/* 16 KB */
 #include <asm/arch/movi_partition.h>
