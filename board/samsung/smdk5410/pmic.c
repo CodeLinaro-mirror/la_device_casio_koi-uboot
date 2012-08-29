@@ -269,6 +269,7 @@ void pmic_init(void)
 {
 	float vdd_arm, vdd_kfc;
 	float vdd_int, vdd_g3d;
+	unsigned char chk_ver;
 
 	vdd_arm = CONFIG_PM_CALC_VOLT(CONFIG_PM_VDD_ARM);
 	vdd_kfc = CONFIG_PM_CALC_VOLT(CONFIG_PM_VDD_KFC);
@@ -281,17 +282,21 @@ void pmic_init(void)
 	IIC0_EWrite(0xcc, 0x2c, vdd_g3d); // BUCK4 VDD_G3D
 	IIC0_EWrite(0xcc, 0x34, vdd_kfc); // BUCK6 VDD_KFC
 
-	IIC0_EWrite(0xcc, 0x43, 0xD4); // LDO7 always on
-	IIC0_EWrite(0xcc, 0x49, 0xE8); // LDO13 always on
+	IIC0_ERead(0xcc, 0x00, &chk_ver);
+	if (chk_ver == 0x00)
+	{
+		IIC0_EWrite(0xcc, 0x43, 0xD4); // LDO7 always on
+		IIC0_EWrite(0xcc, 0x49, 0xE8); // LDO13 always on
 
-	IIC0_EWrite(0xcc, 0x39, 0xD8); // BUCK-Boost Enable
-	IIC0_EWrite(0xcc, 0x8D, 0x4F); // BUCK-Boost Burn Protection
+		IIC0_EWrite(0xcc, 0x39, 0xD8); // BUCK-Boost Enable
+		IIC0_EWrite(0xcc, 0x8D, 0x4F); // BUCK-Boost Burn Protection
 
-	IIC0_EWrite(0xcc, 0x8C, 0x52);
+		IIC0_EWrite(0xcc, 0x8C, 0x52);
 
-	IIC0_EWrite(0xcc, 0x81, 0x53);
-	IIC0_EWrite(0xcc, 0x87, 0x66);
-	IIC0_EWrite(0xcc, 0x94, 0x66);
+		IIC0_EWrite(0xcc, 0x81, 0x53);
+		IIC0_EWrite(0xcc, 0x87, 0x66);
+		IIC0_EWrite(0xcc, 0x94, 0x66);
+	}
 
 #ifdef CONFIG_MACH_UNIVERSAL5410
 	IIC0_EWrite(0xcc, 0x0B, 0x07); /* 32KHZ_AP/CP/BT Enable */
