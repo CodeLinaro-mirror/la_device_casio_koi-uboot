@@ -32,7 +32,7 @@
 #define CONFIG_DMC_CALIBRATION
 #define CONFIG_ODTOFF_GATELEVELINGON
 #define CONFIG_DMC_BRB
-#define CONFIG_WR_DQ_CAL
+#undef CONFIG_WR_DQ_CAL
 
 #define DDR_R1_FBM_BASE		0x10c30000
 #define DDR_R0_FBM_BASE		0x10dc0000
@@ -672,8 +672,8 @@ static void mem_ctrl_init_lpddr3()
 	if (exynos_pkg_is_pop()) {
 		/* Read DQ Calibration. */
 		/* Set PHY0.CON1.rdlvl_rddata_adj */
-		writel(0x92F0001, &phy0_ctrl->phy_con1);
-		writel(0x92F0001, &phy1_ctrl->phy_con1);
+		writel(0x92F00FF, &phy0_ctrl->phy_con1);
+		writel(0x92F00FF, &phy1_ctrl->phy_con1);
 		/* PHY0.CON22.lpddr2_addr=0x041 */
 		writel(0x00000041, &phy0_ctrl->phy_con22);
 		writel(0x00000041, &phy1_ctrl->phy_con22);
@@ -750,8 +750,8 @@ static void mem_ctrl_init_lpddr3()
 	/* Step45. Enable PHY_CON2.DLLDeSkewEn */
 	if (exynos_pkg_is_pop()) {
 		/* PHY_CON2.DllDeskewEn=1. */
-		writel(0x6011044, &phy0_ctrl->phy_con2);
-		writel(0x6011044, &phy1_ctrl->phy_con2);
+		writel(0x2011044, &phy0_ctrl->phy_con2);
+		writel(0x2011044, &phy1_ctrl->phy_con2);
 	} else {
 		/* PHY_CON2.DllDeskewEn=1. */
 		writel(0x11044, &phy0_ctrl->phy_con2);
