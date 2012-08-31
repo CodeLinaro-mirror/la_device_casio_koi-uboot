@@ -220,12 +220,18 @@ int board_early_init_f(void)
 
 int board_late_init(void)
 {
-	GPIO_Init();
-	GPIO_SetFunctionEach(eGPIO_X0, eGPIO_0, 0);
-	GPIO_SetPullUpDownEach(eGPIO_X0, eGPIO_0, 0);
+	struct exynos5_power *pmu = (struct exynos5_power *)EXYNOS5_POWER_BASE;
+	struct exynos5_gpio_part1 *gpio1 =
+		(struct exynos5_gpio_part1 *) samsung_get_base_gpio_part1();
+	int err;
+	err = exynos_pinmux_config(PERIPH_ID_INPUT_X0_0, PINMUX_FLAG_NONE);
+	if (err) {
+		debug("GPX0_0 INPUT not configured\n");
+		return err;
+	}
 
 	udelay(10);
-	if (GPIO_GetDataEach(eGPIO_X0, eGPIO_0) == 0 || second_boot_info == 1)
+	if ((s5p_gpio_get_value(&gpio1->x0, 0) == 0) || second_boot_info == 1)
 		setenv("bootcmd", CONFIG_BOOTCOMMAND2);
 
 	if (second_boot_info == 1)
