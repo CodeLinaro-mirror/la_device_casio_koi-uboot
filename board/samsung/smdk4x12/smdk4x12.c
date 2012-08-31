@@ -168,7 +168,7 @@ int board_mmc_init(bd_t *bis)
 
 	for (i = 3; i < 7; i++) {
 		/* GPK1[3:6] special function 3 */
-		s5p_gpio_cfg_pin(&gpio2->k1, i, GPIO_FUNC(0x3));
+		s5p_gpio_cfg_pin(&gpio2->k1, i, GPIO_FUNC(0x4));
 
 		/* GPK1[3:6] drv 4x */
 		s5p_gpio_set_drv(&gpio2->k1, i, GPIO_DRV_4X);
