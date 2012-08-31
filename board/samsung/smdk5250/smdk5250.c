@@ -131,11 +131,33 @@ static void display_pmic_info(void)
 	}
 }
 
+static void display_boot_device_info(void)
+{
+	struct exynos5_power *pmu = (struct exynos5_power *)EXYNOS5_POWER_BASE;
+	int OmPin;
+
+	OmPin = readl(&pmu->inform3);
+
+	printf("\nChecking Boot Mode ...");
+
+	if (OmPin == BOOT_MMCSD) {
+		printf(" SDMMC\n");
+	} else if (OmPin == BOOT_EMMC) {
+		printf(" EMMC\n");
+	} else if (OmPin == BOOT_EMMC_4_4) {
+		printf(" EMMC\n");
+	} else {
+		printf(" Please check OM_pin\n");
+	}
+}
+
 int board_init(void)
 {
 	display_bl1_version();
 
 	display_pmic_info();
+
+	display_boot_device_info();
 
 	gd->bd->bi_boot_params = (PHYS_SDRAM_1 + 0x100UL);
 
