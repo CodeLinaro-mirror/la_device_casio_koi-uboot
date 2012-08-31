@@ -26,7 +26,11 @@
 #include <version.h>
 #include <asm/arch/cpu.h>
 
+#ifdef CONFIG_EXYNOS4412
 #include "smdk4412_val.h"
+#else
+#include "smdk4212_val.h"
+#endif
 
 /*
  * Register usages:

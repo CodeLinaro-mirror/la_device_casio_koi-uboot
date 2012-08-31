@@ -119,6 +119,7 @@ static inline void s5p_set_cpu_id(void)
 		/* Exynos4210 EVT1 */
 		s5p_cpu_id = 0x4210;
 		break;
+	case 0x220:
 	case 0x412:
 		/* Exynos4412 */
 		s5p_cpu_id = 0x4412;

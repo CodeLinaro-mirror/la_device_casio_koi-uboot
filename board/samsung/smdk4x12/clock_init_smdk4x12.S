@@ -12,7 +12,11 @@
  
 #include <config.h>
 
+#ifdef CONFIG_EXYNOS4412
 #include "smdk4412_val.h"
+#else
+#include "smdk4212_val.h"
+#endif
 
 #define APB_DMC_0_BASE			0x10600000
 #define APB_DMC_1_BASE			0x10610000
