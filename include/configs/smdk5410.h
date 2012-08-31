@@ -230,7 +230,9 @@
 #define CONFIG_BOOTCOMMAND2	\
 		"mmc erase user 0 1072 1;"	\
 		"movi r f 1 40000000;emmc open 0;movi w z f 0 40000000;emmc close 0;"	\
+		"movi r b 1 40000000;emmc open 0;movi w z b 0 40000000;emmc close 0;"	\
 		"movi r u 1 40000000;emmc open 0;movi w z u 0 40000000;emmc close 0;"	\
+		"movi r t 1 40000000;emmc open 0;movi w z t 0 40000000;emmc close 0;"	\
 		"movi r k 1 40000000;movi w k 0 40000000;"				\
 		"movi r r 1 40000000 100000;movi w r 0 40000000 100000;"		\
 		"fdisk -c 0;"								\

@@ -220,14 +220,13 @@ int board_early_init_f(void)
 
 int board_late_init(void)
 {
-	/*
 	GPIO_Init();
 	GPIO_SetFunctionEach(eGPIO_X0, eGPIO_0, 0);
 	GPIO_SetPullUpDownEach(eGPIO_X0, eGPIO_0, 0);
 
 	udelay(10);
 	if (GPIO_GetDataEach(eGPIO_X0, eGPIO_0) == 0 || second_boot_info == 1)
-		setenv("bootcmd", CONFIG_BOOTCOMMAND2);*/
+		setenv("bootcmd", CONFIG_BOOTCOMMAND2);
 
 	if (second_boot_info == 1)
 		printf("###Secondary Boot###\n");
