@@ -23,6 +23,7 @@
  */
 
 #include <common.h>
+#include <config.h>
 #include <asm/arch/cpu.h>
 
 #define Outp32(addr, data)	(*(volatile u32 *)(addr) = (data))

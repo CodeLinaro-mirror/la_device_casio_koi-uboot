@@ -233,6 +233,13 @@ system_clock_init:
 	ldr	r2, =CLK_DIV_TOP1_OFFSET	@0x10514
 	str	r1, [r0, r2]
 
+	/* related to SSS,
+	 * If MPLL is 800Mhz, then this divider bit[2:0] should be '2'.
+	 */
+	ldr	r1, =CLK_DIV_G2D_VAL		@0x00000012
+	ldr	r2, =CLK_DIV_G2D_OFFSET		@0x08500
+	str	r1, [r0, r2]
+
 	ldr	r1, =CLK_DIV_FSYS0_VAL		@0x0
 	ldr	r2, =CLK_DIV_FSYS0_OFFSET	@0x10548
 	str	r1, [r0, r2]
