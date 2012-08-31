@@ -501,7 +501,7 @@ static void mshci_change_clock(struct mshci_host *host, uint clock)
 	}
 
 	/* Calculate SCLK_MMCx */
-	dev_index = ((u32)(host->ioaddr) >> 16) & 0xf;
+	dev_index = host->dev_index;
 	sclk_mmc = get_mmc_clk(dev_index);
 
 	dbg("sclk_mmc: %dKHz\n", sclk_mmc / KHZ);
@@ -704,6 +704,7 @@ int s5p_mshc_init(unsigned int regbase, unsigned int channel)
 	mmc->f_min = 400000;
 	mmc->f_max = 50000000;
 	mshc_host[channel].clock = 0;
+	mshc_host[channel].dev_index = channel;
 
 	switch (channel) {
 #ifdef USE_MMC0

@@ -366,6 +366,7 @@ struct mshci_host {
 	const char		*hw_name;	/* Hardware bus name */
 	int			irq;		/* Device IRQ */
 	void __iomem *		ioaddr;		/* Mapped address */
+        int                     dev_index;
 	/* Internal data */
 	struct mmc		*mmc;		/* MMC structure */
 	u64			dma_mask;	/* custom DMA mask */
