@@ -118,17 +118,22 @@ static void print_mmcinfo(struct mmc *mmc)
 int do_mmcinfo (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	struct mmc *mmc;
+	int dev_num;
 
-	if (curr_device < 0) {
-		if (get_mmc_num() > 0)
+	if (argc == 2)
+		dev_num = simple_strtoul(argv[1], NULL, 10);
+	else if (curr_device < 0) {
+		if (get_mmc_num() > 0) {
 			curr_device = 0;
+			dev_num = curr_device;
+		}
 		else {
 			puts("No MMC device available\n");
 			return 1;
 		}
 	}
 
-	mmc = find_mmc_device(curr_device);
+	mmc = find_mmc_device(dev_num);
 
 	if (mmc) {
 		mmc_init(mmc);
@@ -136,14 +141,15 @@ int do_mmcinfo (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		print_mmcinfo(mmc);
 		return 0;
 	} else {
-		printf("no mmc device at slot %x\n", curr_device);
+		printf("no mmc device at slot %x\n", dev_num);
 		return 1;
 	}
 }
 
 U_BOOT_CMD(
-	mmcinfo, 1, 0, do_mmcinfo,
+	mmcinfo, 2, 0, do_mmcinfo,
 	"display MMC info",
+	"mmcinfo [dev_num]\n"
 	"    - device number of the device to dislay info of\n"
 	""
 );
