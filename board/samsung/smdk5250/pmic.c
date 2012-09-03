@@ -675,8 +675,14 @@ void pmic8767_init(void)
 	/* BUCK9: VDDF_eMMC 2.8V */
 	IIC0_EWrite(S5M8767_ADDR, 0x5A, 0x58);
 
+	/* BUCK6: Memory */
+	IIC0_EWrite(S5M8767_ADDR, 0x54, 0x58);
+
 	/* LDO4: VDD_eMMC_1V8_PM */
 	IIC0_EWrite(S5M8767_ADDR, 0x62, 0x14);
+
+	/* BUCK3: remote sense on */
+	IIC0_EWrite(S5M8767_ADDR, 0x3D, 0xFA);
 
 #else
 	float vdd_arm, vdd_int, vdd_g3d;
