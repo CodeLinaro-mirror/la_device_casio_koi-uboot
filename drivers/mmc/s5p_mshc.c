@@ -278,6 +278,10 @@ static void mshci_prepare_data(struct mshci_host *host, struct mmc_data *data)
 	writel((u32)virt_to_phys((u32)idmac_desc),
 		host->ioaddr + MSHCI_DBADDR);
 
+	if (data->blocks > 1)
+		writel(readl(host->ioaddr + MSHCI_CTRL) | SEND_AS_CCSD,
+			host->ioaddr + MSHCI_CTRL);
+
 	/* enable DMA, IDMAC */
 	writel((readl(host->ioaddr + MSHCI_CTRL) |
 		ENABLE_IDMAC|DMA_ENABLE), host->ioaddr + MSHCI_CTRL);
@@ -552,11 +556,11 @@ static void s5p_mshc_set_ios(struct mmc *mmc)
 	if (mmc->bus_width == 0x8) {
 		dbg("MMC_BUS_WIDTH_8\n");
 		mshci_writel(host, (0x1<<16), MSHCI_CTYPE);
-		mode = (mmc->host_caps) & MMC_MODE_DDR;
+		mode = (mmc->card_caps) & MMC_MODE_DDR;
 	} else if (mmc->bus_width == 0x4) {
 		dbg("MMC_BUS_WIDTH_4\n");
 		mshci_writel(host, (0x1<<0), MSHCI_CTYPE);
-		mode = (mmc->host_caps) & MMC_MODE_DDR;
+		mode = (mmc->card_caps) & MMC_MODE_DDR;
 	} else {
 		dbg("BUS_WIDTH_1\n");
 		mshci_writel(host, (0x0<<0), MSHCI_CTYPE);
@@ -637,7 +641,6 @@ static int s5c_mshc_init(struct mmc *mmc)
 	else
 		host->data_offset = MSHCI_220A_FIFODAT;
 
-//	host->max_clk = MAX_EMMC_CLOCK;
 	host->max_clk = mmc->f_max;
 	host->phase_devide = PHASE_DEVIDER;
 
@@ -652,17 +655,13 @@ static int s5c_mshc_init(struct mmc *mmc)
 		dbg("AP REVISION: %d.%d\n", main_rev, sub_rev);
 	}
 
-	if (host->version >= 0x240a) {
-//		mmc->host_caps = MMC_MODE_4BIT | MMC_MODE_8BIT |
-//			MMC_MODE_HS_52MHz | MMC_MODE_HS |
-//			MMC_MODE_8BIT_DDR;
+	if (host->version >= 0x240a)
+		mmc->host_caps = MMC_MODE_4BIT | MMC_MODE_8BIT |
+			MMC_MODE_HS_52MHz | MMC_MODE_HS |
+			MMC_MODE_HC | MMC_MODE_DDR;
+	else
 		mmc->host_caps = MMC_MODE_4BIT | MMC_MODE_8BIT |
 			MMC_MODE_HS_52MHz | MMC_MODE_HS | MMC_MODE_HC;
-
-	} else {
-		mmc->host_caps = MMC_MODE_4BIT | MMC_MODE_8BIT |
-			MMC_MODE_HS_52MHz | MMC_MODE_HS;
-	}
 
 	mshci_change_clock(host, 400000);
 

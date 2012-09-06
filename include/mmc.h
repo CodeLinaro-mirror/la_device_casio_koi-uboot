@@ -102,7 +102,9 @@
 #define SD_HIGHSPEED_SUPPORTED	0x00020000
 
 #define MMC_HS_TIMING		0x00000100
-#define MMC_HS_52MHZ		0x2
+#define MMC_HS_52MHZ		(1 << 1)
+#define MMC_HS_52MHZ_1_8V_3V_IO	(1 << 2)
+#define MMC_HS_52MHZ_1_2V_IO	(1 << 3)
 
 #define OCR_BUSY		0x80000000
 #define OCR_HCS			0x40000000
@@ -170,8 +172,10 @@
 #define EXT_CSD_CMD_SET_SECURE		(1 << 1)
 #define EXT_CSD_CMD_SET_CPSECURE	(1 << 2)
 
-#define EXT_CSD_CARD_TYPE_26	(1 << 0)	/* Card can run at 26MHz */
-#define EXT_CSD_CARD_TYPE_52	(1 << 1)	/* Card can run at 52MHz */
+#define EXT_CSD_CARD_TYPE_26		(1 << 0)/* Card can run at 26MHz */
+#define EXT_CSD_CARD_TYPE_52		(1 << 1)/* Card can run at 52MHz */
+#define EXT_CSD_CARD_TYPE_52_DDR_18_30	(1 << 2)/* Card can run at 52MHz DDR 1.8V or 3V */
+#define EXT_CSD_CARD_TYPE_52_DDR_12	(1 << 3)/* Card can run at 52MHz DDR 1.2V */
 
 #define EXT_CSD_BUS_WIDTH_1	0	/* Card is in 1 bit mode */
 #define EXT_CSD_BUS_WIDTH_4	1	/* Card is in 4 bit mode */
@@ -239,6 +243,7 @@ struct mmc {
 	uint f_max;
 	int high_capacity;
 	uint bus_width;
+	uint ddr;
 	uint clock;
 	uint card_caps;
 	uint host_caps;
