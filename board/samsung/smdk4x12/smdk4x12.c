@@ -190,6 +190,12 @@ int board_mmc_init(bd_t *bis)
 	}
 
 	err = s5p_mmc_init(4, 8);
+	if (err)
+		printf("MSHC Channel 4 init failed!!!\n");
+	err = s5p_mmc_init(2, 4);
+	if (err)
+		printf("SDHC Channel 2 init failed!!!\n");
+
 	return err;
 }
 #endif

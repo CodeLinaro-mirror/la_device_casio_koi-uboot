@@ -133,6 +133,7 @@
 #define CONFIG_SDHCI
 #define CONFIG_S5P_SDHCI
 #define CONFIG_S5P_MSHC
+#define CONFIG_MMC_SDMA		1
 
 #if defined(CONFIG_S5P_MSHC)
 #define CONFIG_SKIP_MMC_STOP_CMD
