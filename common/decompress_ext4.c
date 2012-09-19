@@ -68,7 +68,15 @@ int check_compress_ext4(char *img_base, unsigned long long parti_size) {
 
 int write_raw_chunk(char* data, unsigned int sector, unsigned int sector_size) {
 	char run_cmd[64];
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	unsigned char *tmp_align;
 
+	if (((unsigned int)data % 8) != 0) {
+		tmp_align = (char *)CFG_FASTBOOT_MMC_BUFFER;
+		memcpy((unsigned char *)tmp_align, (unsigned char *)data, sector_size * 512);
+		data = tmp_align;
+	}
+#endif
 	ext4_printf("write raw data in %d size %d \n", sector, sector_size);
 	sprintf(run_cmd,"mmc write 0 0x%x 0x%x 0x%x", (int)data, sector, sector_size);
 	run_command(run_cmd, 0);

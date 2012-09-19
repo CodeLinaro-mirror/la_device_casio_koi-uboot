@@ -215,6 +215,11 @@
 #define CFG_FASTBOOT_PAGESIZE                   (2048)  // Page size of booting device
 #define CFG_FASTBOOT_SDMMC_BLOCKSIZE            (512)   // Block size of sdmmc
 
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+/* CFG_FASTBOOT_TRANSFER_BUFFER + CFG_FASTBOOT_TRANSFER_BUFFER_SIZE */
+#define CFG_FASTBOOT_MMC_BUFFER			(0x78000000)
+#endif
+
 #ifdef CONFIG_CMD_MOVINAND
 #define CONFIG_FASTBOOT
 #define CFG_FASTBOOT_SDMMCBSP

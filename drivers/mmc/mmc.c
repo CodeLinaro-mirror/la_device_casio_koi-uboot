@@ -572,6 +572,13 @@ mmc_bwrite(int dev_num, ulong start, lbaint_t blkcnt, const void*src)
 	if (!mmc)
 		return 0;
 
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	if (((unsigned int)src % 8) != 0) {
+		printf("\n MMC WRITE : Align error !!! \n");
+		return 0;
+	}
+#endif
+
 	do {
 		cur = (blocks_todo > mmc->b_max) ?  mmc->b_max : blocks_todo;
 		if(mmc_write_blocks(mmc, start, cur, src) != cur)
@@ -588,6 +595,10 @@ int mmc_read_blocks(struct mmc *mmc, void *dst, ulong start, lbaint_t blkcnt)
 {
 	struct mmc_cmd cmd;
 	struct mmc_data data;
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	unsigned char *tmp_align = (unsigned char *)CFG_FASTBOOT_MMC_BUFFER;
+	unsigned char tmp_flag = 0;
+#endif
 
 	if (blkcnt > 1)
 		cmd.cmdidx = MMC_CMD_READ_MULTIPLE_BLOCK;
@@ -602,7 +613,16 @@ int mmc_read_blocks(struct mmc *mmc, void *dst, ulong start, lbaint_t blkcnt)
 	cmd.resp_type = MMC_RSP_R1;
 	cmd.flags = 0;
 
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	if (((unsigned int)dst % 8) != 0) {
+		data.dest = tmp_align;
+		tmp_flag = 1;
+	}
+	else
+		data.dest = dst;
+#else
 	data.dest = dst;
+#endif
 	data.blocks = blkcnt;
 	data.blocksize = mmc->read_bl_len;
 	data.flags = MMC_DATA_READ;
@@ -621,6 +641,10 @@ int mmc_read_blocks(struct mmc *mmc, void *dst, ulong start, lbaint_t blkcnt)
 			return 0;
 		}
 	}
+#endif
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	if (tmp_flag)
+		memcpy(dst, tmp_align, blkcnt * 512);
 #endif
 	return blkcnt;
 }

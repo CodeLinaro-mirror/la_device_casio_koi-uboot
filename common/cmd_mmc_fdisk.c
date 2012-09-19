@@ -382,7 +382,11 @@ int get_mmc_part_info(char *device_name, int part_num, unsigned long long *block
 {
 	int		rv;
 	PartitionInfo	partInfo;
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	ALLOC_CACHE_ALIGN_BUFFER(unsigned char, mbr, 512);
+#else
 	unsigned char	mbr[512];
+#endif
 
 	rv = get_mmc_mbr(device_name, mbr);
 	if(rv !=0)
@@ -472,7 +476,11 @@ int create_mmc_fdisk(int argc, char *argv[])
 {
 	int		rv;
 	int		total_block_count;
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	ALLOC_CACHE_ALIGN_BUFFER(unsigned char, mbr, 512);
+#else
 	unsigned char	mbr[512];
+#endif
 
 	memset(mbr, 0x00, 512);
 

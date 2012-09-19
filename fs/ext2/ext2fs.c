@@ -1051,11 +1051,42 @@ unsigned int default_journal_size(uint32_t block_cnt)
 		return (16384);
 	return (32768);
 }
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+static unsigned int malloc_align(uint32_t size)
+{
+	uint8_t *addr;
+
+	addr = malloc(sizeof(__u8) * size + 8);
+	if (addr == NULL)
+		return NULL;
+
+	if (((uint32_t)addr % 8) == 0) {
+		*(uint32_t *)(addr + 4) = (uint32_t)addr;
+		return (uint32_t)(addr + 8);
+	}
+	else {
+		*(uint32_t *)(addr) = (uint32_t)addr;
+		return (uint32_t)(addr + 4);
+	}
+}
+static void free_align(uint32_t addr)
+{
+	uint32_t addr_free;
+	if (addr != NULL) {
+		addr_free = *(uint32_t *)(addr - 4);
+		free(addr_free);
+	}
+}
+#endif
 int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 {
 
-	unsigned char buffer[SECTOR_SIZE];
 	disk_partition_t info;
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	ALLOC_CACHE_ALIGN_BUFFER(unsigned char, buffer, SECTOR_SIZE);
+#else
+	unsigned char buffer[SECTOR_SIZE];
+#endif
 
 	if (!dev_desc->block_read)
 		return -1;
@@ -1092,60 +1123,100 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	uint32_t start_block = 0;
 	uint8_t *img; /* Super Block Image */
 	uint32_t uuid[4];
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	img = malloc_align(4096);
+#else
 	img = malloc(sizeof(__u8) * 4096);
+#endif
 	if (img == NULL) {
 		printf("Can't make img buffer~~!!\n");
 		return -1;
 	}
 	uint8_t *img2; /* Group Descriptor Table */
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	img2 = malloc_align(4096);
+#else
 	img2 = malloc(sizeof(__u8) * 4096);
+#endif
 	if (img2 == NULL) {
 		printf("Can't make img2 buffer~~!!\n");
 		return -1;
 	}
 	uint8_t *reserve_img;
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	reserve_img = malloc_align(4096);
+#else
 	reserve_img = malloc(sizeof(__u8) * 4096);
+#endif
 	if (reserve_img == NULL) {
 		printf("Can't make reserve_img buffer~~!!\n");
 		return -1;
 	}
 
 	uint8_t *img3; /* Block Bitmap */
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	img3 = malloc_align(4096);
+#else
 	img3 = malloc(sizeof(__u8) * 4096);
+#endif
 	if (img3 == NULL) {
 		printf("Can't make img3 buffer~~!!\n");
 		return -1;
 	}
 	uint8_t *img4;
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	img4 = malloc_align(4096);
+#else
 	img4 = malloc(sizeof(__u8) * 4096);
+#endif
 	if (img4 == NULL) {
 		printf("Can't make img4 buffer~~!!\n");
 		return -1;
 	}
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	uint8_t *zerobuf = malloc_align(4096 * 80);
+#else
 	uint8_t *zerobuf = malloc(sizeof(__u8) * 4096 * 80);
+#endif
 	if (zerobuf == NULL) {
 		printf("Can't make zero buffer~~!!\n");
 		return -1;
 	}
 
 	uint8_t *img5;
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	img5 = malloc_align(2048);
+#else
 	img5 = malloc(sizeof(__u8) * 2048);
+#endif
 	if (img5 == NULL) {
 		printf("Can't make img5 buffer~~!!\n");
 		return -1;
 	}
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	uint8_t *rootdata = malloc_align(4096);
+#else
 	uint8_t *rootdata = malloc(sizeof(__u8) * 4096);
+#endif
 	if (rootdata == NULL) {
 		printf("Can't make rootdata buffer~~!!\n");
 		return -1;
 	}
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	uint8_t *inode_data = malloc_align(4096);
+#else
 	uint8_t *inode_data = malloc(sizeof(__u8) * 4096);
+#endif
 	if (inode_data == NULL) {
 		printf("Can't make inodedata buffer~~!!\n");
 		return -1;
 	}
 
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	uint8_t *inode_data2 = malloc_align(4096);
+#else
 	uint8_t *inode_data2 = malloc(sizeof(__u8) * 4096);
+#endif
 	if (inode_data2 == NULL) {
 		printf("Can't make inodedata2 buffer~~!!\n");
 		return -1;
@@ -2055,6 +2126,17 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 			}
 		}
 	}
+#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+	free_align(img);
+	free_align(img2);
+	free_align(reserve_img);
+	free_align(img3);
+	free_align(img4);
+	free_align(zerobuf);
+	free_align(img5);
+	free_align(rootdata);
+	free_align(inode_data);
+#else
 	free(img);
 	free(img2);
 	free(reserve_img);
@@ -2064,6 +2146,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	free(img5);
 	free(rootdata);
 	free(inode_data);
+#endif
 
 	return 0;
 }
