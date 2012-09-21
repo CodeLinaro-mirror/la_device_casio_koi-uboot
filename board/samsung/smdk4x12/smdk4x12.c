@@ -104,7 +104,11 @@ int board_eth_init(bd_t *bis)
 #ifdef CONFIG_DISPLAY_BOARDINFO
 int checkboard(void)
 {
-	printf("\nBoard: SMDKV310\n");
+#ifdef CONFIG_EXYNOS4412
+	printf("\nBoard: SMDK4412\n");
+#else
+	printf("\nBoard: SMDK4212\n");
+#endif
 	return 0;
 }
 #endif
