@@ -343,7 +343,11 @@ PLATFORM_LIBS += $(PLATFORM_LIBGCC)
 PLATFORM_SPL_LIBS += $(PLATFORM_LIBGCC)
 ifeq ($(SOC),exynos)
 ifdef CONFIG_SECURE_BOOT
+ifdef CONFIG_SMDK5410
+PLATFORM_LIBS += -L $(CPUDIR)/$(SOC)/ -lsecureboot_u-boot_v23
+else
 PLATFORM_LIBS += -L $(CPUDIR)/$(SOC)/ -lsecureboot_u-boot_v21
+endif
 endif
 endif
 export PLATFORM_SPL_LIBS
@@ -496,7 +500,11 @@ $(obj)u-boot:	depend \
 		$(SUBDIR_TOOLS) $(OBJS) $(LIBBOARD) $(LIBS) $(LDSCRIPT) $(obj)u-boot.lds
 ifeq ($(SOC),exynos)
 ifeq ($(CONFIG_SECURE_BOOT),y)
+ifdef CONFIG_SMDK5410
+		cp $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v23.txt $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v23.a
+else
 		cp $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v21.txt $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v21.a
+endif
 endif
 endif
 		$(GEN_UBOOT)

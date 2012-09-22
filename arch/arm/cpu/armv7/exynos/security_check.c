@@ -11,39 +11,38 @@
  */
 
 #include <common.h>
-
-#include <asm/arch/ace_sha1.h>
 #include <asm/arch/movi_partition.h>
 
 #include "uboot_sb21.h"
 
 void security_check(void)
 {
-	unsigned char hash_code[20];
 	unsigned int secure_context_base;
+	int ret;
 
-	secure_context_base = CONFIG_SECURE_CONTEXT_BASE;
+	/* Set Secure Context Base Address*/
+	secure_context_base = CONFIG_SYS_SDRAM_BASE + PART_SIZE_BL1 - 1024;
 
-	ace_hash_sha1_digest(hash_code, (unsigned char *)CONFIG_SECURE_KERNEL_BASE, CONFIG_SECURE_KERNEL_SIZE-256);
-
-	if(check_signature( (SB20_CONTEXT *)secure_context_base,
-			hash_code, 20,
-			(unsigned char*)(CONFIG_SECURE_KERNEL_BASE+CONFIG_SECURE_KERNEL_SIZE-256),
-			256 ) != 0) {
+	/* Verify Kernel */
+	ret = check_signature((SB20_CONTEXT *)secure_context_base,
+			(unsigned char *)CONFIG_SECURE_KERNEL_BASE, CONFIG_SECURE_KERNEL_SIZE - 256,
+			(unsigned char *)(CONFIG_SECURE_KERNEL_BASE +
+			CONFIG_SECURE_KERNEL_SIZE - 256), 256);
+	if (ret) {
 		printf("Kernel Integrity check fail\nSystem Halt....");
-		while(1);
+		while (1);
 	}
 	printf("Kernel Integirty check success.\n");
 
 #ifdef CONFIG_SECURE_ROOTFS
-	ace_hash_sha1_digest(hash_code, (unsigned char *)CONFIG_SECURE_ROOTFS_BASE, CONFIG_SECURE_ROOTFS_SIZE-256);
-
-	if(check_signature( (SB20_CONTEXT *)secure_context_base,
-			hash_code, 20,
-			(unsigned char*)(CONFIG_SECURE_ROOTFS_BASE+CONFIG_SECURE_ROOTFS_SIZE-256),
-			256 ) != 0) {
+	/* Verify rootfs */
+	ret = check_signature((SB20_CONTEXT *)secure_context_base,
+			(unsigned char *)CONFIG_SECURE_ROOTFS_BASE, CONFIG_SECURE_ROOTFS_SIZE - 256,
+			(unsigned char *)(CONFIG_SECURE_ROOTFS_BASE +
+			CONFIG_SECURE_ROOTFS_SIZE - 256), 256);
+	if (ret) {
 		printf("rootfs Integrity check fail\nSystem Halt....");
-		while(1);
+		while (1);
 	}
 	printf("rootfs Integirty check success.\n");
 #endif

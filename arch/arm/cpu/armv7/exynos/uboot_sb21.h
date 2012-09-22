@@ -6,6 +6,11 @@ extern "C"
 {
 #endif
 
+#if defined(CONFIG_SMDK5410)
+#define CONFIG_SECURE_BOOT_V23
+#else
+#define CONFIG_SECURE_BOOT_V20
+#endif
 
 ////////////////////////////////////////////////////////////////////////
 // SecureBoot return value define
@@ -47,7 +52,11 @@ extern "C"
 #define		SB20_MAX_RSA_KEY		(2048/8)
 #define		SB20_MAX_SIGN_LEN		SB20_MAX_RSA_KEY
 
-#define		SB20_HMAC_SHA1_LEN		20
+#ifdef CONFIG_SECURE_BOOT_V20
+#define SB20_HMAC_SHA1_LEN			20
+#else
+#define SB20_HMAC_SHA1_LEN			32
+#endif
 
 //-------------------------------------------
 typedef struct
@@ -84,16 +93,12 @@ typedef struct
 	unsigned char		reservedData[80];
 } SB20_CONTEXT;
 
-
-////////////////////////////////////////////////////////////////////////
-//	Verify integrity of Kernel Image.
-int check_signature ( SB20_CONTEXT *sb20_Context, unsigned char *hash_code, int hash_code_len,
-		unsigned char *signed_data, int signed_data_len );
-
-int check_signature2 ( SB20_CONTEXT *sb20_Context, unsigned char *code_image, int code_image_len,
-		unsigned char *signed_data, int signed_data_len );
-
-///////////////////////////////////////////////////////////////////////////////////
+int check_signature(
+		SB20_CONTEXT    *sbContext,
+		unsigned char	*data,
+		unsigned int	dataLen,
+		unsigned char	*signedData,
+		unsigned int	signedDataLen );
 
 #ifdef	__cplusplus
 }

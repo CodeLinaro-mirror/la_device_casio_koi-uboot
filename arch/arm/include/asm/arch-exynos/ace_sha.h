@@ -1,5 +1,5 @@
 /*
- * Header file for SHA1 firmware
+ * Header file for SHA firmware
  *
  * Copyright (c) 2010  Samsung Electronics
  *
@@ -19,8 +19,8 @@
  *
  */
 
-#ifndef __ACE_FW_SHA1_H__
-#define __ACE_FW_SHA1_H__
+#ifndef __ACE_FW_SHA_H__
+#define __ACE_FW_SHA_H__
 
 
 #ifdef __cplusplus
@@ -29,13 +29,23 @@ extern "C" {
 
 #if defined(CONFIG_ARCH_EXYNOS)
 
+/* Hash Code Length */
+#define SHA1_DIGEST_LEN                 20
+#define SHA256_DIGEST_LEN               32
+
+enum {
+	ALG_SHA1,
+	ALG_SHA256,
+};
+
 /*****************************************************************
 	Functions
 *****************************************************************/
-int ace_hash_sha1_digest (
-	unsigned char*		pOut,
-	unsigned char*		pBufAddr,
-	unsigned int		bufLen
+int ace_hash_sha_digest(
+	unsigned char	*pOut,
+	unsigned char	*pBuf,
+	unsigned int	bufLen,
+	int		alg
 );
 #endif
 
