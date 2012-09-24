@@ -35,10 +35,10 @@
 #define CONFIG_ARCH_EXYNOS5
 #define CONFIG_MACH_SMDK5410
 #define CONFIG_CPU_EXYNOS5410		/* which is in a Exynos5410 */
-#define CONFIG_CPU_EXYNOS5410_EVT1	/* which is in a Exynos5410 EVT1 */
+#define CONFIG_CPU_EXYNOS5410_EVT2	/* which is in a Exynos5410 EVT2 */
 /*
-#define CONFIG_CPU_EXYNOS5410_EVT2
-#define CONFIG_MACH_UNIVERSAL5410 */
+#define CONFIG_MACH_UNIVERSAL5410
+*/
 
 /* Clock Speed Selection */
 #ifdef CONFIG_MACH_UNIVERSAL5410
