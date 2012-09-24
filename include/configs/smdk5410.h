@@ -148,6 +148,14 @@
 /* Command definition*/
 #include <config_cmd_default.h>
 
+#define CONFIG_BL_MONITOR
+#ifndef CONFIG_CPU_EXYNOS5410_EVT0
+#define CONFIG_SECURE_TZSW_ONLY
+#endif
+/*
+#define CONFIG_SECURE_BOOT
+*/
+
 #define CONFIG_CMD_PING
 #define CONFIG_CMD_ELF
 #define CONFIG_CMD_MMC
@@ -228,7 +236,13 @@
 /* MMC SPL */
 #define CONFIG_SPL
 
+#ifdef CONFIG_SECURE_BOOT
+#define CONFIG_BOOTCOMMAND	"emmc open 0;movi r z f 0 40000000;emmc close 0;"
+				"movi read kernel 0 40008000;movi read rootfs 0 41000000 100000;bootz 40008000 41000000"
+#else
 #define CONFIG_BOOTCOMMAND	"movi read kernel 0 40008000;movi read rootfs 0 41000000 100000;bootz 40008000 41000000"
+#endif
+
 #define CONFIG_BOOTARGS	""
 
 #define CONFIG_BOOTCOMMAND2	\
@@ -307,12 +321,6 @@
 #define CONFIG_ENV_IS_IN_MMC
 #define CONFIG_SYS_MMC_ENV_DEV		0
 
-#define CONFIG_BL_MONITOR
-/*
-#ifdef CONFIG_CPU_EXYNOS5410_EVT1
-#define CONFIG_SECURE_TZSW_ONLY
-#endif
-#define CONFIG_SECURE_BOOT*/
 #define CONFIG_SECURE_ROOTFS_BASE	0x41000000
 #define CONFIG_SECURE_ROOTFS_SIZE	0x100000
 #ifdef CONFIG_SECURE_BOOT
