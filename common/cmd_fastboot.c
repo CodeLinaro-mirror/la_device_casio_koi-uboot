@@ -681,7 +681,11 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 
 #ifdef CONFIG_ROOTFS_ATAGS
 			char ramdisk_size[32];
-			sprintf (ramdisk_size, "0x%x", size);
+#ifdef CONFIG_SECURE_ROOTFS
+			sprintf(ramdisk_size, "0x%x", size - 256);
+#else
+			sprintf(ramdisk_size, "0x%x", size);
+#endif
 			setenv("rootfslen",ramdisk_size);
 			saveenv();
 #endif
