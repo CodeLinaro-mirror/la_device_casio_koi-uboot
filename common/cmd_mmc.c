@@ -119,7 +119,7 @@ static void print_mmcinfo(struct mmc *mmc)
 int do_mmcinfo (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 {
 	struct mmc *mmc;
-	int dev_num;
+	int dev_num, err;
 
 	if (argc == 2)
 		dev_num = simple_strtoul(argv[1], NULL, 10);
@@ -137,7 +137,13 @@ int do_mmcinfo (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 	mmc = find_mmc_device(dev_num);
 
 	if (mmc) {
-		mmc_init(mmc);
+		mmc->has_init = 0;
+
+		err = mmc_init(mmc);
+		if (err) {
+			printf("no mmc device at slot %x\n", dev_num);
+			return err;
+		}
 
 		print_mmcinfo(mmc);
 		return 0;
