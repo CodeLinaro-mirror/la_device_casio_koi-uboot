@@ -100,41 +100,42 @@ static inline int s5p_get_cpu_rev(void)
 	return s5p_cpu_rev;
 }
 
-static inline void s5p_set_cpu_id(void)
+static inline unsigned int s5p_get_cpu_id(void)
 {
-#ifdef CONFIG_CPU_EXYNOS5410
-	unsigned int pro_id = (readl(EXYNOS4_PRO_ID) & 0x0FFFF000) >> 12;
-#else
 	unsigned int pro_id = (readl(EXYNOS4_PRO_ID) & 0x00FFF000) >> 12;
-#endif
-	unsigned int rev_num = (readl(EXYNOS4_PRO_ID) & 0x000000F0) >> 4;
 
 	switch (pro_id) {
 	case 0x200:
 		/* Exynos4210 EVT0 */
-		s5p_cpu_id = 0x4210;
-		s5p_cpu_rev = 0;
-		break;
+		return 0x4210;
 	case 0x210:
 		/* Exynos4210 EVT1 */
-		s5p_cpu_id = 0x4210;
-		break;
+		return 0x4210;
 	case 0x220:
+		/* Exynos4212 */
+		return 0x4212;
 	case 0x412:
 		/* Exynos4412 */
-		s5p_cpu_id = 0x4412;
-		break;
+		return 0x4412;
 	case 0x520:
 		/* Exynos5250 */
-		s5p_cpu_id = 0x5250;
-		s5p_cpu_rev = rev_num;
-		break;
-	case 0x5410:
+		return 0x5250;
+	case 0x410:
 		/* Exynos5410 */
-		s5p_cpu_id = 0x5410;
-		s5p_cpu_rev = rev_num;
-		break;
+		return 0x5410;
 	}
+}
+
+static inline void s5p_set_cpu_id(void)
+{
+	unsigned int rev_num = (readl(EXYNOS4_PRO_ID) & 0x000000F0) >> 4;
+
+	s5p_cpu_id = s5p_get_cpu_id();
+
+	if(s5p_cpu_id == 0x4210)
+		s5p_cpu_rev = 0;
+	else
+		s5p_cpu_rev = rev_num;
 }
 
 static inline char *s5p_get_cpu_name(void)
@@ -149,19 +150,11 @@ static inline int cpu_is_##type(void)			\
 	return (s5p_cpu_id >> 12) == id;		\
 }
 #else
-#ifdef CONFIG_CPU_EXYNOS5410
 #define IS_SAMSUNG_TYPE(type, id)			\
 static inline int cpu_is_##type(void)			\
 {							\
-	return ((readl(EXYNOS4_PRO_ID) & 0x0FFFF000) >> 24) == id;      \
+	return (s5p_get_cpu_id() >> 12) == id;		\
 }
-#else
-#define IS_SAMSUNG_TYPE(type, id)			\
-static inline int cpu_is_##type(void)			\
-{							\
-	return ((readl(EXYNOS4_PRO_ID) & 0x00FFF000) >> 20) == id;      \
-}
-#endif
 #endif
 
 IS_SAMSUNG_TYPE(exynos4, 0x4)
