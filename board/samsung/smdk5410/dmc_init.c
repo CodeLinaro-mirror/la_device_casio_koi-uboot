@@ -1136,7 +1136,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	// 5. Set the TimingAref, TimingRow, TimingData and TimingPower registers.
 	//     according to memory AC parameters. At this moment, TimingData.w1 and TimingData.r1
 	//     registers must be programmed according to initial clock frequency.
-	Outp32( DREX_address+0x0030, 0x000000BB); // TimingAref autorefresh counter @24MHz
+	Outp32( DREX_address+0x0030, 0x0000005E); // TimingAref autorefresh counter @24MHz
 
 	// TimingAref autorefresh counter @24MHz
 	Outp32( DREX_address+0x0034, 0x34498611); // TimingRow
