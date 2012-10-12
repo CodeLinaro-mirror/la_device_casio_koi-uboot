@@ -1009,7 +1009,9 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 	// 13. DRAM parameter settings
 	Outp32( DREX_address+0x0010, 0x0000050C); // 0x0 = MRS/EMRS (mode register setting), MR1_Device Feature, 011B: BL8, 010B: nWR=12
 	DMC_Delay(10);
-	Outp32( DREX_address+0x0010, 0x00000828); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+	// 2012.10.11
+	// Outp32( DREX_address+0x0010, 0x00000828); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+	Outp32( DREX_address+0x0010, 0x00000868); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
 	DMC_Delay(10);
 
 	// Add 20120501..!
@@ -1033,12 +1035,16 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 		// 13. DRAM parameter settings
 		Outp32( DREX_address+0x0010, 0x0010050C); // 0x0 = MRS/EMRS (mode register setting), MR1_Device Feature, 011B: BL8, 010B: nWR=12
 		DMC_Delay(10);
-		Outp32( DREX_address+0x0010, 0x00100828); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+		// 2012.10.11
+		// Outp32( DREX_address+0x0010, 0x00100828); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+		Outp32( DREX_address+0x0010, 0x00100868); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
 		DMC_Delay(10);
 	}
 
 	// Reset SDLL codes
-	Outp32( PHY_address+0x0028, 0x00000000); // PHY_CON10 ctrl_offsetd[7:0]=0x8
+	// 2012.10.11
+	// Outp32( PHY_address+0x0028, 0x00000000); // PHY_CON10 ctrl_offsetd[7:0]=0x8
+	Outp32( PHY_address+0x0028, 0x00000008); // PHY_CON10 ctrl_offsetd[7:0]=0x8
 
 	// 4. Set ctrl_offsetr, crtrl_offsetw to 0x7F
 	Outp32( PHY_address+0x0010, 0x08080808); // PHY_CON4 ctrl_offsetr, MEM1 Port 0, Read Leveling Manual Value, ¡Ú Best Tuning Value
@@ -1110,7 +1116,14 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	// Set the DLL lock parameters
 	// Reserved	[31] ctrl_start_point	[30:24]=0x10 Reserved	[23] ctrl_inc	[22:16]=0x10 ctrl_force	[14:8] ctrl_start	[6]=0x1 ctrl_dll_on	[5]=0x1 ctrl_ref	[4:1]=0x8 Reserved	[0]
 	// Next Step : Same Operation "CONCONTROL dfi_init_start[28]=1"
-	Outp32( PHY_address+0x0030, 0x10100070); // PHY_CON12
+	// 2012.10.11
+	// Outp32( PHY_address+0x0030, 0x10100070); // PHY_CON12
+	Outp32( PHY_address+0x0030, 0x10100030); // PHY_CON12
+	DMC_Delay(1);
+	Outp32( PHY_address+0x0030, 0x10100030); // PHY_CON12, "ctrl_dll_on[6] = 0"
+	DMC_Delay(1);
+	Outp32( PHY_address+0x0030, 0x10100070); // PHY_CON12, "ctrl_dll_on[6] = 1"
+	DMC_Delay(1);
 
 	// 1. Set the Concontrol. At this moment, an auto refresh counter should be off.
 	// 20120511 :: Change dll lock start point.
@@ -1136,10 +1149,14 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	// 5. Set the TimingAref, TimingRow, TimingData and TimingPower registers.
 	//     according to memory AC parameters. At this moment, TimingData.w1 and TimingData.r1
 	//     registers must be programmed according to initial clock frequency.
+	// 2012.10.10
+	// Outp32( DREX_address+0x0030, 0x000000BB); // TimingAref autorefresh counter @24MHz
 	Outp32( DREX_address+0x0030, 0x0000005E); // TimingAref autorefresh counter @24MHz
 
 	// TimingAref autorefresh counter @24MHz
-	Outp32( DREX_address+0x0034, 0x34498611); // TimingRow
+	// 2012.10.11
+	// Outp32( DREX_address+0x0034, 0x34498611); // TimingRow
+	Outp32( DREX_address+0x0034, 0x34498612); // TimingRow
 	Outp32( DREX_address+0x0038, 0x3630560C); // TimingData
 	Outp32( DREX_address+0x003C, 0x50380336); // TimingPower
 
