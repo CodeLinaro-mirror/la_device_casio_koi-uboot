@@ -265,6 +265,32 @@ void IIC0_ERead (unsigned char ChipId, unsigned char IicAddr, unsigned char *Iic
 }
 
 
+void pmic_ema_init(void)
+{
+	unsigned int reg;
+
+	/* Ema setting for A15 */
+	if (CONFIG_PM_VDD_ARM >= 1.045)
+		reg = 0x122;
+	else if (CONFIG_PM_VDD_ARM >= 0.95)
+		reg = 0x324;
+	else
+		reg = 0x427;
+
+	__REG(EXYNOS5_CLOCK_BASE + ARM_EMA_CTRL_OFFSET) = reg;
+
+	/* EMA setting for A7 */
+	if (CONFIG_PM_VDD_KFC >= 1.045)
+		reg = 0x11;
+	else if (CONFIG_PM_VDD_KFC >= 0.95)
+		reg = 0x33;
+	else
+		reg = 0x44;
+
+	__REG(EXYNOS5_CLOCK_BASE + ARM_EMA_CTRL_KFC_OFFSET) = reg;
+}
+
+
 void pmic_init(void)
 {
 	float vdd_arm, vdd_kfc;
@@ -301,6 +327,12 @@ void pmic_init(void)
 #ifdef CONFIG_MACH_UNIVERSAL5410
 	IIC0_EWrite(0xcc, 0x0B, 0x07); /* 32KHZ_AP/CP/BT Enable */
 #endif
+
+	/* To advance margin, below process is executed */
+	/* 1. EMA setting */
+	pmic_ema_init();
+	/* 2. ABB setting */
+	__REG(EXYNOS5_POWER_BASE + BODY_BAIS0_OFFSET) = BODY_BAIS_VAL;
 }
 
 
@@ -312,4 +344,7 @@ void pmic_late_init(void)
 
 	IIC0_ESetport();
 	IIC0_EWrite(0xcc, 0x26, vdd_mif); // BUCK1 VDD_MIF
+
+	/* To advance margin, below ABB setting is executed */
+	__REG(EXYNOS5_POWER_BASE + BODY_BAIS1_OFFSET) = BODY_BAIS_VAL;
 }
