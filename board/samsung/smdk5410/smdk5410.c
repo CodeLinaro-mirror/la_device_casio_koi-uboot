@@ -24,6 +24,7 @@
 #include <asm/io.h>
 #include <netdev.h>
 #include <asm/arch/cpu.h>
+#include <asm/arch/power.h>
 #include <asm/arch/gpio.h>
 #include <asm/arch/pmic.h>
 #include <asm/arch/mmc.h>
@@ -237,6 +238,9 @@ int board_late_init(void)
 #endif
 	if (second_boot_info == 1)
 		printf("###Secondary Boot###\n");
+
+	if ((readl(&pmu->sysip_dat0)) == CONFIG_FACTORY_RESET_MODE)
+		setenv("bootcmd", CONFIG_FACTORY_RESET_BOOTCOMMAND);
 
 	return 0;
 }
