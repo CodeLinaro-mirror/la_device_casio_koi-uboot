@@ -225,11 +225,11 @@ system_clock_init:
 1:	subs	r1, r1, #1
 	bne	1b
 
-	ldr	r1, =CLK_DIV_TOP0_VAL		@0x01123305 or 0x03123303 (EVT1)
+	ldr	r1, =CLK_DIV_TOP0_VAL		@0x03123303
 	ldr	r2, =CLK_DIV_TOP0_OFFSET	@0x10510
 	str	r1, [r0, r2]
 
-	ldr	r1, =CLK_DIV_TOP1_VAL		@0x31100000 or 0x03270000 (EVT1)
+	ldr	r1, =CLK_DIV_TOP1_VAL		@0x32700000
 	ldr	r2, =CLK_DIV_TOP1_OFFSET	@0x10514
 	str	r1, [r0, r2]
 
@@ -253,7 +253,7 @@ system_clock_init:
 	str	r1, [r0, r2]
 	str	r1, [r0, r2]
 
-	ldr	r1, =CLKDIV4_RATIO_VAL		@0x00000313 or 0x00000303 (EVT1)
+	ldr	r1, =CLKDIV4_RATIO_VAL		@0x00000303
 	ldr	r2, =CLKDIV4_RATIO_OFFSET	@0x105A0
 	str	r1, [r0, r2]
 
