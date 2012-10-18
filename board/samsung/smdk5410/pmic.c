@@ -309,8 +309,7 @@ void pmic_init(void)
 	IIC0_EWrite(0xcc, 0x34, vdd_kfc); // BUCK6 VDD_KFC
 
 	IIC0_ERead(0xcc, 0x00, &chk_ver);
-	if (chk_ver == 0x00)
-	{
+	if (chk_ver == 0x00) {
 		IIC0_EWrite(0xcc, 0x43, 0xD4); // LDO7 always on
 		IIC0_EWrite(0xcc, 0x49, 0xE8); // LDO13 always on
 
@@ -322,6 +321,10 @@ void pmic_init(void)
 		IIC0_EWrite(0xcc, 0x81, 0x53);
 		IIC0_EWrite(0xcc, 0x87, 0x66);
 		IIC0_EWrite(0xcc, 0x94, 0x66);
+	}
+	else if (chk_ver == 0x02) {
+		IIC0_EWrite(0xcc, 0x91, 0xF3); // BUCK1 undershoot
+		IIC0_EWrite(0xcc, 0x97, 0xF3); // BUCK6 undershoot
 	}
 
 #ifdef CONFIG_MACH_UNIVERSAL5410
