@@ -204,7 +204,7 @@ uart_asm_init:
 	ldr	r2, =CLK_SRC_PERIC0_OFFSET	@0x10250
 	str	r1, [r0, r2]
 
-	ldr	r1, =0x33333
+	ldr	r1, =0x22222
 	ldr	r2, =CLK_DIV_PERIC0_OFFSET	@0x10558
 	str	r1, [r0, r2]
 
@@ -243,8 +243,8 @@ mmcsd_boot:
 	ldr	r1, [r0, r2]
 	bic	r1, r1, #(0xFF << 8)
 	bic	r1, r1, #(0xF)
-	orr 	r1, r1, #(0x9<< 8)
-	orr 	r1, r1, #0x3
+	orr 	r1, r1, #(0x7<< 8)
+	orr 	r1, r1, #0x2
 	str	r1, [r0, r2]
 
 	/* check second boot */
@@ -362,8 +362,8 @@ emmc_devider_change:
 	ldr	r1, [r0, r2]
 	bic	r1, r1, #(0xFF << 8)
 	bic	r1, r1, #(0xF)
-	orr 	r1, r1, #(0x8 << 8)
-	orr	r1, r1, #3
+	orr 	r1, r1, #(0x7 << 8)
+	orr	r1, r1, #2
 	str 	r1, [r0, r2]
 #endif
 	mov	pc, lr

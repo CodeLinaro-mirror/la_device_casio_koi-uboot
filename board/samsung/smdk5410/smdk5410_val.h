@@ -79,15 +79,15 @@
 /* DIV CPU0 VAL	*/
 #if defined(CONFIG_CPU_EXYNOS5410_EVT2)
 #if defined(CONFIG_CLK_ARM_2000)
-#define CLK_DIV_CPU0_VAL		(0x03770050)
+#define CLK_DIV_CPU0_VAL		(0x03770040)
 #elif defined(CONFIG_CLK_ARM_1900)
-#define CLK_DIV_CPU0_VAL		(0x03770040)
+#define CLK_DIV_CPU0_VAL		(0x03770030)
 #elif defined(CONFIG_CLK_ARM_1800)
-#define CLK_DIV_CPU0_VAL		(0x03770040)
+#define CLK_DIV_CPU0_VAL		(0x03770030)
 #elif defined(CONFIG_CLK_ARM_1700)
-#define CLK_DIV_CPU0_VAL		(0x03770040)
+#define CLK_DIV_CPU0_VAL		(0x03770030)
 #elif defined(CONFIG_CLK_ARM_1600)
-#define CLK_DIV_CPU0_VAL		(0x03770040)
+#define CLK_DIV_CPU0_VAL		(0x03770030)
 #elif defined(CONFIG_CLK_ARM_1500)
 #define CLK_DIV_CPU0_VAL		(0x03770030)
 #elif defined(CONFIG_CLK_ARM_1400)
@@ -251,8 +251,8 @@
 /* DIV values */
 #define CLK_DIV_CORE1_VAL		(0x00000F00)
 #if defined(CONFIG_CPU_EXYNOS5410_EVT2)
-#define CLK_DIV_TOP0_VAL		(0x03123303)
-#define CLK_DIV_TOP1_VAL		(0x32700000)
+#define CLK_DIV_TOP0_VAL		(0x02112303)
+#define CLK_DIV_TOP1_VAL		(0x31700000)
 #elif defined(CONFIG_CPU_EXYNOS5410_EVT1)
 #define CLK_DIV_TOP0_VAL		(0x03123303)
 #define CLK_DIV_TOP1_VAL		(0x32700000)
@@ -260,10 +260,10 @@
 #define CLK_DIV_TOP0_VAL		(0x01123305)
 #define CLK_DIV_TOP1_VAL		(0x31100000)
 #endif
-#define CLK_DIV_G2D_VAL			(0x00000012)
+#define CLK_DIV_G2D_VAL			(0x00000011)
 #define CLK_DIV_FSYS0_VAL		(0x0)
-#define CLK_DIV_FSYS1_VAL		(0x000F000F)
-#define CLK_DIV_FSYS2_VAL		(0x0000000F)
+#define CLK_DIV_FSYS1_VAL		(0x000A000A)
+#define CLK_DIV_FSYS2_VAL		(0x0000000A)
 #define CLK_DIV_CDREX0_VAL		(0x31010100)
 #define CLK_DIV_CDREX1_VAL		(0x00000011)
 
@@ -374,7 +374,7 @@
 #define MPLL_CON0_OFFSET		0x04100
 #define MPLL_CON1_OFFSET		0x04104
 
-#define MPLL_CON0_VAL			(0x80C80301)
+#define MPLL_CON0_VAL			(0x810A0302)
 #define MPLL_CON1_VAL			(0x0020F300)
 
 
@@ -421,10 +421,10 @@
 #define UART_ERR_MASK			0xF
 
 /* (SCLK_UART/(115200*16) -1) */
-#define UART_UBRDIV_VAL			0x6C
+#define UART_UBRDIV_VAL			0x64
 
 /*((((SCLK_UART*10/(115200*16) -10))%10)*16/10)*/
-#define UART_UDIVSLOT_VAL		0x8
+#define UART_UDIVSLOT_VAL		0xE
 
 
 /*******************************************************************************

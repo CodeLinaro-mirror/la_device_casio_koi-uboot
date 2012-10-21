@@ -154,7 +154,7 @@ system_clock_init:
 	ldr	r2, =MPLL_CON1_OFFSET		@0x04104
 	str	r1, [r0, r2]
 
-	ldr	r1, =MPLL_CON0_VAL		@0x80C80301
+	ldr	r1, =MPLL_CON0_VAL		@0x810A0302
 	ldr	r2, =MPLL_CON0_OFFSET		@0x04100
 	str	r1, [r0, r2]
 
@@ -225,18 +225,19 @@ system_clock_init:
 1:	subs	r1, r1, #1
 	bne	1b
 
-	ldr	r1, =CLK_DIV_TOP0_VAL		@0x03123303
+	ldr	r1, =CLK_DIV_TOP0_VAL		@0x02112303
 	ldr	r2, =CLK_DIV_TOP0_OFFSET	@0x10510
 	str	r1, [r0, r2]
 
-	ldr	r1, =CLK_DIV_TOP1_VAL		@0x32700000
+	ldr	r1, =CLK_DIV_TOP1_VAL		@0x31700000
 	ldr	r2, =CLK_DIV_TOP1_OFFSET	@0x10514
 	str	r1, [r0, r2]
 
 	/* related to SSS,
 	 * If MPLL is 800Mhz, then this divider bit[2:0] should be '2'.
+	 * If MPLL is 532Mhz, then this divider bit[2:0] should be '1'.
 	 */
-	ldr	r1, =CLK_DIV_G2D_VAL		@0x00000012
+	ldr	r1, =CLK_DIV_G2D_VAL		@0x00000011
 	ldr	r2, =CLK_DIV_G2D_OFFSET		@0x08500
 	str	r1, [r0, r2]
 
@@ -244,11 +245,11 @@ system_clock_init:
 	ldr	r2, =CLK_DIV_FSYS0_OFFSET	@0x10548
 	str	r1, [r0, r2]
 
-	ldr	r1, =CLK_DIV_FSYS1_VAL		@0x0 or 0x000F000F
+	ldr	r1, =CLK_DIV_FSYS1_VAL		@0x000A000A
 	ldr	r2, =CLK_DIV_FSYS1_OFFSET	@0x1054C
 	str	r1, [r0, r2]
 
-	ldr	r1, =CLK_DIV_FSYS2_VAL		@0x0 or 0x0000000F
+	ldr	r1, =CLK_DIV_FSYS2_VAL		@0x0000000A
 	ldr	r2, =CLK_DIV_FSYS2_OFFSET	@0x10550
 	str	r1, [r0, r2]
 	str	r1, [r0, r2]
