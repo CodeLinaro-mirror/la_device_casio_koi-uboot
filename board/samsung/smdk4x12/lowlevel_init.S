@@ -49,7 +49,7 @@ _TEXT_BASE:
 lowlevel_init:
 	/* use iROM stack in bl2 */
 	ldr	sp, =0x02060000
-	push	{lr}
+	stmdb	r13!, {ip,lr}
 
 	/* initialization for CMU_SYSCLK_ISP function */
 	mov	r1, #0
@@ -62,6 +62,8 @@ lowlevel_init:
 	mov	r5, #0
 	ldr	r7, =EXYNOS4_GPIO_PART1_BASE
 	ldr	r6, =EXYNOS4_GPIO_PART2_BASE
+
+	bl	relocate_nscode
 
 	/* check reset status  */
 	ldr r0, =(EXYNOS4_POWER_BASE + INFORM1_OFFSET)
@@ -111,7 +113,7 @@ lowlevel_init:
 	ldr	r2, _TEXT_BASE		/* r2 <- original base addr in ram */
 	bic	r2, r2, r0		/* r2 <- unmasked bits of r2*/
 	cmp     r1, r2                  /* compare r1, r2 */
-	beq     after_copy		/* r0 == r1 then skip sdram init */
+	beq     1f			/* r0 == r1 then skip sdram init */
 					/* and image loading             */
 
 	bl pmic_init
@@ -139,13 +141,12 @@ SCP:
 	bl mem_ctrl_asm_init_ddr3
 
 1:
-	b load_uboot
-
-after_copy:
 	/* for UART */
-	bl uart_asm_init
+	bl	uart_asm_init
 
-	pop	{pc}
+	bl	mmc_divider_change
+
+	ldmia	r13!, {ip,pc}
 
 wakeup_reset:
 	/* clear INFORM1 for security reason  */
@@ -184,8 +185,6 @@ SCP_wake:
 
 
 exit_wakeup:
-	bl relocate_nscode
-
 	b warmboot
 
 read_om:
@@ -250,86 +249,29 @@ uart_asm_init:
 	nop
 	nop
 
-cold_boot:
-	bl	relocate_nscode
-
-	ldr	r0, _boot_device
-
-	b coldboot
-
-_boot_device:
-	.word	0x0
-
-load_uboot:
-	ldr	r0, =EXYNOS4_POWER_BASE
-	ldr	r1, [r0, #INFORM3_OFFSET]
-	cmp r1, #BOOT_MMCSD
-	beq mmcsd_boot
-	cmp	r1, #BOOT_EMMC_4_4
-	beq	emmc_boot_4_4
-	cmp r1, #BOOT_SEC_DEV
-	beq mmcsd_boot
-
-mmcsd_boot:
-	ldr	r0, =EXYNOS4_CLOCK_BASE
-	ldr	r2, =0x0C548 /* CLK_DIV_FSYS2_OFFSET */
-	ldr	r1, [r0, r2]
-	orr r1, r1, #0xf
-	str r1, [r0, r2]
-
-	mov	r0, #SDMMC_CH2
-	str	r0, _boot_device
-	bl load_uboot_image
-
-	b cold_boot
-	b after_copy
-
-emmc_boot_4_4:
-	/* read TCBCNT to get Transferred CIU card byte count */
-	ldr r0, =0x1255005c
-	ldr r1, [r0]
-	ldr r2, =0x6000
-	cmp r1, r2
-	/* store second boot information in DRAM */
-	ldr r0, =CONFIG_SYS_TEXT_BASE
-	sub r0, r0, #8
-	mov r3, #0
-	movlo r3, #1
-	str r3, [r0]
-
-	/* if transferred CIU card byte count >= 0x6000 (24 KB)  */
-	/* BL1 and BL2 are loaded from emmc 4.4			 */
-	/* Otherwise BL1 and BL2 are loaded from sdmmc ch2.      */
-	blo mmcsd_boot
-
-	/* mmc ch4 devider value change */
-	bl mmc_ch4_devider_change
-
-	mov	r0, #EMMC_4_4
-	str	r0, _boot_device
-	bl load_uboot_image
-
-	b cold_boot
-	b after_copy
-
 check_om_setting:
 	b check_om_setting
 
 
 /*
  * MPLL is Changed from 400MHz to 800MHz.
- * So, MMC CH4 devider need to change.
+ * So, MMC CH2, 4 divider need to change.
  */
 
-mmc_ch4_devider_change:
+mmc_divider_change:
 	ldr	r0, =EXYNOS4_CLOCK_BASE
 	ldr	r2, =0x0C54C /* CLK_DIV_FSYS3_OFFSET */
 	ldr	r1, [r0, r2]
 	bic	r1, r1, #(0xFF << 8)
 	bic	r1, r1, #(0xF)
-	orr r1, r1, #(0x1 << 8)
-	orr r1, r1, #0x7
-	str r1, [r0, r2]
+	orr	r1, r1, #(0x1 << 8)
+	orr	r1, r1, #0x7
+	str	r1, [r0, r2]
+	ldr	r2, =0x0C548 /* CLK_DIV_FSYS2_OFFSET */
+	ldr	r1, [r0, r2]
+	orr	r1, r1, #0xf
+	str	r1, [r0, r2]
+
 	mov	pc, lr
 
 /*

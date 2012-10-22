@@ -23,26 +23,100 @@
 #include<common.h>
 #include<config.h>
 
-/*
-* Copy U-boot from mmc to RAM:
-* COPY_BL2_FNPTR_ADDR: Address in iRAM, which Contains
-* API (Data transfer from mmc to ram)
-*/
-void copy_uboot_to_ram(void)
-{
-	u32 (*copy_bl2)(u32, u32, u32) = (void *)COPY_BL2_FNPTR_ADDR;
+#define SDMMC_SECOND_DEV	0x28 /* 1st_dev: eMMC, 2nd_dev: SD/MMC */
+#define SECOND_BOOT_MODE	0xFEED0002
+#define UBOOT			0x1
+#define TZSW			0x2
+#define SIGNATURE_CHECK_FAIL	-1
 
-	copy_bl2(BL2_START_OFFSET, BL2_SIZE_BLOC_COUNT, CONFIG_SYS_TEXT_BASE);
+/* find boot device for secondary booting */
+static int find_second_boot_dev(void)
+{
+	unsigned int om_status = readl(EXYNOS4_POWER_BASE + OM_STATUS_OFFSET);
+
+	om_status &= 0x3E;
+
+	writel(0x1, CONFIG_SECONDARY_BOOT_INFORM_BASE);
+
+	if (om_status == SDMMC_SECOND_DEV)
+		return BOOT_SEC_DEV;
+	else
+		return -1;
+}
+
+static unsigned int device(unsigned int dev)
+{
+	if ((dev == BOOT_MMCSD) || (dev == BOOT_SEC_DEV))
+		return SDMMC_CH2;
+	else if (dev == BOOT_EMMC_4_4)
+		return EMMC_4_4;
+	else
+		while(1);
+}
+
+static int ld_image_from_2nd_dev(int image)
+{
+	int ret = 0;
+	unsigned int boot_dev = 0;
+
+	boot_dev = find_second_boot_dev();
+
+	/* sdmmc enumerate */
+	if (device(boot_dev) == SDMMC_CH2)
+		sdmmc_enumerate();
+
+	switch (image) {
+
+	case UBOOT:
+		/* load uboot from 2nd dev */
+		ret = load_uboot_image(device(boot_dev));
+		break;
+	case TZSW:
+		/* load uboot from 2nd dev */
+		ret = coldboot(device(boot_dev));
+		break;
+	defalut:
+		ret = SIGNATURE_CHECK_FAIL;
+		break;
+	}
+
+	if (ret == SIGNATURE_CHECK_FAIL)
+		while(1);
+
+	return boot_dev;
+}
+
+void load_uboot(void)
+{
+	unsigned int om_status = readl(EXYNOS4_POWER_BASE + INFORM3_OFFSET);
+	unsigned int boot_dev = 0;
+	int ret = 0;
+
+	/* verify recovery boot mode */
+	if (find_second_boot() == SECOND_BOOT_MODE)
+		boot_dev = find_second_boot_dev();
+
+	if (!boot_dev)
+		boot_dev = om_status;
+
+	/* Load u-boot image to ram */
+	ret = load_uboot_image(device(boot_dev));
+	if (ret == SIGNATURE_CHECK_FAIL)
+		boot_dev = ld_image_from_2nd_dev(UBOOT);
+
+	/* Load tzsw image & U-Boot boot */
+	ret = coldboot(device(boot_dev));
+	if (ret == SIGNATURE_CHECK_FAIL)
+		ld_image_from_2nd_dev(TZSW);
+
 }
 
 void board_init_f(unsigned long bootflag)
 {
 	__attribute__((noreturn)) void (*uboot)(void);
-	copy_uboot_to_ram();
 
 	/* Jump to U-Boot image */
-	uboot = (void *)CONFIG_SYS_TEXT_BASE;
-	(*uboot)();
+	load_uboot();
 	/* Never returns Here */
 }
 

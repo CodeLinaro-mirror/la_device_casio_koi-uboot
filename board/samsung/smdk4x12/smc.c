@@ -110,7 +110,7 @@ void warmboot(void)
 	exynos_smc(SMC_CMD_WARMBOOT, 0, 0, (EXYNOS4_POWER_BASE + INFORM0_OFFSET));
 }
 
-u32 check_second_boot(u32 cmd)
+unsigned int find_second_boot(void)
 {
 	return exynos_smc_read(SMC_CMD_CHECK_SECOND_BOOT);
 }
@@ -118,4 +118,9 @@ u32 check_second_boot(u32 cmd)
 void emmc_endbootop(void)
 {
 	exynos_smc(SMC_CMD_EMMC_ENDBOOTOP, 0, 0, 0);
+}
+
+void sdmmc_enumerate(void)
+{
+	exynos_smc(SMC_CMD_SDMMC_ENUMERATE, 0, 0, 0);
 }
