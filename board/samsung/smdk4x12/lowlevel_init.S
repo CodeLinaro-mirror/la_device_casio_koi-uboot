@@ -198,10 +198,6 @@ read_om:
 	cmp     r2, #0x4
 	moveq   r3, #BOOT_MMCSD
 
-	/* eMMC BOOT */
-	cmp	r2, #0x6
-	moveq	r3, #BOOT_EMMC
-
 	/* eMMC 4.4 BOOT */
 	cmp	r2, #0x8
 	moveq	r3, #BOOT_EMMC_4_4
@@ -269,8 +265,6 @@ load_uboot:
 	ldr	r1, [r0, #INFORM3_OFFSET]
 	cmp r1, #BOOT_MMCSD
 	beq mmcsd_boot
-	cmp	r1, #BOOT_EMMC
-	beq	emmc_boot
 	cmp	r1, #BOOT_EMMC_4_4
 	beq	emmc_boot_4_4
 	cmp r1, #BOOT_SEC_DEV
@@ -284,20 +278,6 @@ mmcsd_boot:
 	str r1, [r0, r2]
 
 	mov	r0, #SDMMC_CH2
-	str	r0, _boot_device
-	bl load_uboot_image
-
-	b cold_boot
-	b after_copy
-
-emmc_boot:
-	ldr	r0, =EXYNOS4_CLOCK_BASE
-	ldr	r2, =0x0C544 /* CLK_DIV_FSYS1_OFFSET */
-	ldr	r1, [r0, r2]
-	orr r1, r1, #0xf
-	str r1, [r0, r2]
-
-	mov	r0, #EMMC
 	str	r0, _boot_device
 	bl load_uboot_image
 
