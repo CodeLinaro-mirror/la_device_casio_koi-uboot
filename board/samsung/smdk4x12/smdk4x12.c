@@ -25,6 +25,7 @@
 #include <netdev.h>
 #include <asm/arch/cpu.h>
 #include <asm/arch/gpio.h>
+#include <asm/arch/pinmux.h>
 #include <asm/arch/mmc.h>
 #include <asm/arch/sromc.h>
 #include <asm/arch/clk.h>
@@ -218,3 +219,27 @@ int board_mmc_init(bd_t *bis)
 
 }
 #endif
+
+int board_late_init(void)
+{
+	struct exynos4_gpio_part2 *gpio2 =
+		(struct exynos4_gpio_part2 *) samsung_get_base_gpio_part2();
+	int second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
+	int err;
+
+	err = exynos_pinmux_config(PERIPH_ID_INPUT_X0_0, PINMUX_FLAG_NONE);
+	if (err) {
+		debug("GPX0_0 INPUT not configured\n");
+		return err;
+	}
+
+	udelay(10);
+	if ((s5p_gpio_get_value(&gpio2->x0, 0) == 0) || second_boot_info == 1) {
+		printf("###Recovery Boot Mode###\n");
+		setenv("bootcmd", CONFIG_RECOVERYCOMMAND);
+		/* clear secondary boot inform */
+		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
+	}
+
+	return 0;
+}
