@@ -116,8 +116,10 @@ int checkboard(void)
 #ifdef CONFIG_GENERIC_MMC
 int board_mmc_init(bd_t *bis)
 {
-	int i, err;
+	int i, err, OmPin;
 	u32 clock;
+
+	OmPin = readl(EXYNOS4_POWER_BASE + INFORM3_OFFSET);
 
 	/*
 	 * MMC2 SD card GPIO:
@@ -193,13 +195,26 @@ int board_mmc_init(bd_t *bis)
 		}
 	}
 
-	err = s5p_mmc_init(4, 8);
-	if (err)
-		printf("MSHC Channel 4 init failed!!!\n");
-	err = s5p_mmc_init(2, 4);
-	if (err)
-		printf("SDHC Channel 2 init failed!!!\n");
+	switch (OmPin) {
+	case BOOT_EMMC_4_4:
+		err = s5p_mmc_init(4, 8);
+		if (err)
+			printf("MSHC Channel 4 init failed!!!\n");
+		err = s5p_mmc_init(2, 4);
+		if (err)
+			printf("SDHC Channel 2 init failed!!!\n");
 
-	return err;
+		break;
+	default:
+		err = s5p_mmc_init(2, 4);
+		if (err)
+			printf("MSHC Channel 2 init failed!!!\n");
+		err = s5p_mmc_init(4, 8);
+		if (err)
+			printf("SDHC Channel 4 init failed!!!\n");
+
+		break;
+	}
+
 }
 #endif
