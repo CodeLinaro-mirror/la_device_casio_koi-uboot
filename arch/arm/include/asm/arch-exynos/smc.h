@@ -96,8 +96,8 @@ typedef struct ld_image_info {
 
 } image_info;
 
-void load_uboot_image(u32 boot_device);
-void coldboot(u32 boot_device);
+unsigned int load_uboot_image(u32 boot_device);
+unsigned int coldboot(u32 boot_device);
 void warmboot(void);
 unsigned int find_second_boot(void);
 void emmc_endbootop(void);

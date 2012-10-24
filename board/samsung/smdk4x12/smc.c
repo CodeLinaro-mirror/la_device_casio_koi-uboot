@@ -45,7 +45,7 @@ static inline u32 exynos_smc_read(u32 cmd)
 }
 
 
-void load_uboot_image(u32 boot_device)
+unsigned int load_uboot_image(u32 boot_device)
 {
 	image_info *info_image;
 
@@ -69,10 +69,11 @@ void load_uboot_image(u32 boot_device)
 	info_image->secure_context_base = SMC_SECURE_CONTEXT_BASE;
 	info_image->signature_size = SMC_UBOOT_SIGNATURE_SIZE;
 
-	exynos_smc(SMC_CMD_LOAD_UBOOT, boot_device, CONFIG_IMAGE_INFO_BASE, 0);
+	return exynos_smc(SMC_CMD_LOAD_UBOOT,
+			boot_device, CONFIG_IMAGE_INFO_BASE, 0);
 }
 
-void coldboot(u32 boot_device)
+unsigned int coldboot(u32 boot_device)
 {
 	image_info *info_image;
 	int i;
@@ -100,7 +101,8 @@ void coldboot(u32 boot_device)
 	info_image->secure_context_base = SMC_SECURE_CONTEXT_BASE;
 	info_image->signature_size = SMC_TZSW_SIGNATURE_SIZE;
 
-	exynos_smc(SMC_CMD_COLDBOOT, boot_device, CONFIG_IMAGE_INFO_BASE, CONFIG_SYS_TEXT_BASE);
+	return exynos_smc(SMC_CMD_COLDBOOT,
+			boot_device, CONFIG_IMAGE_INFO_BASE, CONFIG_SYS_TEXT_BASE);
 }
 
 void warmboot(void)
