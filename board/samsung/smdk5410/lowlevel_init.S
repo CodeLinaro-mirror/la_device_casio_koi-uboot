@@ -57,6 +57,8 @@ lowlevel_init:
 	ldr	sp, =CONFIG_IRAM_STACK
 	stmdb	r13!, {ip,lr}
 
+	bl	relocate_nscode
+
 	/* check reset status */
 	ldr	r0, =(EXYNOS5_POWER_BASE + INFORM1_OFFSET)
 	ldr	r1, [r0]
@@ -109,42 +111,20 @@ lowlevel_init:
 	/* Memory initialize */
 	bl	mem_ctrl_init
 
-#ifdef CONFIG_SPL_BUILD
-	ldr	sp, =0x40008000
-	b	load_uboot
-
-cold_boot:
-	bl	relocate_code
-
-	ldr	r0, _boot_device
-	b	coldboot
-#endif
+	/* Change clocks for eMMC and SDMMC */
+	bl	emmc_devider_change
+	bl	sdmmc_devider_change
 
 	ldmia	r13!, {ip,pc}
-
-_boot_device:
-	.word	0x0
 
 after_copy:
 #ifndef CONFIG_SPL_BUILD
 #ifdef CONFIG_PM
 	bl	pmic_late_init
 #endif
-
-	/* store second boot information in u-boot C level variable */
-	ldr	r0, =CONFIG_SYS_TEXT_BASE
-	sub	r0, r0, #8
-	ldr	r1, [r0]
-	ldr	r0, _second_boot_info
-	str	r1, [r0]
 #endif
 
 	ldmia	r13!, {ip,pc}
-
-#ifndef CONFIG_SPL_BUILD
-_second_boot_info:
-	.word	second_boot_info
-#endif
 
 wakeup_reset:
 	/* init system clock */
@@ -154,8 +134,6 @@ wakeup_reset:
 	bl	mem_ctrl_init
 
 exit_wakeup:
-	bl	relocate_code
-
 	b       warmboot
 
 read_om:
@@ -226,122 +204,6 @@ uart_asm_init:
 
 	mov	pc, lr
 
-#ifdef CONFIG_SPL_BUILD
-load_uboot:
-	ldr	r0, =EXYNOS5_POWER_BASE
-	ldr	r1, [r0, #INFORM3_OFFSET]
-	cmp 	r1, #BOOT_MMCSD
-	beq 	mmcsd_boot
-	cmp	r1, #BOOT_EMMC_4_4
-	beq	emmc_boot_4_4
-	cmp     r1, #BOOT_SEC_DEV
-	beq     mmcsd_boot
-
-mmcsd_boot:
-	ldr	r0, =EXYNOS5_CLOCK_BASE
-	ldr	r2, =CLK_DIV_FSYS2_OFFSET
-	ldr	r1, [r0, r2]
-	bic	r1, r1, #(0xFF << 8)
-	bic	r1, r1, #(0xF)
-	orr 	r1, r1, #(0x7<< 8)
-	orr 	r1, r1, #0x2
-	str	r1, [r0, r2]
-
-	/* check second boot */
-	bl	check_second_boot_mode
-
-	mov     r0, #SDMMC_CH2		@SDMMC_CH2
-	str     r0, _boot_device
-	bl      load_uboot_image
-
-	b	cold_boot
-
-	b       after_copy
-
-emmc_boot_4_4:
-	/* check second boot */
-	bl	check_second_boot_mode
-	/* mmc ch4 devider value change */
-	bl	emmc_devider_change
-
-	/* u-boot image copy from boot partition to DRAM. */
-	mov	r0, #EMMC		@eMMC
-	str     r0, _boot_device
-	bl      load_uboot_image
-
-	b	cold_boot
-
-	b	after_copy
-
-check_om_setting:
-	b	check_om_setting
-
-check_second_boot_mode:
-	push	{lr}
-
-	/* check second boot */
-	bl      check_second_boot
-
-	ldr     r2, =0xFEED0002
-	cmp     r0, r2
-	beq	check_second_boot_device
-	pop	{pc}
-
-check_second_boot_device:
-	/* read second boot device to IROM_DATA_REG0 */
-	ldr	r0, =0x10040980
-	ldr	r1, [r0]
-	ldr	r3, =0x101
-        and     r2, r1, r3
-	cmp	r2, r3
-	beq	mmcsd_second_boot
-
-	ldr	r3, =0x100
-	and	r2, r1, r3
-	cmp	r2, r3
-	beq	usb_device_boot
-
-	b	check_om_setting
-
-mmcsd_second_boot:
-	/* store second boot information in DRAM */
-	ldr	r0, =CONFIG_SYS_TEXT_BASE
-	sub	r0, r0, #8
-	mov	r3, #1
-	str	r3, [r0]
-
-	ldr	r0, =EXYNOS5_CLOCK_BASE
-	ldr	r2, =CLK_DIV_FSYS2_OFFSET
-	ldr	r1, [r0, r2]
-	bic	r1, r1, #(0xFF << 8)
-	bic	r1, r1, #(0xF)
-	orr 	r1, r1, #(0x9<< 8)
-	orr 	r1, r1, #0x3
-	str	r1, [r0, r2]
-
-	mov     r0, #SDMMC_CH2		@SDMMC
-	str     r0, _boot_device
-	bl      load_uboot_image
-
-	b	cold_boot
-
-	b       after_copy
-
-usb_device_boot:
-	/* store second boot information in DRAM */
-	ldr	r0, =CONFIG_SYS_TEXT_BASE
-	sub	r0, r0, #8
-	mov	r3, #1
-	str	r3, [r0]
-
-	mov     r0, #USB		@USB
-	str     r0, _boot_device
-	bl      load_uboot_image
-
-	b	cold_boot
-
-	b	after_copy
-
 /*
  * MPLL is Changed from 400MHz to 800MHz.
  * So, eMMC devider need to change.
@@ -368,12 +230,21 @@ emmc_devider_change:
 #endif
 	mov	pc, lr
 
-#endif	/* CONFIG_SPL_BUILD */
+sdmmc_devider_change:
+	ldr	r0, =EXYNOS5_CLOCK_BASE
+	ldr	r2, =CLK_DIV_FSYS2_OFFSET
+	ldr	r1, [r0, r2]
+	bic	r1, r1, #(0xFF << 8)
+	bic	r1, r1, #(0xF)
+	orr	r1, r1, #(0x7<< 8)
+	orr	r1, r1, #0x2
+	str	r1, [r0, r2]
+	mov	pc, lr
 
 /*
  * Relocate code
  */
-relocate_code:
+relocate_nscode:
 	adr	r0, nscode_base			@ r0: source address (start)
 	adr	r1, nscode_end			@ r1: source address (end)
 	ldr	r2, =CONFIG_PHY_IRAM_NS_BASE	@ r2: target address

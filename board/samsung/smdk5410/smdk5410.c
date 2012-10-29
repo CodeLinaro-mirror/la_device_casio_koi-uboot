@@ -224,8 +224,10 @@ int board_late_init(void)
 #ifndef CONFIG_MACH_UNIVERSAL5410
 	struct exynos5_power *pmu = (struct exynos5_power *)EXYNOS5_POWER_BASE;
 	struct exynos5_gpio_part1 *gpio1 =
-		(struct exynos5_gpio_part1 *) samsung_get_base_gpio_part1();
+		(struct exynos5_gpio_part1 *)samsung_get_base_gpio_part1();
 	int err;
+	u32 second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
+
 	err = exynos_pinmux_config(PERIPH_ID_INPUT_X0_0, PINMUX_FLAG_NONE);
 	if (err) {
 		debug("GPX0_0 INPUT not configured\n");
@@ -233,8 +235,10 @@ int board_late_init(void)
 	}
 
 	udelay(10);
-	if ((s5p_gpio_get_value(&gpio1->x0, 0) == 0) || second_boot_info == 1)
+	if ((s5p_gpio_get_value(&gpio1->x0, 0) == 0) || second_boot_info == 1) {
+		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
 		setenv("bootcmd", CONFIG_BOOTCOMMAND2);
+	}
 #endif
 	if (second_boot_info == 1)
 		printf("###Secondary Boot###\n");

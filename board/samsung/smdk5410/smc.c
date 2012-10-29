@@ -74,6 +74,7 @@ typedef struct ld_image_info {
 #define SMC_CMD_WARMBOOT		(-232)
 #define SMC_CMD_CHECK_SECOND_BOOT	(-233)
 #define SMC_CMD_EMMC_ENDBOOTOP		(-234)
+#define SMC_CMD_SDMMC_ENUMERATE		(-235)
 
 #ifdef CONFIG_SECURE_BOOT
 #define SMC_SIGNATURE_SIZE		256
@@ -180,7 +181,7 @@ void warmboot(void)
 	exynos_smc(SMC_CMD_WARMBOOT, 0, 0, CONFIG_PHY_IRAM_NS_BASE);
 }
 
-u32 check_second_boot(u32 cmd)
+u32 find_second_boot(void)
 {
 	return exynos_smc_read(SMC_CMD_CHECK_SECOND_BOOT);
 }
@@ -189,3 +190,9 @@ void emmc_endbootop(void)
 {
 	exynos_smc(SMC_CMD_EMMC_ENDBOOTOP, 0, 0, 0);
 }
+
+void sdmmc_enumerate(void)
+{
+	exynos_smc(SMC_CMD_SDMMC_ENUMERATE, 0, 0, 0);
+}
+

@@ -95,6 +95,9 @@
 #define S5P_CHECK_DIDLE			0xBAD00000
 #define S5P_CHECK_LPA			0xABAD0000
 
+/* Offset for OM status registers */
+#define OM_STATUS_OFFSET		0x0
+
 /* Offset for inform registers */
 #define INFORM0_OFFSET			0x800
 #define INFORM1_OFFSET			0x804
@@ -246,6 +249,12 @@
 #define CONFIG_BOOTARGS	""
 
 #define CONFIG_BOOTCOMMAND2	\
+		"movi r f 1 40000000;emmc open 0;movi w z f 0 40000000;emmc close 0;"	\
+		"movi r b 1 40000000;emmc open 0;movi w z b 0 40000000;emmc close 0;"	\
+		"movi r u 1 40000000;emmc open 0;movi w z u 0 40000000;emmc close 0;"	\
+		"movi r t 1 40000000;emmc open 0;movi w z t 0 40000000;emmc close 0;"	\
+		"reset"
+		/*
 		"mmc erase user 0 1072 1;"	\
 		"movi r f 1 40000000;emmc open 0;movi w z f 0 40000000;emmc close 0;"	\
 		"movi r b 1 40000000;emmc open 0;movi w z b 0 40000000;emmc close 0;"	\
@@ -263,6 +272,7 @@
 		"mmc read 1 48000000 160000 a0000;"					\
 		"fastboot flash cache 48000000;"					\
 		"reset"
+		*/
 
 /* Configuration for factory reset mode */
 #define CONFIG_FACTORY_RESET_MODE		0xf
@@ -391,6 +401,9 @@
 #ifdef CONFIG_CMD_NET
 #define CONFIG_NET_MULTI
 #endif /*CONFIG_CMD_NET*/
+
+/* Base address for secondary boot information */
+#define CONFIG_SECONDARY_BOOT_INFORM_BASE	(CONFIG_SYS_TEXT_BASE - 0x8)
 
 /* Enable devicetree support */
 /* #define CONFIG_OF_LIBFDT  */
