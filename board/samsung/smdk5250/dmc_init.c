@@ -31,6 +31,7 @@
 #include "setup.h"
 
 #define CONFIG_DMC_CALIBRATION
+#undef CONFIG_DMC_CA_CALIBRATION
 #define CONFIG_ODTOFF_GATELEVELINGON
 #define CONFIG_DMC_BRB
 #undef CONFIG_WR_DQ_CAL
@@ -667,8 +668,10 @@ static void mem_ctrl_init_lpddr3()
 	sdelay(0x100);
 
 	/* CA Training. */
+#if defined(CONFIG_DMC_CA_CALIBRATION)
 	dmc_catraining(0);
 	dmc_catraining(1);
+#endif
 
 	if (exynos_pkg_is_pop()) {
 		unsigned int cal_error = 0;
