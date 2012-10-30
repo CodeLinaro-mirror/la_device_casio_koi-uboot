@@ -331,11 +331,8 @@ void pmic_init(void)
 	IIC0_EWrite(0xcc, 0x0B, 0x07); /* 32KHZ_AP/CP/BT Enable */
 #endif
 
-	/* To advance margin, below process is executed */
-	/* 1. EMA setting */
+	/* To advance margin, below EMA setting is executed */
 	pmic_ema_init();
-	/* 2. ABB setting */
-	__REG(EXYNOS5_POWER_BASE + BODY_BAIS0_OFFSET) = BODY_BAIS_VAL;
 }
 
 
@@ -347,7 +344,4 @@ void pmic_late_init(void)
 
 	IIC0_ESetport();
 	IIC0_EWrite(0xcc, 0x26, vdd_mif); // BUCK1 VDD_MIF
-
-	/* To advance margin, below ABB setting is executed */
-	__REG(EXYNOS5_POWER_BASE + BODY_BAIS1_OFFSET) = BODY_BAIS_VAL;
 }

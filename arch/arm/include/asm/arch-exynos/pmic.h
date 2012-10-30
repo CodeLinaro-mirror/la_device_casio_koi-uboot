@@ -117,9 +117,6 @@ extern void pmic8767_init(void);
 
 #define ARM_EMA_CTRL_OFFSET			0x01008
 #define ARM_EMA_CTRL_KFC_OFFSET			0x29008
-#define BODY_BAIS0_OFFSET			0x00780
-#define BODY_BAIS1_OFFSET			0x00784
-#define BODY_BAIS_VAL				0x8000008E
 #endif
 
 typedef enum
