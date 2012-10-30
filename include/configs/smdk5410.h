@@ -42,7 +42,7 @@
 
 /* Clock Speed Selection */
 #ifdef CONFIG_MACH_UNIVERSAL5410
-#define CONFIG_CLK_ARM_900
+#define CONFIG_CLK_ARM_800
 #define CONFIG_CLK_KFC_600
 #else
 #define CONFIG_CLK_ARM_900
@@ -350,7 +350,7 @@
 /* Power Management is enabled */
 #define CONFIG_PM
 #ifdef CONFIG_MACH_UNIVERSAL5410
-#define CONFIG_PM_VDD_ARM	1.025
+#define CONFIG_PM_VDD_ARM	1.00
 #define CONFIG_PM_VDD_KFC	1.0625
 #define CONFIG_PM_VDD_INT	0.95
 #define CONFIG_PM_VDD_G3D	1.00
