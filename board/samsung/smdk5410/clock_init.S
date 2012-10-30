@@ -73,6 +73,10 @@ system_clock_init:
 	ldr	r2, =BPLL_LOCK_OFFSET		@0x20010
 	str	r1, [r0, r2]
 
+	ldr r1, =CPLL_LOCK_VAL
+	ldr r2, =CPLL_LOCK_OFFSET
+	str r1, [r0, r2]
+
 	ldr	r1, =KPLL_LOCK_VAL		@0x258
 	ldr	r2, =KPLL_LOCK_OFFSET		@0x28000
 	str	r1, [r0, r2]
@@ -168,6 +172,17 @@ system_clock_init:
 	ldr	r1, =BPLL_CON0_VAL		@0x80C80301
 	ldr	r2, =BPLL_CON0_OFFSET		@0x20110
 	str	r1, [r0, r2]
+
+	bl	wait_pll_lock
+
+@ Set CPLL
+	ldr r1, =CPLL_CON1_VAL
+	ldr r2, =CPLL_CON1_OFFSET
+	str r1, [r0, r2]
+
+	ldr r1, =CPLL_CON0_VAL
+	ldr r2, =CPLL_CON0_OFFSET
+	str r1, [r0, r2]
 
 	bl	wait_pll_lock
 
@@ -270,7 +285,7 @@ system_clock_init:
 	ldr	r2, =CLK_SRC_CORE1_OFFSET
 	str	r1, [r0, r2]
 
-	ldr	r1, =0x01100000
+	ldr	r1, =0x01100100
 	ldr	r2, =CLK_SRC_TOP2_OFFSET
 	str	r1, [r0, r2]
 
@@ -321,8 +336,8 @@ system_clock_init:
 @	ldr	r1, =0x00001200			@ TICCLK
 @	ldr	r1, =0x00001300			@ RTCCLK
 
-	ldr	r2, =0x10040A00
-	str	r1, [r2]
+@	ldr	r2, =0x10040A00
+@	str	r1, [r2]
 
 
 	pop	{pc}

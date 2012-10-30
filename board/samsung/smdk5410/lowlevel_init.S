@@ -178,11 +178,11 @@ uart_asm_init:
 	str   	r1, [r0]
 
 	ldr	r0, =EXYNOS5_CLOCK_BASE
-	ldr	r1, =0x66666
+	ldr	r1, =0x99999
 	ldr	r2, =CLK_SRC_PERIC0_OFFSET	@0x10250
 	str	r1, [r0, r2]
 
-	ldr	r1, =0x22222
+	ldr	r1, =0x99999
 	ldr	r2, =CLK_DIV_PERIC0_OFFSET	@0x10558
 	str	r1, [r0, r2]
 

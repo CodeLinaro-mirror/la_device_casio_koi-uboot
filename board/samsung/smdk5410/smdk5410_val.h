@@ -23,11 +23,13 @@
 #define APLL_LOCK_OFFSET		0x00000
 #define KPLL_LOCK_OFFSET		0x28000
 #define BPLL_LOCK_OFFSET		0x20010
+#define CPLL_LOCK_OFFSET		0x10020
 #define MPLL_LOCK_OFFSET		0x04000
 
 #define APLL_LOCK_VAL			(0x320)
 #define MPLL_LOCK_VAL			(0x258)
 #define BPLL_LOCK_VAL			(0x258)
+#define CPLL_LOCK_VAL			(0x258)
 #define KPLL_LOCK_VAL			(0x258)
 
 
@@ -370,6 +372,13 @@
 #define BPLL_CON0_VAL			(0x80C80301)
 #define BPLL_CON1_VAL			(0x0020F300)
 
+/* CPLL */
+#define CPLL_CON0_OFFSET		0x10120
+#define CPLL_CON1_OFFSET		0x10124
+
+#define CPLL_CON0_VAL			(0x80A00301)
+#define CPLL_CON1_VAL			(0x0020F300)
+
 /* MPLL */
 #define MPLL_CON0_OFFSET		0x04100
 #define MPLL_CON1_OFFSET		0x04104
@@ -421,10 +430,10 @@
 #define UART_ERR_MASK			0xF
 
 /* (SCLK_UART/(115200*16) -1) */
-#define UART_UBRDIV_VAL			0x64
+#define UART_UBRDIV_VAL			0x21
 
 /*((((SCLK_UART*10/(115200*16) -10))%10)*16/10)*/
-#define UART_UDIVSLOT_VAL		0xE
+#define UART_UDIVSLOT_VAL		0xb
 
 
 /*******************************************************************************

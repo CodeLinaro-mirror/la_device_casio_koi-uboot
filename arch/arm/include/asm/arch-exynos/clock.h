@@ -622,7 +622,11 @@ struct exynos5410_clock {
 	unsigned int	div_core1;			/* 0x1001_4504 */
 	unsigned char	res9[0x4f8];
 	unsigned int	clkout_cmu_core;		/* 0x1001_4A00 */
-	unsigned char	res10[0xb72c];
+	unsigned char	res10[0xb71c];
+	unsigned int	cpll_con0;			/* 0x1002_0120 */
+	unsigned int	cpll_con1;			/* 0x1002_0124 */
+	unsigned int	dpll_con0;			/* 0x1002_0128 */
+	unsigned int	dpll_con1;			/* 0x1002_012C */
 	unsigned int	epll_con0;			/* 0x1002_0130 */
 	unsigned int	epll_con1;			/* 0x1002_0134 */
 	unsigned int	epll_con2;			/* 0x1002_0138 */

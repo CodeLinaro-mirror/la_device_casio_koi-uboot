@@ -128,6 +128,9 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 	case BPLL:
 		r = readl(&clk->bpll_con0);
 		break;
+	case CPLL:
+		r = readl(&clk->cpll_con0);
+		break;
 #endif
 	default:
 		printf("Unsupported PLL (%d)\n", pllreg);
@@ -141,7 +144,8 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 	 * VPLL_CON: MIDV [24:16]
 	 */
 	if (pllreg == APLL || pllreg == MPLL ||
-			pllreg == KPLL || pllreg == BPLL)
+			pllreg == KPLL || pllreg == BPLL ||
+			pllreg == CPLL)
 		mask = 0x3ff;
 	else
 		mask = 0x1ff;
@@ -372,6 +376,8 @@ static unsigned long exynos5_get_uart_clk(int dev_index)
 		sclk = get_pll_clk(EPLL);
 	else if (sel == 0x8)
 		sclk = get_pll_clk(VPLL);
+	else if (sel == 0x9)
+		sclk = get_pll_clk(CPLL);
 	else
 		return 0;
 

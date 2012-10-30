@@ -29,6 +29,7 @@
 #define VPLL	4
 #define KPLL	5
 #define BPLL	6
+#define CPLL	7
 
 unsigned long get_pll_clk(int pllreg);
 unsigned long get_arm_clk(void);
