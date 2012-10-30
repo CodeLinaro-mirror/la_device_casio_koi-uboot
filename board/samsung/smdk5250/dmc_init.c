@@ -671,6 +671,9 @@ static void mem_ctrl_init_lpddr3()
 	dmc_catraining(1);
 
 	if (exynos_pkg_is_pop()) {
+		unsigned int cal_error = 0;
+		unsigned int cal_count = 0;
+
 		/* Read DQ Calibration. */
 		/* Set PHY0.CON1.rdlvl_rddata_adj */
 		writel(0x92F00FF, &phy0_ctrl->phy_con1);
@@ -684,19 +687,30 @@ static void mem_ctrl_init_lpddr3()
 		/* DMC.RDLVLCONFIG.ctrl_rdlvl_data_en=1 */
 		writel(0x2, &dmc->rdlvl_config);
 		/* Wait DMC.rdlvl_complete_ch0/1 */
-		while((readl(&dmc->phystatus) & 0xC000) != 0xC000);
+		while((readl(&dmc->phystatus) & 0xC000) != 0xC000) {
+			if (cal_count++ > 10) {
+				cal_error = 1;
+				break;
+			} else
+				sdelay(100);
+		}
 		/* Set DMC.RDLVLCONFIG.ctrl_rdlvl_data_en=0 */
 		writel(0x0, &dmc->rdlvl_config);
 
 		writel(0xC, &phy0_ctrl->phy_con5);
-		while(readl(&phy0_ctrl->phy_con21) != 0);
+		cal_error |= readl(&phy0_ctrl->phy_con21);
 
 		writel(0xC, &phy1_ctrl->phy_con5);
-		while(readl(&phy1_ctrl->phy_con21) != 0);
+		cal_error |= readl(&phy1_ctrl->phy_con21);
 
 		writel(0x0, &phy0_ctrl->phy_con5);
 		writel(0x0, &phy1_ctrl->phy_con5);
 
+		if (cal_error) {
+			/* clear PHYx.CON2.rdlvl_en */
+			writel(readl(&phy0_ctrl->phy_con2) & ~(1<<25), &phy0_ctrl->phy_con2);
+			writel(readl(&phy1_ctrl->phy_con2) & ~(1<<25), &phy1_ctrl->phy_con2);
+		}
 		/* Write DQ Calibration. */
 #if defined(CONFIG_WR_DQ_CAL)
 		/* Wait for DMC.chip_busy_state CH0 */
