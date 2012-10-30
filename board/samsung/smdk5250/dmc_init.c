@@ -26,6 +26,7 @@
 #include <asm/io.h>
 #include <asm/arch/dmc.h>
 #include <asm/arch/clock.h>
+#include <asm/arch/power.h>
 #include <asm/arch/cpu.h>
 #include "setup.h"
 
@@ -807,6 +808,7 @@ static void mem_ctrl_init_ddr3(void)
 	struct exynos5_phy_control *phy0_ctrl, *phy1_ctrl;
 	struct exynos5_dmc *dmc;
 	struct exynos5_clock *clk = (struct exynos5_clock *)EXYNOS5_CLOCK_BASE;
+	struct exynos5_power *pmu = (struct exynos5_power *)EXYNOS5_POWER_BASE;
 
 	phy0_ctrl = (struct exynos5_phy_control *)EXYNOS5_DMC_PHY0_BASE;
 	phy1_ctrl = (struct exynos5_phy_control *)EXYNOS5_DMC_PHY1_BASE;
@@ -826,12 +828,17 @@ static void mem_ctrl_init_ddr3(void)
 
 	/*  wait 300ms */
 	sdelay(0x10000);
-	/* PHY_RESET[0]=0 */
-	writel(0x00000000, &clk->lpddr3phy_ctrl);
-	sdelay(100);
-	/* PHY_RESET[0]=1 */
-	writel(0x00000001, &clk->lpddr3phy_ctrl);
-	sdelay(100);
+
+	/* Run Phyreset when only not wakeup */
+	if (!(readl(&pmu->wakeup_stat) & 0x80300000)) {
+		/* PHY_RESET[0]=0 */
+		writel(0x00000000, &clk->lpddr3phy_ctrl);
+		sdelay(100);
+		/* PHY_RESET[0]=1 */
+		writel(0x00000001, &clk->lpddr3phy_ctrl);
+		sdelay(100);
+	}
+
 	/* PHY_CON39 : dds of CA = 0x3 */
 	writel(0x000006DB, &phy0_ctrl->phy_con39);
 	writel(0x000006DB, &phy1_ctrl->phy_con39);
