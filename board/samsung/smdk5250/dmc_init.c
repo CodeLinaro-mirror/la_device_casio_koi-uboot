@@ -1056,7 +1056,7 @@ void mem_ctrl_init()
 	/* DMC FBM */
 	writel(0x0, DDR_R1_FBM_BASE + FBM_MODESEL0);
 	writel(0x4, DDR_R1_FBM_BASE + FBM_THRESHOLDSEL0);
-	writel(0x2, DDR_R1_FBM_BASE + FBM_MODESEL0);
-	writel(0x1, DDR_R1_FBM_BASE + FBM_THRESHOLDSEL0);
+	writel(0x2, DDR_R0_FBM_BASE + FBM_MODESEL0);
+	writel(0x1, DDR_R0_FBM_BASE + FBM_THRESHOLDSEL0);
 #endif
 }
