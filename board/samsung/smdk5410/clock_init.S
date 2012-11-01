@@ -244,7 +244,7 @@ system_clock_init:
 	ldr	r2, =CLK_DIV_TOP0_OFFSET	@0x10510
 	str	r1, [r0, r2]
 
-	ldr	r1, =CLK_DIV_TOP1_VAL		@0x31100000
+	ldr	r1, =CLK_DIV_TOP1_VAL		@0x31700000
 	ldr	r2, =CLK_DIV_TOP1_OFFSET	@0x10514
 	str	r1, [r0, r2]
 
