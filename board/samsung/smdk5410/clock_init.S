@@ -220,7 +220,7 @@ system_clock_init:
 	ldr	r2, =CLK_SRC_TOP0_OFFSET	@0x10210
 	str	r1, [r0, r2]
 
-	ldr	r1, =CLK_SRC_TOP1_VAL		@0x01000000
+	ldr	r1, =CLK_SRC_TOP1_VAL		@0x0
 	ldr	r2, =CLK_SRC_TOP1_OFFSET	@0x10214
 	str	r1, [r0, r2]
 
@@ -244,7 +244,7 @@ system_clock_init:
 	ldr	r2, =CLK_DIV_TOP0_OFFSET	@0x10510
 	str	r1, [r0, r2]
 
-	ldr	r1, =CLK_DIV_TOP1_VAL		@0x31700000
+	ldr	r1, =CLK_DIV_TOP1_VAL		@0x71700000
 	ldr	r2, =CLK_DIV_TOP1_OFFSET	@0x10514
 	str	r1, [r0, r2]
 
