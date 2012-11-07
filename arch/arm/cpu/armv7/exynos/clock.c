@@ -268,7 +268,7 @@ static unsigned long exynos4_get_pwm_clk(void)
 		 */
 		ratio = readl(&clk->div_peril3);
 		ratio = ratio & 0xf;
-	} else if (s5p_get_cpu_rev() == 1) {
+	} else if (s5p_get_cpu_rev() >= 1) {
 		sclk = get_pll_clk(MPLL);
 		ratio = 8;
 	} else
