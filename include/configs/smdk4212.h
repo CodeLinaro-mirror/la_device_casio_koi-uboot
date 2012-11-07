@@ -28,6 +28,7 @@
 /* High Level Configuration Options */
 #define CONFIG_SAMSUNG			1	/* in a SAMSUNG core */
 #define CONFIG_S5P			1	/* S5P Family */
+#define CONFIG_ARCH_EXYNOS		1       /* which is in a Exynos Family */
 #define CONFIG_EXYNOS4X12		1	/* which is a EXYNOS4x12 SoC */
 #define CONFIG_EXYNOS4212		1	/* which is a EXYNOS4212 SoC */
 #define CONFIG_SMDKV310			1	/* working with SMDKV310*/
@@ -255,8 +256,13 @@
 
 /* Stack sizes */
 #define CONFIG_STACKSIZE		(256 << 10)	/* 256KB */
+#undef  USE_2G_DRAM
 
+#ifdef  USE_2G_DRAM
+#define CONFIG_NR_DRAM_BANKS	8
+#else
 #define CONFIG_NR_DRAM_BANKS	4
+#endif
 #define SDRAM_BANK_SIZE		(256UL << 20UL)	/* 256 MB */
 #define PHYS_SDRAM_1		CONFIG_SYS_SDRAM_BASE
 #define PHYS_SDRAM_1_SIZE	SDRAM_BANK_SIZE
@@ -265,8 +271,21 @@
 #define PHYS_SDRAM_3		(CONFIG_SYS_SDRAM_BASE + (2 * SDRAM_BANK_SIZE))
 #define PHYS_SDRAM_3_SIZE	SDRAM_BANK_SIZE
 #define PHYS_SDRAM_4		(CONFIG_SYS_SDRAM_BASE + (3 * SDRAM_BANK_SIZE))
+#ifdef  USE_2G_DRAM
 #define PHYS_SDRAM_4_SIZE	SDRAM_BANK_SIZE
-
+#else
+#define PHYS_SDRAM_4_SIZE	(SDRAM_BANK_SIZE                        \
+                                        - CONFIG_TRUSTZONE_RESERVED_DRAM)
+#endif
+#define PHYS_SDRAM_5		(CONFIG_SYS_SDRAM_BASE + (4 * SDRAM_BANK_SIZE))
+#define PHYS_SDRAM_5_SIZE	SDRAM_BANK_SIZE
+#define PHYS_SDRAM_6		(CONFIG_SYS_SDRAM_BASE + (5 * SDRAM_BANK_SIZE))
+#define PHYS_SDRAM_6_SIZE	SDRAM_BANK_SIZE
+#define PHYS_SDRAM_7		(CONFIG_SYS_SDRAM_BASE + (6 * SDRAM_BANK_SIZE))
+#define PHYS_SDRAM_7_SIZE	SDRAM_BANK_SIZE
+#define PHYS_SDRAM_8		(CONFIG_SYS_SDRAM_BASE + (7 * SDRAM_BANK_SIZE))
+#define PHYS_SDRAM_8_SIZE	(SDRAM_BANK_SIZE                        \
+                                        - CONFIG_TRUSTZONE_RESERVED_DRAM)
 /* FLASH and environment organization */
 #define CONFIG_SYS_NO_FLASH		1
 #undef	CONFIG_CMD_IMLS
