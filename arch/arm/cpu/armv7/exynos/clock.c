@@ -179,7 +179,7 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 
 		/* Check mpll_fout_sel status for Rev1.0 */
 		if ((pllreg == MPLL) && (s5p_cpu_id == 0x5250) &&
-				(s5p_cpu_rev == 0x1)) {
+				(s5p_get_cpu_rev() >= 0x1)) {
 			clk_mux_stat_cdrex = readl(&clk->mux_stat_cdrex);
 
 			mpll_fout_sel = ( clk_mux_stat_cdrex >> 16 ) && 0x1;
