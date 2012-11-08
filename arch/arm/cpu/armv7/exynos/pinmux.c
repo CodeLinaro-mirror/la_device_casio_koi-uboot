@@ -40,7 +40,7 @@ static void exynos5_uart_config(int peripheral)
 		count = 4;
 		break;
 	case PERIPH_ID_UART1:
-		if((s5p_cpu_id == 0x5250) && (s5p_cpu_rev == 0x1)) {
+		if((s5p_cpu_id == 0x5250) && (s5p_get_cpu_rev() >= 0x1)) {
 			bank = &gpio1->d0;
 			start = 0;
 			count = 4;
