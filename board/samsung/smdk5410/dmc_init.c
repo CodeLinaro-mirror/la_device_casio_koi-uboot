@@ -991,7 +991,8 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 
 	// Start :: Adding option for handshaking between DREX and PHY
 	// Deasserting the dfi_init_start
-	Outp32( DREX_address+0x0000, 0x1FFF1100); // CONCONTROL dfi_init_start[28]=0 auto refresh not yet.
+	// 2012.11.08 :: rd_fetch 3 -> 2
+	Outp32( DREX_address+0x0000, 0x1FFF2100); // CONCONTROL dfi_init_start[28]=0 auto refresh not yet.
 	// Disable DLL
 	Outp32( PHY_address+0x0030, 0x10107F10); // PHY_CON12
 	// End :: Adding option for handshaking between DREX and PHY
@@ -1134,7 +1135,8 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 
 	// 1. Set the Concontrol. At this moment, an auto refresh counter should be off.
 	// 20120511 :: Change dll lock start point.
-	Outp32( DREX_address+0x0000, 0x1FFF3000); // CONCONTROL dfi_init_start	[28], timeout_level0	[27:16], rd_fetch	[14:12], empty	[8], aref_en	[5], clk_ratio	[2:1]
+	// 2012.11.08 :: rd_fetch 3 -> 2
+	Outp32( DREX_address+0x0000, 0x1FFF2000); // CONCONTROL dfi_init_start	[28], timeout_level0	[27:16], rd_fetch	[14:12], empty	[8], aref_en	[5], clk_ratio	[2:1]
 
 	// 2. Set the MemConfig0 register. If there are two external memory chips, also set the MemConfig1 register.
 	// LPDDR2_P0_CS0 : 32'h2000_000 ~ 32'h27FF_FFFF (4Gbit)
@@ -1163,7 +1165,8 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	// TimingAref autorefresh counter @24MHz
 	// 2012.10.11
 	// Outp32( DREX_address+0x0034, 0x34498611); // TimingRow
-	Outp32( DREX_address+0x0034, 0x34498612); // TimingRow
+	// 2012.11.08 :: tRC : 0x18(24) ---> 0x1A(26), tRAS : 0x12(18) ---> 0x11(17)
+	Outp32( DREX_address+0x0034, 0x34498691); // TimingRow
 	Outp32( DREX_address+0x0038, 0x3630560C); // TimingData
 	Outp32( DREX_address+0x003C, 0x50380336); // TimingPower
 
@@ -1175,7 +1178,8 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	// Outp32( DREX_address+0x0040, 0x00000008); // PhyStatus dfi_init_complete[3]=1
 
 	// Deasserting the dfi_init_start
-	Outp32( DREX_address+0x0000, 0x0FFF3100 );	// CONCONTROL dfi_init_start[0]=0
+	// 2012.11.08 :: rd_fetch 3 -> 2
+	Outp32( DREX_address+0x0000, 0x0FFF2100 );	// CONCONTROL dfi_init_start[0]=0
 
 	// 7. Forcing DLL resynchronization - dfi_ctrlupd_req
 	DMC_Delay(100); // Wait for 10 PCLK cycles
@@ -1216,7 +1220,8 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 
 	// 26. Set the ConControl to turn on an auto refresh counter.
 	// aref_en[5]=Auto Refresh Counter. 0x1 = Enable
-	Outp32( DREX_address+0x0000, 0x0FFF3128); // CONCONTROL aref_en[5]=1
+	// 2012.11.08 :: rd_fetch 3 -> 2
+	Outp32( DREX_address+0x0000, 0x0FFF2128); // CONCONTROL aref_en[5]=1
 
 	// 27. If power down modes are required, set the MemControl register.
 	// bl[22:20]=Memory Burst Length 0x3 = 8
