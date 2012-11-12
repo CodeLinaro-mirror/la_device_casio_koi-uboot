@@ -958,6 +958,7 @@ void CA_swap_lpddr3(u32 PHY_address)
 void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 {
 	u32 data;
+	u32 status = __REG(EXYNOS5_POWER_BASE + INFORM1_OFFSET);
 
 	// 1. To provide stable power for controller and memory device, the controller must assert and hold CKE to a logic low level
 	// 2. DRAM mode setting
@@ -999,7 +1000,10 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 	// 9. CKE low for tINIT1 and CKE high for tINIT3
 	Outp32( DREX_address+0x0010, 0x07000000); // 0x7 = NOP (exit from active/precharge power down or deep power down,
 	// 10. RESET command to LPDDR3
-	Outp32( DREX_address+0x0010, 0x00071C00); // 0x0 = MRS/EMRS (mode register setting), MR63_Reset (MA<7:0> = 3FH): MRW only
+	// Add :: 2012.11.01 :: Not send reset command when occured by wake-up
+	if (status != S5P_CHECK_SLEEP) {
+		Outp32( DREX_address+0x0010, 0x00071C00); // 0x0 = MRS/EMRS (mode register setting), MR63_Reset (MA<7:0> = 3FH): MRW only
+	}
 	// 11. Wait for minimum 10us.
 	DMC_Delay(10);
 	// 12. DRAM ZQ calibration
@@ -1025,7 +1029,10 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 		// 9. CKE low for tINIT1 and CKE high for tINIT3
 		Outp32( DREX_address+0x0010, 0x07100000); // 0x7 = NOP (exit from active/precharge power down or deep power down,
 		// 10. RESET command to LPDDR3
-		Outp32( DREX_address+0x0010, 0x00171C00); // 0x0 = MRS/EMRS (mode register setting), MR63_Reset (MA<7:0> = 3FH): MRW only
+		// Add :: 2012.11.01 :: Not send reset command when occured by wake-up
+		if (status != S5P_CHECK_SLEEP) {
+			Outp32( DREX_address+0x0010, 0x00171C00); // 0x0 = MRS/EMRS (mode register setting), MR63_Reset (MA<7:0> = 3FH): MRW only
+		}
 		// 11. Wait for minimum 10us.
 		DMC_Delay(1);
 		// 12. DRAM ZQ calibration
