@@ -71,6 +71,12 @@ long get_ram_size(long *base, long maxsize)
 			sync ();
 			*addr = save[i++];
 		}
+
+		addr = base;
+		sync ();
+		*addr = save[i];
+		sync ();
+
 		return (0);
 	}
 
@@ -89,6 +95,11 @@ long get_ram_size(long *base, long maxsize)
 			return (size);
 		}
 	}
+
+	addr = base;
+	sync ();
+	*addr = save[i];
+	sync ();
 
 	return (maxsize);
 }
