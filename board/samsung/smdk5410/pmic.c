@@ -332,7 +332,8 @@ void pmic_init(void)
 #endif
 
 	/* To advance margin, below EMA setting is executed */
-	pmic_ema_init();
+	/* If you use EMA, remove comment mark and use below function */
+	/* pmic_ema_init(); */
 }
 
 
