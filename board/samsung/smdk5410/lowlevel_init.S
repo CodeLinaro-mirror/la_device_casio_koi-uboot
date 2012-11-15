@@ -285,6 +285,11 @@ _cpu_state:
 	.word	0x2			@ CPU1_STATE : SECONDARY RESET
 	.word	0x2			@ CPU2_STATE : SECONDARY RESET
 	.word	0x2			@ CPU3_STATE : SECONDARY RESET
+_gic_state:
+	.word	0x0			@ CPU0 - GICD_IGROUPR0
+	.word	0x0			@ CPU1 - GICD_IGROUPR0
+	.word	0x0			@ CPU2 - GICD_IGROUPR0
+	.word	0x0			@ CPU3 - GICD_IGROUPR0
 
 #define RESET			(1 << 0)
 #define SECONDARY_RESET		(1 << 1)
