@@ -54,12 +54,65 @@ static void smc9115_pre_init(void)
 
 int board_init(void)
 {
+	u8 read_id;
+	u8 read_vol_arm = 0x0;
+	u8 read_vol_int = 0x0;
+	u8 read_vol_g3d = 0x0;
+	u8 read_vol_mif = 0x0;
+
+	int OmPin = readl(EXYNOS4_POWER_BASE + INFORM3_OFFSET);
+
 	gpio1 = (struct exynos4_gpio_part1 *) EXYNOS4_GPIO_PART1_BASE;
 	gpio2 = (struct exynos4_gpio_part2 *) EXYNOS4_GPIO_PART2_BASE;
+
+	IIC0_ERead(0xcc, 0, &read_id);
+	if (read_id == 0x77) {
+		IIC0_ERead(0xcc, 0x19, &read_vol_arm);
+		IIC0_ERead(0xcc, 0x22, &read_vol_int);
+		IIC0_ERead(0xcc, 0x2B, &read_vol_g3d);
+		//IIC0_ERead(0xcc, 0x2D, &read_vol_mif);
+	} else if ((0 <= read_id) && (read_id <= 0x5)) {
+		IIC0_ERead(0xcc, 0x33, &read_vol_mif);
+		IIC0_ERead(0xcc, 0x35, &read_vol_arm);
+		IIC0_ERead(0xcc, 0x3E, &read_vol_int);
+		IIC0_ERead(0xcc, 0x47, &read_vol_g3d);
+	} else {
+		IIC0_ERead(0x12, 0x11, &read_vol_mif);
+		IIC0_ERead(0x12, 0x14, &read_vol_arm);
+		IIC0_ERead(0x12, 0x1E, &read_vol_int);
+		IIC0_ERead(0x12, 0x28, &read_vol_g3d);
+	}
+
+	printf("vol_arm: %X\n", read_vol_arm);
+	printf("vol_int: %X\n", read_vol_int);
+	printf("vol_g3d: %X\n", read_vol_g3d);
+	printf("vol_mif: %X\n", read_vol_mif);
 
 	smc9115_pre_init();
 
 	gd->bd->bi_boot_params = (PHYS_SDRAM_1 + 0x100UL);
+
+	printf("\nChecking Boot Mode ...");
+	switch (OmPin) {
+		case BOOT_ONENAND:
+			printf(" OneNand\n");
+			break;
+		case BOOT_NAND:
+			printf(" NAND\n");
+			break;
+		case BOOT_MMCSD:
+			printf(" SDMMC\n");
+			break;
+		case BOOT_EMMC:
+			printf(" EMMC4.3\n");
+			break;
+		case BOOT_EMMC_4_4:
+			printf(" EMMC4.41\n");
+			break;
+		default:
+			break;
+	}
+
 	return 0;
 }
 
