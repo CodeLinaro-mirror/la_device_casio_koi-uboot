@@ -24,7 +24,7 @@
 
 #ifndef __ASSEMBLY__
 struct exynos4_clock {
-	unsigned char	res1[0x4200];
+	unsigned char	res1[0x4200];			/* 0x1003_4200 */
 	unsigned int	src_leftbus;
 	unsigned char	res2[0x1fc];
 	unsigned int	mux_stat_leftbus;
@@ -35,10 +35,10 @@ struct exynos4_clock {
 	unsigned char	res6[0x1fc];
 	unsigned int	gate_ip_leftbus;
 	unsigned char	res7[0x1fc];
-	unsigned int	clkout_leftbus;
+	unsigned int	clkout_leftbus;			/* 0x1003_4A00 */
 	unsigned int	clkout_leftbus_div_stat;
 	unsigned char	res8[0x37f8];
-	unsigned int	src_rightbus;
+	unsigned int	src_rightbus;			/* 0x1003_8200 */
 	unsigned char	res9[0x1fc];
 	unsigned int	mux_stat_rightbus;
 	unsigned char	res10[0xfc];
@@ -48,20 +48,20 @@ struct exynos4_clock {
 	unsigned char	res12[0x1fc];
 	unsigned int	gate_ip_rightbus;
 	unsigned char	res13[0x1fc];
-	unsigned int	clkout_rightbus;
+	unsigned int	clkout_rightbus;		/* 0x1003_8A00 */
 	unsigned int	clkout_rightbus_div_stat;
 	unsigned char	res14[0x3608];
-	unsigned int	epll_lock;
+	unsigned int	epll_lock;			/* 0x1003_C010 */
 	unsigned char	res15[0xc];
 	unsigned int	vpll_lock;
 	unsigned char	res16[0xec];
-	unsigned int	epll_con0;
+	unsigned int	epll_con0;			/* 0x1003_C110 */
 	unsigned int	epll_con1;
 	unsigned char	res17[0x8];
-	unsigned int	vpll_con0;
+	unsigned int	vpll_con0;			/* 0x1003_C120 */
 	unsigned int	vpll_con1;
 	unsigned char	res18[0xe8];
-	unsigned int	src_top0;
+	unsigned int	src_top0;			/* 0x1003_C210 */
 	unsigned int	src_top1;
 	unsigned char	res19[0x8];
 	unsigned int	src_cam;
@@ -77,7 +77,7 @@ struct exynos4_clock {
 	unsigned int	src_peril0;
 	unsigned int	src_peril1;
 	unsigned char	res21[0xb8];
-	unsigned int	src_mask_top;
+	unsigned int	src_mask_top;			/* 0x1003_C310 */
 	unsigned char	res22[0xc];
 	unsigned int	src_mask_cam;
 	unsigned int	src_mask_tv;
@@ -90,7 +90,7 @@ struct exynos4_clock {
 	unsigned int	src_mask_peril0;
 	unsigned int	src_mask_peril1;
 	unsigned char	res25[0xb8];
-	unsigned int	mux_stat_top;
+	unsigned int	mux_stat_top;			/* 0x1003_C410 */
 	unsigned char	res26[0x14];
 	unsigned int	mux_stat_mfc;
 	unsigned int	mux_stat_g3d;
@@ -119,7 +119,7 @@ struct exynos4_clock {
 	unsigned char	res29[0x18];
 	unsigned int	div2_ratio;
 	unsigned char	res30[0x8c];
-	unsigned int	div_stat_top;
+	unsigned int	div_stat_top;			/* 0x1003_C610 */
 	unsigned char	res31[0xc];
 	unsigned int	div_stat_cam;
 	unsigned int	div_stat_tv;
@@ -142,7 +142,7 @@ struct exynos4_clock {
 	unsigned char	res32[0x18];
 	unsigned int	div2_stat;
 	unsigned char	res33[0x29c];
-	unsigned int	gate_ip_cam;
+	unsigned int	gate_ip_cam;			/* 0x1003_C920 */
 	unsigned int	gate_ip_tv;
 	unsigned int	gate_ip_mfc;
 	unsigned int	gate_ip_g3d;
@@ -159,14 +159,17 @@ struct exynos4_clock {
 	unsigned char	res37[0xc];
 	unsigned int	gate_block;
 	unsigned char	res38[0x8c];
-	unsigned int	clkout_cmu_top;
+	unsigned int	clkout_cmu_top;			/* 0x1003_CA00 */
 	unsigned int	clkout_cmu_top_div_stat;
-#ifdef	CONFIG_EXYNOS4X12
-	unsigned char	res64[0x3700];
-	unsigned int	mpll_con0;
-#endif
+#ifdef CONFIG_EXYNOS4X12
+	unsigned char	res39[0x3700];
+	unsigned int	mpll_con0;			/* 0x1004_0108 */
+	unsigned int	mpll_con1;			/* 0x1004_010C */
+	unsigned char	res65[0xf0];
+#else
 	unsigned char	res39[0x37f8];
-	unsigned int	src_dmc;
+#endif
+	unsigned int	src_dmc;			/* 0x1004_0200 */
 	unsigned char	res40[0xfc];
 	unsigned int	src_mask_dmc;
 	unsigned char	res41[0xfc];
@@ -183,7 +186,7 @@ struct exynos4_clock {
 	unsigned int	clkout_cmu_dmc;
 	unsigned int	clkout_cmu_dmc_div_stat;
 	unsigned char	res46[0x5f8];
-	unsigned int	dcgidx_map0;
+	unsigned int	dcgidx_map0;			/* 0x1004_1000 */
 	unsigned int	dcgidx_map1;
 	unsigned int	dcgidx_map2;
 	unsigned char	res47[0x14];
@@ -198,17 +201,19 @@ struct exynos4_clock {
 	unsigned int	dvsemclk_en;
 	unsigned int	maxperf;
 	unsigned char	res51[0x2f78];
-	unsigned int	apll_lock;
+	unsigned int	apll_lock;			/* 0x1004_4000 */
 	unsigned char	res52[0x4];
 	unsigned int	mpll_lock;
 	unsigned char	res53[0xf4];
-	unsigned int	apll_con0;
+	unsigned int	apll_con0;			/* 0x1004_4100 */
 	unsigned int	apll_con1;
-#ifndef	CONFIG_EXYNOS4X12
+#ifdef CONFIG_EXYNOS4X12
+	unsigned char	res54[0xf8];
+#else
 	unsigned int	mpll_con0;
-#endif
 	unsigned int	mpll_con1;
 	unsigned char	res54[0xf0];
+#endif
 	unsigned int	src_cpu;
 	unsigned char	res55[0x1fc];
 	unsigned int	mux_stat_cpu;
@@ -222,7 +227,7 @@ struct exynos4_clock {
 	unsigned int	clkout_cmu_cpu;
 	unsigned int	clkout_cmu_cpu_div_stat;
 	unsigned char	res59[0x5f8];
-	unsigned int	armclk_stopctrl;
+	unsigned int	armclk_stopctrl;		/* 0x1004_5000 */
 	unsigned int	atclk_stopctrl;
 	unsigned char	res60[0x8];
 	unsigned int	parityfail_status;
