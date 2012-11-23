@@ -133,6 +133,10 @@ wakeup_reset:
 	/* Memory initialize */
 	bl	mem_ctrl_init
 
+	ldr r0, =0x10043000
+	mov r1, #0x1
+	str r1, [r0]
+
 exit_wakeup:
 	b       warmboot
 
