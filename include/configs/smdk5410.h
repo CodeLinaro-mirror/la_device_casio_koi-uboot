@@ -358,9 +358,9 @@
 #else
 #define CONFIG_PM_VDD_ARM	1.20
 #define CONFIG_PM_VDD_KFC	1.20
-#define CONFIG_PM_VDD_INT	0.95
+#define CONFIG_PM_VDD_INT	1.05
 #define CONFIG_PM_VDD_G3D	1.20
-#define CONFIG_PM_VDD_MIF	1.00
+#define CONFIG_PM_VDD_MIF	1.05
 #endif
 
 /* Boot configuration */
