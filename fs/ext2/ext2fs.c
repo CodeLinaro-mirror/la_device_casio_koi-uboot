@@ -1114,8 +1114,9 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	}
 #endif
 	printf("Partition%d: Start Address(0x%x), Size(0x%x)\n", part_no, info.start, info.size);
+
 	/* Write Super Block */
-	int blk_group_num = info.size / 0x40000;
+	int blk_group_num = info.size / 0x40000; /* Block group size : 128MB (512B * 0x40000) */
 	if (info.size % 0x40000)
 		blk_group_num += 1;
 
@@ -1124,29 +1125,36 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	uint8_t *img; /* Super Block Image */
 	uint32_t uuid[4];
 #ifdef CONFIG_CPU_EXYNOS5410_EVT2
-	img = malloc_align(4096);
+	img = malloc_align(COMMON_BLOCK_SIZE);
 #else
-	img = malloc(sizeof(__u8) * 4096);
+	img = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
 #endif
 	if (img == NULL) {
 		printf("Can't make img buffer~~!!\n");
 		return -1;
 	}
+
 	uint8_t *img2; /* Group Descriptor Table */
+	/*
+	 * Current group descriptor table size allows until size of 256GB.
+	 * If you want to format more size than 256GB,
+	 * please change GRP_DESC_TABLE_SIZE below.
+	 */
 #ifdef CONFIG_CPU_EXYNOS5410_EVT2
-	img2 = malloc_align(8192);
+	img2 = malloc_align(GRP_DESC_TABLE_SIZE);
 #else
-	img2 = malloc(sizeof(__u8) * 8192);
+	img2 = malloc(sizeof(__u8) * GRP_DESC_TABLE_SIZE);
 #endif
 	if (img2 == NULL) {
 		printf("Can't make img2 buffer~~!!\n");
 		return -1;
 	}
+
 	uint8_t *reserve_img;
 #ifdef CONFIG_CPU_EXYNOS5410_EVT2
-	reserve_img = malloc_align(4096);
+	reserve_img = malloc_align(COMMON_BLOCK_SIZE);
 #else
-	reserve_img = malloc(sizeof(__u8) * 4096);
+	reserve_img = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
 #endif
 	if (reserve_img == NULL) {
 		printf("Can't make reserve_img buffer~~!!\n");
@@ -1155,9 +1163,9 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 
 	uint8_t *img3; /* Block Bitmap */
 #ifdef CONFIG_CPU_EXYNOS5410_EVT2
-	img3 = malloc_align(4096);
+	img3 = malloc_align(COMMON_BLOCK_SIZE);
 #else
-	img3 = malloc(sizeof(__u8) * 4096);
+	img3 = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
 #endif
 	if (img3 == NULL) {
 		printf("Can't make img3 buffer~~!!\n");
@@ -1165,18 +1173,19 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	}
 	uint8_t *img4;
 #ifdef CONFIG_CPU_EXYNOS5410_EVT2
-	img4 = malloc_align(4096);
+	img4 = malloc_align(COMMON_BLOCK_SIZE);
 #else
-	img4 = malloc(sizeof(__u8) * 4096);
+	img4 = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
 #endif
 	if (img4 == NULL) {
 		printf("Can't make img4 buffer~~!!\n");
 		return -1;
 	}
+
 #ifdef CONFIG_CPU_EXYNOS5410_EVT2
-	uint8_t *zerobuf = malloc_align(4096 * 80);
+	uint8_t *zerobuf = malloc_align(COMMON_BLOCK_SIZE * 80);
 #else
-	uint8_t *zerobuf = malloc(sizeof(__u8) * 4096 * 80);
+	uint8_t *zerobuf = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE * 80);
 #endif
 	if (zerobuf == NULL) {
 		printf("Can't make zero buffer~~!!\n");
@@ -1185,27 +1194,29 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 
 	uint8_t *img5;
 #ifdef CONFIG_CPU_EXYNOS5410_EVT2
-	img5 = malloc_align(2048);
+	img5 = malloc_align(COMMON_BLOCK_SIZE / 2);
 #else
-	img5 = malloc(sizeof(__u8) * 2048);
+	img5 = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE / 2);
 #endif
 	if (img5 == NULL) {
 		printf("Can't make img5 buffer~~!!\n");
 		return -1;
 	}
+
 #ifdef CONFIG_CPU_EXYNOS5410_EVT2
-	uint8_t *rootdata = malloc_align(4096);
+	uint8_t *rootdata = malloc_align(COMMON_BLOCK_SIZE);
 #else
-	uint8_t *rootdata = malloc(sizeof(__u8) * 4096);
+	uint8_t *rootdata = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
 #endif
 	if (rootdata == NULL) {
 		printf("Can't make rootdata buffer~~!!\n");
 		return -1;
 	}
+
 #ifdef CONFIG_CPU_EXYNOS5410_EVT2
-	uint8_t *inode_data = malloc_align(8192);
+	uint8_t *inode_data = malloc_align(INODE_DATA_SIZE);
 #else
-	uint8_t *inode_data = malloc(sizeof(__u8) * 8192);
+	uint8_t *inode_data = malloc(sizeof(__u8) * INODE_DATA_SIZE);
 #endif
 	if (inode_data == NULL) {
 		printf("Can't make inodedata buffer~~!!\n");
@@ -1213,9 +1224,9 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	}
 
 #ifdef CONFIG_CPU_EXYNOS5410_EVT2
-	uint8_t *inode_data2 = malloc_align(4096);
+	uint8_t *inode_data2 = malloc_align(COMMON_BLOCK_SIZE);
 #else
-	uint8_t *inode_data2 = malloc(sizeof(__u8) * 4096);
+	uint8_t *inode_data2 = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
 #endif
 	if (inode_data2 == NULL) {
 		printf("Can't make inodedata2 buffer~~!!\n");
@@ -1228,7 +1239,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		int i = 0;
 		int rsv_blk_cnt = 0;
 		struct super_block *sblock;
-		memset(img, 0x0, sizeof(__u8) * 4096);
+		memset(img, 0x0, sizeof(__u8) * COMMON_BLOCK_SIZE);
 		if (bgcnt == 0)
 			sblock = (struct super_block *)(img + 1024);
 		else
@@ -1329,7 +1340,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 
 		/* Write Group Descriptor Table */
 		struct group_desc_table *desc_table;
-		memset(img2, 0x0, sizeof(__u8) * 8192);
+		memset(img2, 0x0, sizeof(__u8) * GRP_DESC_TABLE_SIZE);
 
 		int offset = 0;
 		uint32_t free_blk_cnt = 0;
@@ -1355,6 +1366,10 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		int32_t jnldata_start_addr = 0;
 		/* second group inode table offset */
 		int32_t seblk_offset = 0;
+
+		/* write counter for img2 */
+		uint32_t w_count = (((blk_group_num - 1) / 128) + 1) * 8;
+
 		/* Starting block address of block bitmap */
 		for (i = 0; i < blk_group_num; i++) {
 			char is_revgdt = 0;
@@ -1372,7 +1387,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 				//			(blocks_per_group * i);
 				uint32_t remain_blocks = total_blocks % 0x8000;
 				free_blk_cnt = remain_blocks - 4 -
-					(inodes_per_group * 128 / 4096) + 2;
+					(inodes_per_group * 128 / COMMON_BLOCK_SIZE) + 2;
 				free_inode_cnt = inodes_per_group;
 			} else {
 				/*
@@ -1383,7 +1398,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 				 * 2 : ?? (block start from 0??)
 				 *     reserved block include superblock&gdt
 				 */
-				free_blk_cnt = 0x8000 - 4 - (inodes_per_group * 128 / 4096) + 2;
+				free_blk_cnt = 0x8000 - 4 - (inodes_per_group * 128 / COMMON_BLOCK_SIZE) + 2;
 				free_inode_cnt = inodes_per_group;
 			}
 
@@ -1397,10 +1412,10 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 				else
 					free_inode_cnt -= 0x2b;
 
-				start_blkbit_addr += reserved_gdt_blk + 3;
-				start_indbit_addr += reserved_gdt_blk + 3;
-				start_indtable_addr += reserved_gdt_blk + 3;
-				free_blk_cnt -= (reserved_gdt_blk + 3);
+				start_blkbit_addr += reserved_gdt_blk + 2;
+				start_indbit_addr += reserved_gdt_blk + 2;
+				start_indtable_addr += reserved_gdt_blk + 2;
+				free_blk_cnt -= (reserved_gdt_blk + 2);
 
 				first_inode_table_addr = start_indtable_addr;
 			}
@@ -1514,11 +1529,11 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 			 */
 			if (total_blocks > 0x8000) { /* if size > 128MB */
 				jnldata_start_addr = first_inode_table_addr
-						+ (inodes_per_group * 128 / 4096) + 6;
+						+ (inodes_per_group * 128 / COMMON_BLOCK_SIZE) + 6;
 			}
 			else {
 				jnldata_start_addr = first_inode_table_addr
-						+ (inodes_per_group * 128 / 4096) + 5;
+						+ (inodes_per_group * 128 / COMMON_BLOCK_SIZE) + 5;
 			}
 
 			mk4(sblock->journal_blocks, jnldata_start_addr);
@@ -1580,7 +1595,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		*/
 
 		/* Write super-block to mmc */
-		start_block = info.start + (bgcnt * 0x8000 * 4096 / 512);
+		start_block = info.start + (bgcnt * 0x8000 * COMMON_BLOCK_SIZE / 512);
 		printf("Start write addr : 0x%x\n",start_block);
 		if (have_rev_gdt) {
 			if (dev_desc->block_write(dev_desc->dev, start_block, 8, (ulong *)img) != 8) {
@@ -1607,16 +1622,16 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		/* Write Group Descriptor Table */
 		if (have_rev_gdt) {
 			start_block += 8;
-			if (dev_desc->block_write(dev_desc->dev, start_block, 16,
-				(ulong *)img2) != 16) {
+			if (dev_desc->block_write(dev_desc->dev, start_block, w_count,
+				(ulong *)img2) != w_count) {
 				printf("Can't write Descriptor Table(%d)~~~!!!\n", bgcnt);
 			}
-			start_block += 8;
+			start_block += (w_count - 8);
 		}
 
 		/* Write reserved region */
 		if (bgcnt == 0) {
-			memset(reserve_img, 0x0, sizeof(__u8) * 4096);
+			memset(reserve_img, 0x0, sizeof(__u8) * COMMON_BLOCK_SIZE);
 
 			int rev_cnt;
 			for (rev_cnt = 2; rev_cnt <= reserved_gdt_blk +
@@ -1656,7 +1671,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 
 
 		if (bgcnt != blk_group_num - 1) {
-			memset(img3, 0x00, sizeof(__u8) * 4096);
+			memset(img3, 0x00, sizeof(__u8) * COMMON_BLOCK_SIZE);
 
 			used_blocks = 0x8000 - current_free_blk;
 			set_full = used_blocks / 0x20;
@@ -1675,7 +1690,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 				}
 			}
 		} else {
-			memset(img3, 0xff, sizeof(__u8) * 4096);
+			memset(img3, 0xff, sizeof(__u8) * COMMON_BLOCK_SIZE);
 
 			used_blocks = 0x8000 - (current_free_blk + (0x8000 -
 					(total_blocks % 0x8000)));
@@ -1740,7 +1755,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		/* Write inode bitmap */
 		uint8_t *inode_bitmap;
 
-		memset(img4, 0xff, sizeof(__u8) * 4096);
+		memset(img4, 0xff, sizeof(__u8) * COMMON_BLOCK_SIZE);
 
 		int empty_inode = inodes_per_group;
 		int set_empty = empty_inode / 0x20;
@@ -1785,7 +1800,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		/* Write Inode Table & data */
 		start_block = (current_indtable_addr * 8) + info.start;
 		//Erase to 0x00 to initialize inode table.....
-		memset(zerobuf, 0x00, sizeof(__u8) * 4096 * 80);
+		memset(zerobuf, 0x00, sizeof(__u8) * COMMON_BLOCK_SIZE * 80);
 		int indt_blknum = (inodes_per_group * 128 / 4096) + 1;
 		printf("Erase inode table(%d) - 0x%x", bgcnt, start_block);
 		for (j = 0; j < (indt_blknum /80) + 4; j++) { // 2 means root + a
@@ -1800,7 +1815,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 
 		struct inode_desc *inode;
 
-		memset(img5, 0x00, sizeof(__u8) * 2048);
+		memset(img5, 0x00, sizeof(__u8) * COMMON_BLOCK_SIZE / 2);
 
 		// 1st inode : bad inode
 		inode = (struct inode *)img5;
@@ -1820,7 +1835,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		/* root data block addr =
 		 * inode_table_addr + inode table size
 		 */
-		uint32_t root_data_blk = (inodes_per_group * 128) / 4096;
+		uint32_t root_data_blk = (inodes_per_group * 128) / COMMON_BLOCK_SIZE;
 		if (total_blocks > 0x8000) /* if size > 128MB */
 			root_data_blk += first_inode_table_addr;
 		else
@@ -1830,7 +1845,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		// Write root directory in data region.
 		if (bgcnt == 0) {
 			/* root data */
-			memset(rootdata, 0x00, sizeof(__u8) * 4096);
+			memset(rootdata, 0x00, sizeof(__u8) * COMMON_BLOCK_SIZE);
 			mk4(rootdata, 0x2);
 			mk4(rootdata + 4, 0x201000c);
 			mk4(rootdata + 8, 0x2e);
@@ -1850,7 +1865,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 
 			/* root + 1 data */
 			root_data_blk++;
-			memset(inode_data, 0x00, sizeof(__u8) * 8192);
+			memset(inode_data, 0x00, sizeof(__u8) * INODE_DATA_SIZE);
 			mk4(inode_data, 0xb);
 			mk4(inode_data + 4, 0x201000c);
 			mk4(inode_data + 8, 0x2e);
@@ -1864,7 +1879,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 			}
 			/* root + 2 data */
 			root_data_blk++;
-			memset(inode_data, 0x00, sizeof(__u8) * 8192);
+			memset(inode_data, 0x00, sizeof(__u8) * INODE_DATA_SIZE);
 			mk4(inode_data + 4, 0x1000);
 			if (dev_desc->block_write(dev_desc->dev,
 				(root_data_blk * 8) + info.start, 8,
@@ -1874,7 +1889,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 
 			/* root + 3 data */
 			root_data_blk++;
-			memset(inode_data, 0x00, sizeof(__u8) * 8192);
+			memset(inode_data, 0x00, sizeof(__u8) * INODE_DATA_SIZE);
 			mk4(inode_data + 4, 0x1000);
 			if (dev_desc->block_write(dev_desc->dev,
 				(root_data_blk * 8) + info.start, 8,
@@ -1884,7 +1899,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 
 			/* root + 4 data */
 			root_data_blk++;
-			memset(inode_data, 0x00, sizeof(__u8) * 8192);
+			memset(inode_data, 0x00, sizeof(__u8) * INODE_DATA_SIZE);
 			mk4(inode_data + 4, 0x1000);
 			if (dev_desc->block_write(dev_desc->dev,
 				(root_data_blk * 8) + info.start, 8,
@@ -1904,7 +1919,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		mk2(inode->link_count, 0x1);
 		uint32_t inode7_cnt;
 		// 4096 * 512 ==> changing from ext2block to mmc block....
-		inode7_cnt = ((reserved_gdt_blk * reserved_blk_cnt) + 1) * 4096 / 512;
+		inode7_cnt = ((reserved_gdt_blk * reserved_blk_cnt) + 1) * COMMON_BLOCK_SIZE / 512;
 		mk2(inode->block_count, inode7_cnt);
 		root_data_blk++;
 		mk4(inode->block_pointers + 52, root_data_blk);
@@ -1912,7 +1927,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 
 		// Write 7th inode data
 		if (bgcnt == 0) {
-			memset(inode_data, 0x00, sizeof(__u8) * 8192);
+			memset(inode_data, 0x00, sizeof(__u8) * INODE_DATA_SIZE);
 			/* original code
 			uint32_t temp;
 			if (reserved_gdt_blk % 2) {
@@ -1960,7 +1975,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 			mk4(inode->modify_time, 0x33);
 			mk2(inode->link_count, 0x1);
 			// set journaling blocks by 512 per 1block.
-			int inode_jnl_blocks = jnl_blocks * 4096 / 512;
+			int inode_jnl_blocks = jnl_blocks * COMMON_BLOCK_SIZE / 512;
 			if (total_blocks > 0x8000) /* if size > 128MB */
 				mk4(inode->block_count, inode_jnl_blocks);
 			else
@@ -1996,7 +2011,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 			}
 			// Write 8th inode data
 			if (bgcnt == 0) {
-				memset(inode_data, 0x00, sizeof(__u8) * 8192);
+				memset(inode_data, 0x00, sizeof(__u8) * INODE_DATA_SIZE);
 				mk4(inode_data, 0x98393bc0);
 				mk4(inode_data + 4, 0x4000000);
 				mk4(inode_data + 12, 0x100000);
@@ -2021,7 +2036,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 				// Write indirect pointer value
 				// 12 means num of default direct pointer
 				uint32_t remain_blocks = jnl_blocks - 12;
-				memset(inode_data, 0x00, sizeof(__u8) * 8192);
+				memset(inode_data, 0x00, sizeof(__u8) * INODE_DATA_SIZE);
 				for (j = 0; j < 1024; j++) {
 					mk4(inode_data + (j * 4),
 						indirect_pointer_addr + 1 + j);
@@ -2038,7 +2053,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 
 				//Write double indirect pointer
 				if (remain_blocks != 0) {
-					memset(inode_data, 0x00, sizeof(__u8) * 8192);
+					memset(inode_data, 0x00, sizeof(__u8) * INODE_DATA_SIZE);
 					int k;
 					int needed_blocks = remain_blocks / 1024;
 					// Check me==================>
@@ -2053,7 +2068,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 						d_indirect_pointer_addr + 1 + (j * 0x400) + j;
 						mk4(inode_data + (j * 4), now_val);
 
-						memset(inode_data2, 0x00, sizeof(__u8) * 4096);
+						memset(inode_data2, 0x00, sizeof(__u8) * COMMON_BLOCK_SIZE);
 						for (k = 0; k < 1024; k++) {
 							uint32_t tmp_val = now_val + 1 + k;
 							if (tmp_val >= 0x8000) {
