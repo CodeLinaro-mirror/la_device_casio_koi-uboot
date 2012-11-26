@@ -243,8 +243,10 @@ int board_late_init(void)
 	if (second_boot_info == 1)
 		printf("###Secondary Boot###\n");
 
-	if ((readl(&pmu->sysip_dat0)) == CONFIG_FACTORY_RESET_MODE)
+	if ((readl(&pmu->sysip_dat0)) == CONFIG_FACTORY_RESET_MODE) {
+		writel(0x0, &pmu->sysip_dat0);
 		setenv("bootcmd", CONFIG_FACTORY_RESET_BOOTCOMMAND);
+	}
 
 	return 0;
 }
