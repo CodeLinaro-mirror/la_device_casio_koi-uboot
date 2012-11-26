@@ -24,6 +24,7 @@
 #include <asm/io.h>
 #include <netdev.h>
 #include <asm/arch/cpu.h>
+#include <asm/arch/power.h>
 #include <asm/arch/gpio.h>
 #include <asm/arch/pinmux.h>
 #include <asm/arch/mmc.h>
@@ -290,6 +291,7 @@ int board_mmc_init(bd_t *bis)
 
 int board_late_init(void)
 {
+	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;
 	struct exynos4_gpio_part2 *gpio2 =
 		(struct exynos4_gpio_part2 *) samsung_get_base_gpio_part2();
 	int second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
@@ -307,6 +309,11 @@ int board_late_init(void)
 		setenv("bootcmd", CONFIG_RECOVERYCOMMAND);
 		/* clear secondary boot inform */
 		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
+	}
+
+	if ((readl(&pmu->inform4)) == CONFIG_FACTORY_RESET_MODE) {
+		writel(0x0, &pmu->inform4);
+		setenv("bootcmd", CONFIG_FACTORY_RESET_BOOTCOMMAND);
 	}
 
 	return 0;
