@@ -340,8 +340,8 @@ s5p_mshc_send_command(struct mmc *mmc, struct mmc_cmd *cmd,
 	}
 
 	if (mshci_readl(host, MSHCI_RINTSTS)) {
-		if ((mshci_readl(host, MSHCI_RINTSTS) &
-			((1 << 2) | (1 << 14))) == 0)
+		if (mshci_readl(host, MSHCI_RINTSTS) &
+			~((0xffff << 16) | (1 << 2) | (1 << 14)))
 			printf("there are pending interrupts 0x%08x\n",
 				mshci_readl(host, MSHCI_RINTSTS));
 	}
