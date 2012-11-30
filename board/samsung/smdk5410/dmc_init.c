@@ -1248,6 +1248,8 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 void DMC_InitForLPDDR3(u32 nMEMCLK)
 {
 	u32 data;
+	u32 status = __REG(EXYNOS5_POWER_BASE + INFORM1_OFFSET);
+	u32 *testbit;
 
 	// CA SWAP Setting..!
 	if (CA_SWAP == 1)
@@ -1406,6 +1408,37 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 	High_frequency_init_lpddr3(PHY0_BASE, DREX1_0,nMEMCLK);
 	// PHY1+DREX1_1
 	High_frequency_init_lpddr3(PHY1_BASE, DREX1_1,nMEMCLK);
+
+	if (status == S5P_CHECK_SLEEP) {
+		// (5) DRAM PAD Retention Release
+		// - PAD_RETENTION_DRAM_CONFIGURATION
+		// 0x1004_3000[0] = 0x1
+		testbit = (u32 *)(0x10043000);
+		*testbit = 0x1;
+		while(*(testbit+1) != 0x00001);
+
+		// (6) setup CMU for DDR self-refresh Exit
+		// - CLK_GATE_BUS_CDREX
+		// 0x10030700[7:6] = 0x3
+		data = Inp32( 0x10030700 );
+		data = data & (~0x00000C0);
+		data = data | 0x00000C0;
+		Outp32( 0x10030700, data);
+
+		// (7) set LPI Masking
+		// LPI_MASK0[0x1004_0004] = 0x7000
+		// LPI_MASK1[0x1004_0008] = 0x30
+		// LPI_MASK2[0x1004_000C] = 0x0
+		// LPI_NOC_MASK0[0x1004_159C] = 0x0
+		// LPI_NOC_MASK1[0x1004_15A0] = 0x0
+		// LPI_NOC_MASK1[0x1004_15A4] = 0x0
+		Outp32( 0x10040004, 0x00007000);
+		Outp32( 0x10040008, 0x00000030);
+		Outp32( 0x1004000C, 0x00000000);
+		Outp32( 0x1004159C, 0x00000000);
+		Outp32( 0x100415A0, 0x00000000);
+		Outp32( 0x100415A4, 0x00000000);
+	}
 
 	// For 100MHz & 200MHz..!
 	if(nMEMCLK == 100)
