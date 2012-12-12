@@ -221,8 +221,8 @@ int board_early_init_f(void)
 
 int board_late_init(void)
 {
-#ifndef CONFIG_MACH_UNIVERSAL5410
 	struct exynos5_power *pmu = (struct exynos5_power *)EXYNOS5_POWER_BASE;
+#ifndef CONFIG_MACH_UNIVERSAL5410
 	struct exynos5_gpio_part1 *gpio1 =
 		(struct exynos5_gpio_part1 *)samsung_get_base_gpio_part1();
 	int err;
