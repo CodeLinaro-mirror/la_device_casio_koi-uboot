@@ -28,6 +28,9 @@
 
 #define Outp32(addr, data)	(*(volatile u32 *)(addr) = (data))
 #define Inp32(addr)		(*(volatile u32 *)(addr))
+#define SetBits(uAddr, uBaseBit, uMaskValue, uSetValue) \
+		Outp32(uAddr, (Inp32(uAddr) & ~((uMaskValue)<<(uBaseBit))) \
+		| (((uMaskValue)&(uSetValue))<<(uBaseBit)))
 
 #define CA_SWAP			1
 #define NUM_CHIP 		1
@@ -947,7 +950,7 @@ void CA_calibration_lpddr3(u32 PHY_address, u32 DREX_address)
 
 void CA_swap_lpddr3(u32 PHY_address)
 {
-	u32 data;
+	// u32 data;
 
 	Outp32( CMU_MEMPART+0x0A20, 0xC0000000 );	// DREX1 CA swap [30] : DREX0 CA swap
 
@@ -958,19 +961,25 @@ void CA_swap_lpddr3(u32 PHY_address)
 void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 {
 	u32 data;
+	u32 data_RST_STAT;
 	u32 status = __REG(EXYNOS5_POWER_BASE + INFORM1_OFFSET);
 
-	if (status != S5P_CHECK_SLEEP) {
-		// 1. To provide stable power for controller and memory device, the controller must assert and hold CKE to a logic low level
-		// 2. DRAM mode setting
-		Outp32( PHY_address+0x0000, 0x17021A00 );	// PHY_CON0 ctrl_ddr_mode[12:11]=3(LPDDR3), ctrl_atgate	(automatic gate control-controller drive gate signals)[6]=1
+	// Reset Status Check..!
+	data_RST_STAT = Inp32(0x10040404);
+	data_RST_STAT = data_RST_STAT & (0x00000C00);
 
+	// 1. To provide stable power for controller and memory device, the controller must assert and hold CKE to a logic low level
+	// 2. DRAM mode setting
+	Outp32( PHY_address+0x0000, 0x17021A00 );	// PHY_CON0 ctrl_ddr_mode[12:11]=3(LPDDR3), ctrl_atgate	(automatic gate control-controller drive gate signals)[6]=1
+
+	if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
+	{
 		// 3. Force lock values (DLL cannot be locked under 400MHz)
-		Outp32( PHY_address+0x0030, 0x10107F50 );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8
+		Outp32( PHY_address+0x0030, 0x10107F50 );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8 
 		Outp32( PHY_address+0x0028, 0x0000007F );	// ctrl_offsetd[7:0]=0x7F
 
 		// 4. Set ctrl_offsetr, crtrl_offsetw to 0x7F
-		Outp32( PHY_address+0x0010, 0x7F7F7F7F );	// PHY_CON4 ctrl_offsetr, MEM1 Port 0, Read Leveling Manual Value, ¡Ú Best Tuning Value
+		Outp32( PHY_address+0x0010, 0x7F7F7F7F );	// PHY_CON4 ctrl_offsetr, MEM1 Port 0, Read Leveling Manual Value, ★ Best Tuning Value
 		Outp32( PHY_address+0x0018, 0x7F7F7F7F );	// PHY_CON6 ctrl_offsetw, MEM1 Port 0, Write Training Manual Value
 
 		// 5. set CA deskew code to 7h'60
@@ -980,18 +989,26 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 
 		// Setting PHY_CON12 later
 		// 6. Set ctrl_dll_on to 0
-		// Outp32( PHY_address+0x0030, 0x10107F50); // PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8
+		// Outp32( PHY_address+0x0030, 0x10107F50); // PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8 
 		// DMC_Delay(100); // Wait for 10 PCLK cycles
 
 		// 7. Issue dfi_ctrlupd_req for more than 10 cycles
 		Outp32( DREX_address+0x0018, 0x00000008); // PHYCONTROL0 assert fp_resync[3]=1(Force DLL Resyncronization)
+		// "dfi_ctrlupd_req" should be issued more than 10 cycles after ctrl_dll_on is disabled.
+		DMC_Delay(100); // Wait for 10 PCLK cycles
 		Outp32( DREX_address+0x0018, 0x00000000); // PHYCONTROL0 deassert fp_resync[3]=1(Force DLL Resyncronization)
+
+		// 8. Set MemControl. At this moment, all power down modes should be off.
+		Outp32( DREX_address+0x0004, 0x00312700); // MEMCONTROL bl[22:20]=Memory Burst Length 0x3 = 8, mem_width[15:12]=Width of Memory Data Bus 0x2 = 32-bit, mem_type	[11:8]=Type of Memory 0x7 = LPDDR3
+	}
+	else
+	{
+		// 8. Set MemControl. At this moment, all power down modes should be off.
+		Outp32( DREX_address+0x0004, 0x00312700); // MEMCONTROL bl[22:20]=Memory Burst Length 0x3 = 8, mem_width[15:12]=Width of Memory Data Bus 0x2 = 32-bit, mem_type	[11:8]=Type of Memory 0x7 = LPDDR3
 	}
 
-	// 8. Set MemControl. At this moment, all power down modes should be off.
-	Outp32( DREX_address+0x0004, 0x00312700); // MEMCONTROL bl[22:20]=Memory Burst Length 0x3 = 8, mem_width[15:12]=Width of Memory Data Bus 0x2 = 32-bit, mem_type	[11:8]=Type of Memory 0x7 = LPDDR3
-
-	if (status != S5P_CHECK_SLEEP) {
+	if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
+	{
 		// Start :: Adding option for handshaking between DREX and PHY
 		// Deasserting the dfi_init_start
 		// 2012.11.08 :: rd_fetch 3 -> 2
@@ -999,19 +1016,22 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 		// Disable DLL
 		Outp32( PHY_address+0x0030, 0x10107F10); // PHY_CON12
 		// End :: Adding option for handshaking between DREX and PHY
-	}
 
-	if (status != S5P_CHECK_SLEEP) {
 		// Direct Command P0 CH0..!
 		// 9. CKE low for tINIT1 and CKE high for tINIT3
 		Outp32( DREX_address+0x0010, 0x07000000); // 0x7 = NOP (exit from active/precharge power down or deep power down,
+		DMC_Delay(200);
+		DMC_Delay(200);
+		DMC_Delay(200);
+		DMC_Delay(200);
+		DMC_Delay(200);
+
 		// 10. RESET command to LPDDR3
 		// Add :: 2012.11.01 :: Not send reset command when occured by wake-up
-
 		Outp32( DREX_address+0x0010, 0x00071C00); // 0x0 = MRS/EMRS (mode register setting), MR63_Reset (MA<7:0> = 3FH): MRW only
 
-		// 11. Wait for minimum 10us.
-		DMC_Delay(10);
+		// tINIT4(MIN 1us), tINIT5(MAX 10us)
+
 		// 12. DRAM ZQ calibration
 		Outp32( DREX_address+0x0010, 0x00010BFC); // 0x0 = MRS/EMRS (mode register setting), MR10_Calibration, FFH: Calibration command after initialization
 		// 13. Wait for minimum 1us (tZQINIT).
@@ -1033,38 +1053,50 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 	// Initialization of second DRAM
 	if(NUM_CHIP == 1)
 	{
-		if (status != S5P_CHECK_SLEEP) {
+		if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
+		{
 			// 9. CKE low for tINIT1 and CKE high for tINIT3
 			Outp32( DREX_address+0x0010, 0x07100000); // 0x7 = NOP (exit from active/precharge power down or deep power down,
+			DMC_Delay(200);
+			DMC_Delay(200);
+			DMC_Delay(200);
+			DMC_Delay(200);
+			DMC_Delay(200);
+
 			// 10. RESET command to LPDDR3
 			// Add :: 2012.11.01 :: Not send reset command when occured by wake-up
-
 			Outp32( DREX_address+0x0010, 0x00171C00); // 0x0 = MRS/EMRS (mode register setting), MR63_Reset (MA<7:0> = 3FH): MRW only
 
-			// 11. Wait for minimum 10us.
-			DMC_Delay(1);
+			// tINIT4(MIN 1us), tINIT5(MAX 10us)
+
 			// 12. DRAM ZQ calibration
-			Outp32( DREX_address+0x0010, 0x00011BFC); // 0x0 = MRS/EMRS (mode register setting), MR10_Calibration, FFH: Calibration command after initialization
+			Outp32( DREX_address+0x0010, 0x00110BFC); // 0x0 = MRS/EMRS (mode register setting), MR10_Calibration, FFH: Calibration command after initialization
 			// 13. Wait for minimum 1us (tZQINIT).
 			DMC_Delay(10);
 			// 13. DRAM parameter settings
 			Outp32( DREX_address+0x0010, 0x0010050C); // 0x0 = MRS/EMRS (mode register setting), MR1_Device Feature, 011B: BL8, 010B: nWR=12
 			DMC_Delay(10);
 			// 2012.10.11
-			// Outp32( DREX_address+0x0010, 0x00100828); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+			//	Outp32( DREX_address+0x0010, 0x00100828); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
 			Outp32( DREX_address+0x0010, 0x00100868); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+			DMC_Delay(10);
+
+			// Add 20120501..!
+			// 14. I/O Configuration :: Drive Strength
+			Outp32( DREX_address+0x0010, 0x00100C04); // MR(3) OP(1)
 			DMC_Delay(10);
 		}
 	}
 
-	if (status != S5P_CHECK_SLEEP) {
+	if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
+	{
 		// Reset SDLL codes
 		// 2012.10.11
 		// Outp32( PHY_address+0x0028, 0x00000000); // PHY_CON10 ctrl_offsetd[7:0]=0x8
 		Outp32( PHY_address+0x0028, 0x00000008); // PHY_CON10 ctrl_offsetd[7:0]=0x8
 
 		// 4. Set ctrl_offsetr, crtrl_offsetw to 0x7F
-		Outp32( PHY_address+0x0010, 0x08080808); // PHY_CON4 ctrl_offsetr, MEM1 Port 0, Read Leveling Manual Value, ¡Ú Best Tuning Value
+		Outp32( PHY_address+0x0010, 0x08080808); // PHY_CON4 ctrl_offsetr, MEM1 Port 0, Read Leveling Manual Value, ★ Best Tuning Value
 		Outp32( PHY_address+0x0018, 0x08080808); // PHY_CON5 ctrl_offsetw, MEM1 Port 0, Write Training Manual Value
 
 		// 5. set CA deskew code to 7h'60
@@ -1136,8 +1168,6 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	// Next Step : Same Operation "CONCONTROL dfi_init_start[28]=1"
 	// 2012.10.11
 	// Outp32( PHY_address+0x0030, 0x10100070); // PHY_CON12
-	Outp32( PHY_address+0x0030, 0x10100030); // PHY_CON12
-	DMC_Delay(1);
 	Outp32( PHY_address+0x0030, 0x10100030); // PHY_CON12, "ctrl_dll_on[6] = 0"
 	DMC_Delay(1);
 	Outp32( PHY_address+0x0030, 0x10100070); // PHY_CON12, "ctrl_dll_on[6] = 1"
@@ -1192,8 +1222,8 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	Outp32( DREX_address+0x0000, 0x0FFF2100 );	// CONCONTROL dfi_init_start[0]=0
 
 	// 7. Forcing DLL resynchronization - dfi_ctrlupd_req
-	DMC_Delay(100); // Wait for 10 PCLK cycles
 	Outp32( DREX_address+0x0018, 0x00000008); 	// PhyControl0 ctrl_shgate[29]=1, fp_resync[3]=1
+	DMC_Delay(1); // Wait for 10 PCLK cycles, PCLK(200MHz=10clock=50ns), DMC_Delay(40us)
 	Outp32( DREX_address+0x0018, 0x00000000); 	// PhyControl0 ctrl_shgate[29]=1, fp_resync[3]=0
 
 	// 8. calibration & levelings
@@ -1209,12 +1239,6 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	//-----------------------------------------------
 	//- end_levelings_lpddr3_l
 	//-----------------------------------------------
-	// end_levelings_lpddr3_l
-	// ctrl_dll_on = 1
-	if((nMEMCLK == 200) || (nMEMCLK == 100))
-	{
-		Outp32( PHY_address+0x0030, 0x00107F50); // PHY_CON12 ctrl_dll_on[5]=0, HIGH active start signal to turn on the DLL
-	}
 
 	// ctrl_atgate = 0
 	// T_WrWrCmd	[30:24] 	It controls the interval between Write and Write during DQ Calibration. This value should be always kept by 5'h17. It will be used for debug purpose.
@@ -1228,10 +1252,12 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	Outp32( DREX_address+0x0018, 0x00000008); // PhyControl0 ctrl_shgate[29]=1, fp_resync[3]=1
 	Outp32( DREX_address+0x0018, 0x00000000); // PhyControl0 ctrl_shgate[29]=1, fp_resync[3]=0
 
+	#if 0	// Move..! 2012.11.30
 	// 26. Set the ConControl to turn on an auto refresh counter.
 	// aref_en[5]=Auto Refresh Counter. 0x1 = Enable
 	// 2012.11.08 :: rd_fetch 3 -> 2
 	Outp32( DREX_address+0x0000, 0x0FFF2128); // CONCONTROL aref_en[5]=1
+	#endif
 
 	// 27. If power down modes are required, set the MemControl register.
 	// bl[22:20]=Memory Burst Length 0x3 = 8
@@ -1242,6 +1268,36 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	// clk_stop_en[0]=Dynamic Clock Control. 0x1 = Stops during idle periods.
 	Outp32( DREX_address+0x0004, 0x00312723); // MemControl bl[22:20]=8, mem_type[11:8]=7, two chip selection
 
+
+	if(nMEMCLK==100)
+	{
+		// 3. Force lock values (DLL cannot be locked under 400MHz)
+		Outp32( PHY_address+0x0030, 0x10107F30 );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8
+		Outp32( PHY_address+0x0028, 0x0000007F );	// ctrl_offsetd[7:0]=0x7F
+
+		// 4. Set ctrl_offsetr, crtrl_offsetw to 0x7F
+		Outp32( PHY_address+0x0010, 0x7F7F7F7F );	// PHY_CON4 ctrl_offsetr, MEM1 Port 0, Read Leveling Manual Value, ¡Ú Best Tuning Value
+		Outp32( PHY_address+0x0018, 0x7F7F7F7F );	// PHY_CON6 ctrl_offsetw, MEM1 Port 0, Write Training Manual Value
+
+		// 5. set CA deskew code to 7h'60
+		Outp32( PHY_address+0x0080, 0x0C183060 );	// PHY_CON31 DeSkew Code for CA
+		Outp32( PHY_address+0x0084, 0x60C18306 );	// PHY_CON32 DeSkew Code for CA
+		Outp32( PHY_address+0x0088, 0x00000030 );	// PHY_CON33 DeSkew Code for CA
+
+		Outp32( PHY_address+0x0030, 0x10107F10 );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8
+
+		// Setting PHY_CON12 later
+		// 6. Set ctrl_dll_on to 0
+		// Outp32( PHY_address+0x0030, 0x10107F50); // PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8
+		// DMC_Delay(100); // Wait for 10 PCLK cycles
+
+		// 7. Issue dfi_ctrlupd_req for more than 10 cycles
+		Outp32( DREX_address+0x0018, 0x00000008); // PHYCONTROL0 assert fp_resync[3]=1(Force DLL Resyncronization)
+		// "dfi_ctrlupd_req" should be issued more than 10 cycles after ctrl_dll_on is disabled.
+		DMC_Delay(100); // Wait for 10 PCLK cycles
+		Outp32( DREX_address+0x0018, 0x00000000); // PHYCONTROL0 deassert fp_resync[3]=1(Force DLL Resyncronization)
+	}
+
 	return;
 }
 
@@ -1250,8 +1306,11 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 	u32 data;
 	u32 status = __REG(EXYNOS5_POWER_BASE + INFORM1_OFFSET);
 	u32 *testbit;
+	u32 nLoop;
 
-	// CA SWAP Setting..!
+	/****************************************/
+	/*****	        CA SWAP                   *****/
+	/****************************************/
 	if (CA_SWAP == 1)
 	{
 		CA_swap_lpddr3(PHY0_BASE);
@@ -1270,14 +1329,41 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 	// Outp32( CMU_MEMPART+0x0110, 0x80C80305); // BPLL_CON0
 	// DMC_Delay(100);
 
+	/****************************************/
+	/*****	       CLOCK SETTTING         *****/
+	/****************************************/
+	// ENABLE(1), MDIV(200), PDIV(3), SDIV(1)
+	// uBits = (1 << 31) | (200 << 16) | (3 << 8) | (1 << 0);
+	Outp32( CMU_MEMPART+0x0110, 0x90C80301);	// rBPLL_CON0	BPLL=800MHz(3:200:1)
+
+	// PLL locking indication
+	// 0 = Unlocked
+	// 1 = Locked
+	while ((Inp32(0x10030110) & (1 << 29)) == 0);
+
+	// ByPass :: BYPASS = 1, bypass mode is enabled - FOUT=FIN
+	SetBits(CMU_MEMPART+0x0114, 22, 0x1, 0x1);
+
+	// C2C_CLK_400(1), BPLL(1)
+	// uBits =  (1 << 12) | (1 << 0);
+	Outp32( CMU_MEMPART+0x0200, 0x00001001);	// rCLK_SRC_CDREX
+
+	// CLK_MUX_STAT_CDREX Check
+	do {
+		data = Inp32(0x10030400) & (7 << 0);
+	}while ((data == 0)||(data > 2));
+
+	/****************************************/
+	/*****	     LOW FREQUENCY            *****/
+	/****************************************/
 	// PHY0+DREX1_0
 	Low_frequency_init_lpddr3(PHY0_BASE, DREX1_0);
 	// PHY1+DREX1_1
 	Low_frequency_init_lpddr3(PHY1_BASE, DREX1_1);
 
-	// Enable PLL
-	// Outp32( CMU_MEMPART+0x0200, 0x00001001); // rCLK_SRC_CDREX
-
+	/****************************************/
+	/*****	  CLOCK SETTTING              *****/
+	/****************************************/
 	if (nMEMCLK==400)
 	{
 		// ENABLE(1), MDIV(200), PDIV(3), SDIV(1)
@@ -1339,11 +1425,6 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 	}
 	else if (nMEMCLK==800)
 	{
-		// ENABLE(1), MDIV(200), PDIV(3), SDIV(1)
-		// uBits = (1 << 31) | (200 << 16) | (3 << 8) | (1 << 0);
-		Outp32( CMU_MEMPART+0x0110, 0x80C80301);	// rBPLL_CON0	BPLL=800MHz(3:200:1)
-		DMC_Delay(100);
-
 		// ACLK_CDREX1_RATIO and CCLK_DREX0_RATIO should always have same
 		// value to keep synchronization between two DREXs and BUS.
 		// PCLK_CDREX(1/4), SCLK_CDREX(0/2), ACLK_CDREX1(1/2), CCLK_DREX0(1/2), CLK2X_PHY0(1/1)
@@ -1383,13 +1464,9 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 
 		DMC_Delay(100);
 	}
+#endif
 	else
 	{
-		// ENABLE(1), MDIV(200), PDIV(3), SDIV(1)
-		// uBits = (1 << 31) | (200 << 16) | (3 << 8) | (1 << 0);
-		Outp32( CMU_MEMPART+0x0110, 0x80C80301);	// rBPLL_CON0	BPLL=800MHz(3:200:1)
-		DMC_Delay(100);
-
 		// ACLK_CDREX1_RATIO and CCLK_DREX0_RATIO should always have same
 		// value to keep synchronization between two DREXs and BUS.
 		// PCLK_CDREX(1/4), SCLK_CDREX(0/2), ACLK_CDREX1(1/2), CCLK_DREX0(1/2), CLK2X_PHY0(1/1)
@@ -1398,12 +1475,14 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 
 		DMC_Delay(100);
 	}
-#endif
 
-	// C2C_CLK_400(1), BPLL(1)
-	// uBits =  (1 << 12) | (1 << 0);
-	Outp32( CMU_MEMPART+0x0200, 0x00001001);	// rCLK_SRC_CDREX
+	// ByPass :: BYPASS = 0, bypass mode is enabled - FOUT=FIN
+	SetBits(0x10030114, 22, 0x1, 0x0);
+	DMC_Delay(100);
 
+	/****************************************/
+	/*****	       HIGH FREQUENCY         *****/
+	/****************************************/
 	// PHY0+DREX1_0
 	High_frequency_init_lpddr3(PHY0_BASE, DREX1_0,nMEMCLK);
 	// PHY1+DREX1_1
@@ -1425,7 +1504,22 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 		data = data | 0x00000C0;
 		Outp32( 0x10030700, data);
 
-		// (7) set LPI Masking
+		#if 1	// Adding..! 2012.11.30
+		Outp32( DREX1_0+0x0010, 0x07000000); // 0x7 = NOP (exit from active/precharge power down or deep power down,
+		if(NUM_CHIP == 1)	{
+			Outp32( DREX1_1+0x0010, 0x07100000); // 0x7 = NOP (exit from active/precharge power down or deep power down,
+		}
+		DMC_Delay(1);
+
+		for(nLoop=0;nLoop<10;nLoop++)	{
+			Outp32( DREX1_0+0x0010, 0x05000000);	// 0x5 = REFA (auto refresh),
+			if(NUM_CHIP == 1)	{
+				Outp32( DREX1_1+0x0010, 0x05100000); // 0x5 = REFA (auto refresh),
+			}
+		}
+		#endif
+
+		// (7) LPI Masking ¼³Á¤
 		// LPI_MASK0[0x1004_0004] = 0x7000
 		// LPI_MASK1[0x1004_0008] = 0x30
 		// LPI_MASK2[0x1004_000C] = 0x0
@@ -1451,6 +1545,14 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 		Outp32( CMU_MEMPART+0x0500, 0x33010100); //CLK_DIV_CDREX0 SCLK_CDREX_RATIO[26:24]=7
 		DMC_Delay(100);
 	}
+
+	#if 1	// Move..! 2012.11.30
+	// 26. Set the ConControl to turn on an auto refresh counter.
+	// aref_en[5]=Auto Refresh Counter. 0x1 = Enable
+	// 2012.11.08 :: rd_fetch 3 -> 2
+	Outp32( DREX1_0+0x0000, 0x0FFF2128); // CONCONTROL aref_en[5]=1
+	Outp32( DREX1_1+0x0000, 0x0FFF2128); // CONCONTROL aref_en[5]=1
+	#endif
 
 	// BRB Space Reservation Setting..!
 	Outp32( DREX1_0+0x0100, 0x00000033);	// BRBRSVCONTROL
@@ -1499,10 +1601,12 @@ void mem_ctrl_init()
 #endif
 
 	/* CMU_MEMPART reset */
-	//Outp32( CMU_MEMPART+0x0A10, 0x00000001);
-	//Delay
-	//Outp32( CMU_MEMPART+0x0A10, 0x00000000);
-	//Delay
+	// Outp32( CMU_MEMPART+0x0A10, 0x00000001);
+	// DMC_Delay(10000);
+	// Outp32( CMU_MEMPART+0x0A10, 0x00000000);
+	// DMC_Delay(10000);
+
+
 
 #if defined(CONFIG_LPDDR3)
 	DMC_InitForLPDDR3(nMEMCLK);
@@ -1511,5 +1615,6 @@ void mem_ctrl_init()
 #elif defined(CONFIG_DDR3)
 	DMC_InitForDDR3(nMEMCLK);
 #endif
+
 }
 
