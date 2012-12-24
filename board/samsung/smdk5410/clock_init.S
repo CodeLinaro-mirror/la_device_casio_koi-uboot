@@ -164,6 +164,14 @@ system_clock_init:
 
 	bl	wait_pll_lock
 
+	/* ByPass :: BYPASS = 1, bypass mode is enabled - FOUT=FIN */
+	ldr r2, =MPLL_CON1_OFFSET
+	ldr r1, [r0, r2]
+	mov r3, #1
+	mov r3, r3, lsl #22
+	orr r1, r1, r3
+	str r1, [r0, r2]
+
 @ Set BPLL
 	ldr	r1, =BPLL_CON1_VAL		@0x0020F300
 	ldr	r2, =BPLL_CON1_OFFSET		@0x20114
@@ -285,6 +293,9 @@ system_clock_init:
 	ldr	r2, =CLK_SRC_CORE1_OFFSET
 	str	r1, [r0, r2]
 
+	ldr	r3, =0x00000200
+	bl	wait_mux_state
+
 	ldr	r1, =0x01100100
 	ldr	r2, =CLK_SRC_TOP2_OFFSET
 	str	r1, [r0, r2]
@@ -295,6 +306,14 @@ system_clock_init:
 
 	ldr	r3, =0x00210002
 	bl	wait_mux_state
+
+	/* ByPass :: BYPASS = 0, PLL operates normally */
+	ldr r2, =MPLL_CON1_OFFSET
+	ldr r1, [r0, r2]
+	mov r3, #1
+	mov r3, r3, lsl #22
+	bic r1, r1, r3
+	str r1, [r0, r2]
 
 @ Setting CLKOUT
 	/* CLKOUT_CMU_CPU	*/
