@@ -43,6 +43,8 @@ int board_init(void)
 	u8 read_vol_int, read_vol_g3d;
 	u8 read_vol_mif;
 	u8 read_buck;
+	u8 read_pmic_id;
+	u8 read_bb9_ctrl2;
 
 	char bl1_version[9] = {0};
 
@@ -61,6 +63,16 @@ int board_init(void)
 	IIC0_ERead(0xcc, 0x2a, &read_vol_int);
 	IIC0_ERead(0xcc, 0x2c, &read_vol_g3d);
 	IIC0_ERead(0xcc, 0x34, &read_vol_kfc);
+#ifdef CONFIG_MACH_UNIVERSAL5410
+	IIC0_ERead(0xcc, 0x00, &read_pmic_id);
+	IIC0_ERead(0xcc, 0x3a, &read_bb9_ctrl2);
+	printf("id: %x\n", read_pmic_id);
+	printf("bb9_ctrl2: %x\n", read_bb9_ctrl2);
+	printf("GPH0DAT: %x\n", *(unsigned int *)(0x13400284));
+	if ((read_pmic_id == 2) && ((read_bb9_ctrl2 & (1 << 6)) != 0)
+		&& (*(unsigned int *)(0x13400284) == 0xD))
+		printf("week: 49/50, board rev: 0.1\n");
+#endif
 	printf("vol_mif: %x\n", read_vol_mif);
 	printf("vol_arm: %x\n", read_vol_arm);
 	printf("vol_int: %x\n", read_vol_int);
