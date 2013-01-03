@@ -51,7 +51,9 @@
 
 /* Memory type	*/
 #define CONFIG_LPDDR3
-
+#ifdef CONFIG_MACH_UNIVERSAL5410
+#define CONFIG_BTS_SUPPORT
+#endif
 /* MCLK_CDREX	*/
 #define MCLK_CDREX_800			1
 
