@@ -45,7 +45,7 @@
 
 /* Configuration of secure boot */
 #undef CONFIG_UBOOT_SECURE_BOOT
-#undef CONFIG_TZSW_SECURE_BOOT
+#define CONFIG_TZSW_SECURE_BOOT
 #undef CONFIG_SECURE_BOOT
 
 #ifdef CONFIG_SECURE_BOOT
