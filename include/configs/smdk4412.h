@@ -127,8 +127,6 @@
 /* input clock of PLL: SMDKV310 has 24MHz input clock */
 #define CONFIG_SYS_CLK_FREQ		24000000
 
-#define CONFIG_CLK_BUS_DMC_200_400
-
 #define CONFIG_SETUP_MEMORY_TAGS
 #define CONFIG_CMDLINE_TAG
 #define CONFIG_INITRD_TAG
