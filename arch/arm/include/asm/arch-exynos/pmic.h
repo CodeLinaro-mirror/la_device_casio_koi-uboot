@@ -14,9 +14,15 @@
 #define __PMIC_H__
 
 #ifdef CONFIG_CPU_EXYNOS5410
+#ifdef CONFIG_MACH_ASB5410
+#define GPD1CON		*(volatile unsigned long *)(0x134000C0)
+#define GPD1DAT		*(volatile unsigned long *)(0x134000C4)
+#define GPD1PUD		*(volatile unsigned long *)(0x134000C8)
+#else
 #define GPD1CON		*(volatile unsigned long *)(0x13400040)
 #define GPD1DAT		*(volatile unsigned long *)(0x13400044)
 #define GPD1PUD		*(volatile unsigned long *)(0x13400048)
+#endif
 #else
 #define GPD1CON		*(volatile unsigned long *)(0x114000C0)
 #define GPD1DAT		*(volatile unsigned long *)(0x114000C4)
