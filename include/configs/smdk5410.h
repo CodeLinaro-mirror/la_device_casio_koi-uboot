@@ -39,6 +39,7 @@
 /*
 #define CONFIG_MACH_UNIVERSAL5410
 */
+#undef CONFIG_MACH_ASB5410
 
 /* Clock Speed Selection */
 #ifdef CONFIG_MACH_UNIVERSAL5410
@@ -51,7 +52,7 @@
 
 /* Memory type	*/
 #define CONFIG_LPDDR3
-#ifdef CONFIG_MACH_UNIVERSAL5410
+#if defined(CONFIG_MACH_UNIVERSAL5410) || defined(CONFIG_MACH_ASB5410)
 #define CONFIG_BTS_SUPPORT
 #endif
 /* MCLK_CDREX	*/
@@ -111,7 +112,11 @@
 
 /* select serial console configuration */
 #define CONFIG_SERIAL_MULTI
+#ifdef CONFIG_MACH_ASB5410
+#define CONFIG_SERIAL3			/* use SERIAL 3 */
+#else
 #define CONFIG_SERIAL2			/* use SERIAL 2 */
+#endif
 #define CONFIG_BAUDRATE			115200
 #define EXYNOS5_DEFAULT_UART_OFFSET	0x010000
 
