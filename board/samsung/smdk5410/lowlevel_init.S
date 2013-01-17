@@ -192,9 +192,13 @@ uart_asm_init:
 
 	ldr	r1, =0x3c5
 	str	r1, [r0, #UCON_OFFSET]
-
+#if defined(CONFIG_MACH_ASB5410)
+	ldr	r1, =0x117
+	str	r1, [r0, #UFCON_OFFSET]
+#else
 	ldr	r1, =0x111
 	str	r1, [r0, #UFCON_OFFSET]
+#endif
 
 	ldr	r1, =UART_UBRDIV_VAL
 	str	r1, [r0, #UBRDIV_OFFSET]
