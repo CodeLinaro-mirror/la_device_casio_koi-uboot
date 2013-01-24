@@ -67,6 +67,13 @@
 #define CONFIG_DISPLAY_BOARDINFO */
 #define CONFIG_BOARD_LATE_INIT
 
+/* Bootloader Recovery */
+#if defined(CONFIG_MACH_UNIVERSAL5410) || defined(CONFIG_MACH_ASB5410)
+#undef CONFIG_RECOVERY_MODE
+#else
+#define CONFIG_RECOVERY_MODE
+#endif
+
 /* Keep L2 Cache Disabled */
 #define CONFIG_SYS_DCACHE_OFF
 
