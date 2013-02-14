@@ -106,5 +106,47 @@ U_BOOT_CMD(
 	"[download address]\n"
 );
 
+#if defined(CONFIG_RAMDUMP_MODE)
+int do_ramdump(cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
+{
+
+	exynos_usbd_dn_addr = USBD_DOWN_ADDR;	/* Default Address */
+
+	exynos_receive_done = 0;
+
+	exynos_usbctl_init();
+	exynos_usbc_activate();
+
+	printf("Now, Waiting for USB RAMDUMP\n");
+
+	while (1) {
+		if (EXYNOS_USBD_DETECT_IRQ()) {
+			exynos_udc_int_hndlr();
+			EXYNOS_USBD_CLEAR_IRQ();
+		}
+
+		if (exynos_receive_done)
+			break;
+
+		if (serial_tstc()) {
+			serial_getc();
+			break;
+		}
+	}
+
+	/* when operation is done, usbd must be stopped */
+	exynos_usb_stop();
+
+	printf("Finished RAMDUMP\n");
+
+	return 0;
+}
+
+U_BOOT_CMD(
+	ramdump, 1, 0, do_ramdump,
+	"ramdump     - initialize USB device and dump Memory\n",
+	"\n"
+);
+#endif
 #endif	/* CONFIG_S3C_USBD */
 
