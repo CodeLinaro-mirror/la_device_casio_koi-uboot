@@ -127,6 +127,14 @@ after_copy:
 	ldmia	r13!, {ip,pc}
 
 wakeup_reset:
+	bl	read_om
+
+	/* If eMMC booting */
+	ldr	r0, =(EXYNOS5_POWER_BASE + INFORM3_OFFSET)
+	ldr	r1, [r0]
+	cmp	r1, #BOOT_EMMC_4_4
+	bleq	emmc_endbootop
+
 	/* init system clock */
 	bl	system_clock_init
 
