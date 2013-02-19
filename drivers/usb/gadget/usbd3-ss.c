@@ -1339,6 +1339,11 @@ static void exynos_usb_handle_ep_in_xfer_complete(void)
 
 	oUsbDev3.m_pUpPt += oUsbDev3.m_uUploadSize;
 	DBG_USBD3("DMA IN : Transfer Complete\n");
+	if (oUsbDev3.m_uUploadSize > 0) {
+		exynos_receive_done = 1;
+		printf("Upload Done!! Upload Address: 0x%x, Upload Filesize:0x%x\n",
+				oUsbDev3.m_uUploadAddr, (oUsbDev3.m_uUploadSize));
+	}
 
 }
 
@@ -2475,6 +2480,7 @@ int exynos_usbctl_init(void)
 	usbdev3_gctl.b.DisScramble = 0;
 	writel(usbdev3_gctl.data, rGCTL);
 
+	g_uCntOfDescOutComplete = 0;
 	is_fastboot = 0;
 	// . to initialize usb device controller
 	//------------------------------
