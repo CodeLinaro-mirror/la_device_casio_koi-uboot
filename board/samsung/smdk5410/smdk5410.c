@@ -31,6 +31,8 @@
 #include <asm/arch/pinmux.h>
 #include <asm/arch/sromc.h>
 
+#define DEBOUNCE_DELAY	10000
+
 unsigned int OmPin;
 
 DECLARE_GLOBAL_DATA_PTR;
@@ -245,11 +247,11 @@ int board_early_init_f(void)
 int board_late_init(void)
 {
 	struct exynos5_power *pmu = (struct exynos5_power *)EXYNOS5_POWER_BASE;
-#ifdef CONFIG_RECOVERY_MODE
+#ifdef CONFIG_RAMDUMP_MODE
 	struct exynos5_gpio_part1 *gpio1 =
 		(struct exynos5_gpio_part1 *)samsung_get_base_gpio_part1();
+	unsigned int gpio_debounce_cnt = 0;
 	int err;
-	u32 second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
 
 	err = exynos_pinmux_config(PERIPH_ID_INPUT_X0_0, PINMUX_FLAG_NONE);
 	if (err) {
@@ -257,14 +259,26 @@ int board_late_init(void)
 		return err;
 	}
 
-	udelay(10);
-	if ((s5p_gpio_get_value(&gpio1->x0, 0) == 0) || second_boot_info == 1) {
+	while (s5p_gpio_get_value(&gpio1->x0, 0) == 0) {
+		/* wait for 50ms */
+		if (gpio_debounce_cnt < 5) {
+			udelay(DEBOUNCE_DELAY);
+			gpio_debounce_cnt++;
+		} else {
+			setenv("bootcmd", CONFIG_BOOTCOMMAND_RAMDUMP);
+			break;
+		}
+	}
+#endif
+#ifdef CONFIG_RECOVERY_MODE
+	u32 second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
+
+	if (second_boot_info == 1) {
+		printf("###Recovery Mode###\n");
 		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
 		setenv("bootcmd", CONFIG_BOOTCOMMAND2);
 	}
 #endif
-	if (second_boot_info == 1)
-		printf("###Secondary Boot###\n");
 
 	if ((readl(&pmu->sysip_dat0)) == CONFIG_FACTORY_RESET_MODE) {
 		writel(0x0, &pmu->sysip_dat0);

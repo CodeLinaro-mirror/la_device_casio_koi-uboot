@@ -73,6 +73,9 @@
 #define CONFIG_RECOVERY_MODE
 #endif
 
+/* RAMDUMP MODE */
+#define CONFIG_RAMDUMP_MODE
+
 /* Keep L2 Cache Disabled */
 #define CONFIG_SYS_DCACHE_OFF
 
@@ -257,6 +260,10 @@
 				"movi read kernel 0 40008000;movi read rootfs 0 41000000 100000;bootz 40008000 41000000"
 #else
 #define CONFIG_BOOTCOMMAND	"movi read kernel 0 40008000;movi read rootfs 0 41000000 100000;bootz 40008000 41000000"
+#endif
+
+#ifdef CONFIG_RAMDUMP_MODE
+#define CONFIG_BOOTCOMMAND_RAMDUMP	"ramdump"
 #endif
 
 #define CONFIG_BOOTARGS	""
