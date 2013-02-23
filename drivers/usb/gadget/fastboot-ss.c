@@ -162,20 +162,43 @@ void fboot_usbctl_init(void)
 int fboot_usb_int_bulkin(const char *buffer, unsigned int buffer_size)
 {
 	usbdev3_trb_ctrl_t usbdev3_trb_ctrl;
+	usbdev3_trb_ptr_t pBulkInTrb;
+	u32 usCapTrbBufSiz, uLastBufSize;
+	u32 i;
 
-	// . Set TRB for 1st Bulk Out Packet
-	//-----------------------------
+	// Set TRB for multiple Bulk IN Packet
+	usCapTrbBufSiz = TRB_BUF_SIZ_LIMIT/oUsbDev3.m_uBulkEPMaxPktSize*oUsbDev3.m_uBulkEPMaxPktSize;
+	g_uCntOfBulkInTrb = buffer_size/usCapTrbBufSiz;
+
+	if ((buffer_size%usCapTrbBufSiz) != 0)
+		g_uCntOfBulkInTrb++;
+
+	g_pBulkInTrb = (usbdev3_trb_ptr_t)exynos_usb_malloc(g_uCntOfBulkInTrb*sizeof(usbdev3_trb_t), USBDEV3_MDWIDTH/8);
+
+	if (g_pBulkInTrb == NULL)
+		Assert(0);
+
+	pBulkInTrb = g_pBulkInTrb;
+	// Fill the Trbs
 	usbdev3_trb_ctrl.data = 0;
-	usbdev3_trb_ctrl.b.lst = 1;
+	usbdev3_trb_ctrl.b.lst = 0;
+	usbdev3_trb_ctrl.b.chn = 1;
+	usbdev3_trb_ctrl.b.csp = 0;
 	usbdev3_trb_ctrl.b.trb_ctrl = (u32)TRB_CTRL_NORMAL;
 	usbdev3_trb_ctrl.b.isp_imi = 1;
-	usbdev3_trb_ctrl.b.ioc = 1;
+	usbdev3_trb_ctrl.b.ioc = 0;
 	usbdev3_trb_ctrl.b.strmid_sofn = 0;
 
-	g_pBulkInTrb = (usbdev3_trb_ptr_t)exynos_usb_malloc(sizeof(usbdev3_trb_t), USBDEV3_MDWIDTH/8);
-	exynos_usb_fill_trb(g_pBulkInTrb, (u32)buffer, buffer_size, usbdev3_trb_ctrl.data, 1);
+	for(i=0;i<(g_uCntOfBulkInTrb-1);i++, pBulkInTrb++)
+		exynos_usb_fill_trb(pBulkInTrb, (u32)(buffer+usCapTrbBufSiz*i), usCapTrbBufSiz, usbdev3_trb_ctrl.data, 1);
 
-	// . Issue Start Xfer for 1st Bulk Out Packet
+	usbdev3_trb_ctrl.b.lst = 1;
+	usbdev3_trb_ctrl.b.chn = 0;
+	usbdev3_trb_ctrl.b.ioc = 1;
+	uLastBufSize = buffer_size-usCapTrbBufSiz*i;
+	exynos_usb_fill_trb(pBulkInTrb, (u32)(buffer+usCapTrbBufSiz*i), uLastBufSize, usbdev3_trb_ctrl.data, 1);
+
+	// . Issue Start Xfer for multiple Bulk IN Packet
 	//------------------------------------
 	if (!exynos_usb_start_ep_xfer(USBDEV3_EP_DIR_IN, BULK_IN_EP, (u32)g_pBulkInTrb, 0, &oUsbDev3.m_uTriIn[BULK_IN_EP]))
 	{
