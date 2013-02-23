@@ -2101,7 +2101,6 @@ static void exynos_usb_handle_ep_out_xfer_complete(void)
 					usbdev3_trb_ctrl.b.chn = 0;
 					usbdev3_trb_ctrl.b.ioc = 1;
 					uLastBufSize = oUsbDev3.m_uUploadSize-usCapTrbBufSiz*i;
-					uLastBufSize = ((uLastBufSize+oUsbDev3.m_uBulkEPMaxPktSize-1)/oUsbDev3.m_uBulkEPMaxPktSize)*oUsbDev3.m_uBulkEPMaxPktSize;
 					exynos_usb_fill_trb(pBulkInTrb, (u32)(oUsbDev3.m_pUpPt+usCapTrbBufSiz*i), uLastBufSize, usbdev3_trb_ctrl.data, 1);
 					//
 					////
