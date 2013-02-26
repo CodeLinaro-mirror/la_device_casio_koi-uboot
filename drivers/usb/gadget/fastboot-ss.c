@@ -534,6 +534,15 @@ int fastboot_tx_status(const char *buffer, unsigned int buffer_size, const u32 n
 	return 1;
 }
 
+/* Returns 0 on success
+   Returns 1 on failure */
+int fastboot_tx_mem(const char *buffer, unsigned int buffer_size)
+{
+	if (!fboot_usb_int_bulkin(buffer, buffer_size))
+		return 0;
+	return 1;
+}
+
 /* A board specific variable handler.
    The size of the buffers is governed by the fastboot spec.
    rx_buffer is at most 57 bytes

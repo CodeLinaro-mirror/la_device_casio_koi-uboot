@@ -142,6 +142,7 @@ static struct cmd_fastboot_interface interface =
 	.transfer_buffer_size  = 0,
 };
 
+static unsigned int is_ramdump = 0;
 static unsigned int download_size;
 static unsigned int download_bytes;
 //static unsigned int download_bytes_unpadded;
@@ -714,6 +715,19 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 }
 #endif
 
+static void start_ramdump(void *buf)
+{
+	unsigned *args;
+	args = (unsigned *)buf;
+
+	printf("\nramdump start address is [0x%x]\n", *args);
+	printf("ramdump size is [0x%x]\n", *(args + 1));
+
+	if (!fastboot_tx_mem((const char *)*args, *(args + 1)))
+		printf("Failed ramdump~! \n");
+	else
+		printf("Finished ramdump~! \n");
+}
 
 static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 {
@@ -763,8 +777,13 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				}
 				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
 
-				printf ("\ndownloading of %d bytes finished\n", download_bytes);
+				printf("\ndownloading of %d bytes finished\n", download_bytes);
 				LCD_setprogress(0);
+
+				if (is_ramdump) {
+					is_ramdump = 0;
+					start_ramdump((void *)buffer);
+				}
 			}
 
 			/* Provide some feedback */
@@ -787,8 +806,8 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 		else
 		{
 			/* Ignore empty buffers */
-			printf ("Warning empty download buffer\n");
-			printf ("Ignoring\n");
+			printf("Warning empty download buffer\n");
+			printf("Ignoring\n");
 		}
 		ret = 0;
 	}
@@ -963,13 +982,13 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 		if (memcmp(cmdbuf, "download:", 9) == 0)
 		{
 			/* save the size */
-			download_size = simple_strtoul (cmdbuf + 9, NULL, 16);
+			download_size = simple_strtoul(cmdbuf + 9, NULL, 16);
 			/* Reset the bytes count, now it is safe */
 			download_bytes = 0;
 			/* Reset error */
 			download_error = 0;
 
-			printf ("Starting download of %d bytes\n", download_size);
+			printf("Starting download of %d bytes\n", download_size);
 
 			if (0 == download_size)
 			{
@@ -1050,12 +1069,12 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				pageoffset_ramdisk = 1 + (fb_hdr->kernel_size + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE - 1) / CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE;
 
 				bootm[1] = addr_kernel;
-				sprintf (addr_kernel, "0x%x", CFG_FASTBOOT_ADDR_KERNEL);
+				sprintf(addr_kernel, "0x%x", CFG_FASTBOOT_ADDR_KERNEL);
 				memcpy((void *)CFG_FASTBOOT_ADDR_KERNEL,
 					interface.transfer_buffer + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE,
 					fb_hdr->kernel_size);
 				bootm[2] = addr_ramdisk;
-				sprintf (addr_ramdisk, "0x%x", CFG_FASTBOOT_ADDR_RAMDISK);
+				sprintf(addr_ramdisk, "0x%x", CFG_FASTBOOT_ADDR_RAMDISK);
 				memcpy((void *)CFG_FASTBOOT_ADDR_RAMDISK, interface.transfer_buffer +
 					(pageoffset_ramdisk * CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE),
 					fb_hdr->ramdisk_size);
@@ -1068,13 +1087,13 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 
 #ifdef CONFIG_ROOTFS_ATAGS
 				char ramdisk_size[32];
-				sprintf (ramdisk_size, "0x%x", fb_hdr->ramdisk_size);
+				sprintf(ramdisk_size, "0x%x", fb_hdr->ramdisk_size);
 				setenv("rootfslen", ramdisk_size);
 #endif
 
 				if (ntohl(hdr->ih_magic) == IH_MAGIC) {
 					/* Looks like a kernel.. */
-					printf ("Booting kernel..\n");
+					printf("Booting kernel..\n");
 
 					/*
 					 * Check if the user sent a bootargs down.
@@ -1086,13 +1105,13 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					do_bootm (NULL, 0, 2, bootm);
 				} else {
 					/* Raw image, maybe another uboot */
-					printf ("Booting raw image..\n");
+					printf("Booting raw image..\n");
 
 					//do_go (NULL, 0, 2, go);
 					do_bootm (NULL, 0, 3, bootm);
 				}
-				printf ("ERROR : bootting failed\n");
-				printf ("You should reset the board\n");
+				printf("ERROR : bootting failed\n");
+				printf("You should reset the board\n");
 			}
 			sprintf(response, "FAILinvalid boot image");
 			ret = 0;
@@ -1282,6 +1301,40 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
 
 			return 0;
+		}
+
+		if (memcmp(cmdbuf, "ramdump:", 8) == 0)
+		{
+			printf("\nGot ramdump command\n");
+			is_ramdump = 1;
+			/* save the size */
+			download_size = simple_strtoul(cmdbuf + 8, NULL, 16);
+			/* Reset the bytes count, now it is safe */
+			download_bytes = 0;
+			/* Reset error */
+			download_error = 0;
+
+			printf("Starting download of %d bytes\n", download_size);
+
+			if (0 == download_size)
+			{
+				/* bad user input */
+				sprintf(response, "FAILdata invalid size");
+			}
+			else if (download_size > interface.transfer_buffer_size)
+			{
+				/* set download_size to 0 because this is an error */
+				download_size = 0;
+				sprintf(response, "FAILdata too large");
+			}
+			else
+			{
+				/* The default case, the transfer fits
+				   completely in the interface buffer */
+				sprintf(response, "DATA%08x", download_size);
+			}
+			ret = 0;
+			goto send_tx_status;
 		}
 
 send_tx_status:
@@ -1846,11 +1899,11 @@ static int update_from_sd (char *part, char *file)
 		LCD_setprogress(100);
 		dev_desc = get_dev("mmc", CFG_FASTBOOT_SDFUSE_MMCDEV);
 		if (dev_desc == NULL) {
-			printf ("** Invalid boot device **\n");
+			printf("** Invalid boot device **\n");
 			return 1;
 		}
 		if (fat_register_device(dev_desc, CFG_FASTBOOT_SDFUSE_MMCPART) != 0) {
-			printf ("** Invalid partition **\n");
+			printf("** Invalid partition **\n");
 			return 1;
 		}
 		sprintf(filename, "%s/%s", CFG_FASTBOOT_SDFUSE_DIR, file);
@@ -1866,7 +1919,7 @@ static int update_from_sd (char *part, char *file)
 		download_size = 0;	// should be 0
 		download_bytes = size;
 
-		printf ("%ld (0x%08x) bytes read\n", size, size);
+		printf("%ld (0x%08x) bytes read\n", size, size);
 	}
 	else {
 		printf("Partition: %s\n", part);
