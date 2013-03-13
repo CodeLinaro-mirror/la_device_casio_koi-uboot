@@ -139,7 +139,6 @@
 #define CONFIG_S5P_SDHCI
 
 #if defined(CONFIG_S5P_MSHC)
-#define CONFIG_SKIP_MMC_STOP_CMD
 #define CONFIG_MMC_EARLY_INIT
 #define MMC_MAX_CHANNEL         4
 

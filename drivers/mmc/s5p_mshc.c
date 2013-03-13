@@ -301,8 +301,10 @@ static int mshci_set_transfer_mode(struct mshci_host *host,
 
 	/* this cmd has data to transmit */
 	mode |= CMD_DATA_EXP_BIT;
+#if defined(CONFIG_SKIP_MMC_STOP_CMD)
 	if (data->blocks > 1)
 		mode |= CMD_SENT_AUTO_STOP_BIT;
+#endif
 	if (data->flags & MMC_DATA_WRITE)
 		mode |= CMD_RW_BIT;
 
