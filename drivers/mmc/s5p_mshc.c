@@ -328,15 +328,17 @@ s5p_mshc_send_command(struct mmc *mmc, struct mmc_cmd *cmd,
 	/* Wait max 1000 ms */
 	timeout = 1000;
 
-	/*We shouldn't wait for data inihibit for stop commands, even
-	 * though they might use busy signaling */
-	while (mshci_readl(host, MSHCI_STATUS) & (1 << 9)) {
-		if (timeout == 0) {
-			printf("Controller never released data busy!!\n");
-			return -1;
+	if (cmd->cmdidx != MMC_CMD_SEND_STATUS) {
+		/*We shouldn't wait for data inihibit for stop commands, even
+		 * though they might use busy signaling */
+		while (mshci_readl(host, MSHCI_STATUS) & (1 << 9)) {
+			if (timeout == 0) {
+				printf("Controller never released data busy!!\n");
+				return -1;
+			}
+			timeout--;
+			mdelay(1);
 		}
-		timeout--;
-		mdelay(1);
 	}
 
 	if (mshci_readl(host, MSHCI_RINTSTS)) {
