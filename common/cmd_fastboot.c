@@ -141,8 +141,9 @@ static struct cmd_fastboot_interface interface =
 	.transfer_buffer       = (unsigned char *)0xffffffff,
 	.transfer_buffer_size  = 0,
 };
-
+#if defined(CONFIG_RAMDUMP_MODE)
 static unsigned int is_ramdump = 0;
+#endif
 static unsigned int download_size;
 static unsigned int download_bytes;
 //static unsigned int download_bytes_unpadded;
@@ -715,6 +716,7 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 }
 #endif
 
+#if defined(CONFIG_RAMDUMP_MODE)
 static void start_ramdump(void *buf)
 {
 	unsigned *args;
@@ -728,6 +730,7 @@ static void start_ramdump(void *buf)
 	else
 		printf("Finished ramdump~! \n");
 }
+#endif
 
 static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 {
@@ -780,10 +783,12 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				printf("\ndownloading of %d bytes finished\n", download_bytes);
 				LCD_setprogress(0);
 
+#if defined(CONFIG_RAMDUMP_MODE)
 				if (is_ramdump) {
 					is_ramdump = 0;
 					start_ramdump((void *)buffer);
 				}
+#endif
 			}
 
 			/* Provide some feedback */
@@ -1303,6 +1308,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			return 0;
 		}
 
+#if defined(CONFIG_RAMDUMP_MODE)
 		if (memcmp(cmdbuf, "ramdump:", 8) == 0)
 		{
 			printf("\nGot ramdump command\n");
@@ -1336,7 +1342,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			ret = 0;
 			goto send_tx_status;
 		}
-
+#endif
 send_tx_status:
 		fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
 
