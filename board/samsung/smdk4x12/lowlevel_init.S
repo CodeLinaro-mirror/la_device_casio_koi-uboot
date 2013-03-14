@@ -154,6 +154,14 @@ wakeup_reset:
 	mov r1, #0x0
 	str r1, [r0]
 
+	bl	read_om
+
+	/* If eMMC booting */
+	ldr	r0, =(EXYNOS4_POWER_BASE + INFORM3_OFFSET)
+	ldr	r1, [r0]
+	cmp	r1, #BOOT_EMMC_4_4
+	bleq	emmc_endbootop
+
 	ldr r0, =0x10000000 /* CHIP_ID_BASE */
 	ldr r1, [r0]
 	lsr r1, r1, #8
