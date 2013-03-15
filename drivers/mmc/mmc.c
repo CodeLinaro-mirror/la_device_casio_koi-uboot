@@ -204,7 +204,7 @@ int mmc_send_cmd(struct mmc *mmc, struct mmc_cmd *cmd, struct mmc_data *data)
 int mmc_send_status(struct mmc *mmc, int timeout)
 {
 	struct mmc_cmd cmd;
-	int err, retries = 5;
+	int err;
 #ifdef CONFIG_MMC_TRACE
 	int status;
 #endif
@@ -227,9 +227,7 @@ int mmc_send_status(struct mmc *mmc, int timeout)
 					cmd.response[0]);
 				return COMM_ERR;
 			}
-		} else if (--retries < 0)
-			return err;
-
+		}
 		udelay(1000);
 
 	} while (timeout--);
