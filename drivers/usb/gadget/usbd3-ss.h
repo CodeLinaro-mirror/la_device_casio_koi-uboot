@@ -466,6 +466,38 @@ typedef union
 			unsigned rsvd31:1;
         }b;
 } usbdev3_phy_clkpwr_t;
+// PHYREG0
+typedef union
+{
+        u32 data;
+        struct {
+                // bit[0] : CR_CMD_ADDR
+                unsigned cr_cap_addr:1;
+                // bit[1] : CR_CMD_DATA
+                unsigned cr_cap_data:1;
+                // bit[17:2] : send data to crport
+                unsigned cr_data_in:16;
+                // bit[18] : CR_CMD_READ
+                unsigned cr_read:1;
+                // bit[19] : CR_CMD_WRITE
+                unsigned cr_write:1;
+                // bit[31:20] : reserved
+                unsigned rsvd31_11:12;
+        }b;
+} usb3_phy_reg0_t;
+// PHYREG1
+typedef union
+{
+        u32 data;
+        struct {
+                // bit[0] : receive ack from crport
+                unsigned cr_ack:1;
+                // bit[16:1] : receive data from crport
+                unsigned cr_data_out:16;
+                // bit[31:17] : reserved
+                unsigned rsvd31_11:15;
+        }b;
+} usb3_phy_reg1_t;
 //-----------------------
 // Global Registers (Gxxxx)
 //-----------------------

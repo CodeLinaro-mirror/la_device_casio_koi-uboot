@@ -156,6 +156,13 @@ const u8 set_sel[6];
 #else
 #define USB_PHY_REF_CLK (EXTREF_24MHz)
 #endif
+
+#if defined(CONFIG_CPU_EXYNOS5250)
+#undef CONFIG_PHY_CRPORT
+#else
+#define CONFIG_PHY_CRPORT
+#endif
+
 u8 test_pkt [TEST_PKT_SIZE] = {
 	0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,	/*JKJKJKJK x 9*/
 	0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,	/*JJKKJJKK x 8*/
@@ -342,6 +349,59 @@ static void exynos_usb_init_phy(void)
 	usbdev3_phy_clkpwr.b.portreset = 0;
 	udelay(10);
 	writel(usbdev3_phy_clkpwr.data, EXYNOS_PHY_CLKPWR);
+}
+
+static void exynos_usb_phy_crport_handshake(usb3_phy_reg0_t *phy_reg0)
+{
+	usb3_phy_reg1_t phy_reg1;
+	u32 usec = 100;
+	u32 tmp;
+
+	writel(phy_reg0->data, EXYNOS_PHY_REG0);
+
+	do {
+		phy_reg1.data = readl(EXYNOS_PHY_REG1);
+		if (phy_reg1.b.cr_ack)
+			break;
+	} while (usec-- > 0);
+
+	if (!usec)
+		printf("CRPORT handshake timeout (0x%08x)\n", phy_reg0->data);
+}
+
+static void exynos_phy_crport_ctrl(u16 addr, u16 data)
+{
+	usb3_phy_reg0_t phy_reg0;
+
+	/* Write Address */
+	phy_reg0.data = 0;
+	phy_reg0.b.cr_data_in = addr;
+	phy_reg0.b.cr_cap_addr = 1;
+	exynos_usb_phy_crport_handshake(&phy_reg0);
+	phy_reg0.b.cr_cap_addr = 0;
+	exynos_usb_phy_crport_handshake(&phy_reg0);
+
+	/* Write Data */
+	phy_reg0.data = 0;
+	phy_reg0.b.cr_data_in = data;
+	phy_reg0.b.cr_cap_data = 1;
+	exynos_usb_phy_crport_handshake(&phy_reg0);
+	phy_reg0.b.cr_cap_data = 0;
+	exynos_usb_phy_crport_handshake(&phy_reg0);
+
+	/* Execute write operation */
+	phy_reg0.data = 0;
+	phy_reg0.b.cr_data_in = data;
+	phy_reg0.b.cr_write = 1;
+	exynos_usb_phy_crport_handshake(&phy_reg0);
+	phy_reg0.b.cr_write = 0;
+	exynos_usb_phy_crport_handshake(&phy_reg0);
+}
+
+static void exynos_usb_crport_config(void)
+{
+	exynos_phy_crport_ctrl(0x15, 0xA409);
+	exynos_phy_crport_ctrl(0x12, 0xA000);
 }
 
 static void exynos_usb_wait_cable_insert(void)
@@ -923,7 +983,11 @@ static int exynos_usb_init_core(USBDEV3_SPEED_e eSpeed)
 	// . to soft-reset core
 	//-----------------
 	exynos_usb_softreset_core();
-
+	// . to crport configuration
+	//-----------------
+#ifdef CONFIG_PHY_CRPORT
+	exynos_usb_crport_config();
+#endif
 	// . to configure GSBUSCFG0/1
 	//   khs. I should find best setting value for our AP system
 	//----------------------------------------------
