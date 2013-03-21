@@ -504,7 +504,7 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 	char *argv[6]  = { NULL, NULL, NULL, NULL, NULL, NULL, };
 	int argc = 0;
 	char *nul_buf;
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	char *nul_buf_align;
 #endif
 	struct mmc *mmc;
@@ -540,7 +540,7 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 
 			printf("Compressed ext4 image\n");
 
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 			nul_buf_align = calloc(sizeof(char), 512*1024 + 4);
 			if (((unsigned int)nul_buf_align % 8) == 0)
 				nul_buf = nul_buf_align;
@@ -576,7 +576,7 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 				bl_cnt = bl_cnt - (bl_cnt&0x3ff);
 			}
 
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 			free(nul_buf_align);
 #else
 			free(nul_buf);

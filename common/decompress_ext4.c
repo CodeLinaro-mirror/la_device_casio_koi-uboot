@@ -68,7 +68,7 @@ int check_compress_ext4(char *img_base, unsigned long long parti_size) {
 
 int write_raw_chunk(char* data, unsigned int sector, unsigned int sector_size) {
 	char run_cmd[64];
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	unsigned char *tmp_align;
 
 	if (((unsigned int)data % 8) != 0) {

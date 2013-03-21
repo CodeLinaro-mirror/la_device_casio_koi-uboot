@@ -1051,7 +1051,7 @@ unsigned int default_journal_size(uint32_t block_cnt)
 		return (16384);
 	return (32768);
 }
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 static unsigned int malloc_align(uint32_t size)
 {
 	uint8_t *addr;
@@ -1082,7 +1082,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 {
 
 	disk_partition_t info;
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	ALLOC_CACHE_ALIGN_BUFFER(unsigned char, buffer, SECTOR_SIZE);
 #else
 	unsigned char buffer[SECTOR_SIZE];
@@ -1124,7 +1124,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	uint32_t start_block = 0;
 	uint8_t *img; /* Super Block Image */
 	uint32_t uuid[4];
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	img = malloc_align(COMMON_BLOCK_SIZE);
 #else
 	img = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
@@ -1140,7 +1140,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	 * If you want to format more size than 256GB,
 	 * please change GRP_DESC_TABLE_SIZE below.
 	 */
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	img2 = malloc_align(GRP_DESC_TABLE_SIZE);
 #else
 	img2 = malloc(sizeof(__u8) * GRP_DESC_TABLE_SIZE);
@@ -1151,7 +1151,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	}
 
 	uint8_t *reserve_img;
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	reserve_img = malloc_align(COMMON_BLOCK_SIZE);
 #else
 	reserve_img = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
@@ -1162,7 +1162,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	}
 
 	uint8_t *img3; /* Block Bitmap */
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	img3 = malloc_align(COMMON_BLOCK_SIZE);
 #else
 	img3 = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
@@ -1172,7 +1172,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		return -1;
 	}
 	uint8_t *img4;
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	img4 = malloc_align(COMMON_BLOCK_SIZE);
 #else
 	img4 = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
@@ -1182,7 +1182,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		return -1;
 	}
 
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	uint8_t *zerobuf = malloc_align(COMMON_BLOCK_SIZE * 80);
 #else
 	uint8_t *zerobuf = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE * 80);
@@ -1193,7 +1193,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	}
 
 	uint8_t *img5;
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	img5 = malloc_align(COMMON_BLOCK_SIZE / 2);
 #else
 	img5 = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE / 2);
@@ -1203,7 +1203,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		return -1;
 	}
 
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	uint8_t *rootdata = malloc_align(COMMON_BLOCK_SIZE);
 #else
 	uint8_t *rootdata = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
@@ -1213,7 +1213,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		return -1;
 	}
 
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	uint8_t *inode_data = malloc_align(INODE_DATA_SIZE);
 #else
 	uint8_t *inode_data = malloc(sizeof(__u8) * INODE_DATA_SIZE);
@@ -1223,7 +1223,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 		return -1;
 	}
 
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	uint8_t *inode_data2 = malloc_align(COMMON_BLOCK_SIZE);
 #else
 	uint8_t *inode_data2 = malloc(sizeof(__u8) * COMMON_BLOCK_SIZE);
@@ -2142,7 +2142,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 			}
 		}
 	}
-#ifdef CONFIG_CPU_EXYNOS5410_EVT2
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	free_align(img);
 	free_align(img2);
 	free_align(reserve_img);
