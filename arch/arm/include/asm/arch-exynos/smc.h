@@ -23,6 +23,7 @@
 #define SMC_CMD_CHECK_SECOND_BOOT	(-233)
 #define SMC_CMD_EMMC_ENDBOOTOP          (-234)
 #define SMC_CMD_SDMMC_ENUMERATE         (-235)
+#define SMC_CMD_SET_SECURE_REG		(-236)
 
 #ifdef CONFIG_UBOOT_SECURE_BOOT
 #define SMC_UBOOT_SIGNATURE_SIZE	256
@@ -96,10 +97,29 @@ typedef struct ld_image_info {
 
 } image_info;
 
+typedef struct reg_val {
+	u32	addr;
+	u32	val;
+} reg_val_t;
+
+typedef struct reg_arr {
+	reg_val_t	set0;
+	reg_val_t	set1;
+	reg_val_t	set2;
+	reg_val_t	set3;
+	reg_val_t	set4;
+	reg_val_t	set5;
+	reg_val_t	set6;
+	reg_val_t	set7;
+	reg_val_t	set8;
+	reg_val_t	set9;
+} reg_arr_t;
+
 unsigned int load_uboot_image(u32 boot_device);
 unsigned int coldboot(u32 boot_device);
 void warmboot(void);
 unsigned int find_second_boot(void);
 void emmc_endbootop(void);
+void set_secure_reg(u32 reg_val, u32 num);
 
 
