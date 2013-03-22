@@ -635,6 +635,12 @@ static int s5c_mshc_init(struct mmc *mmc)
 	u32 chip_version, main_rev, sub_rev;
 	u32 ier;
 
+	mshci_writel(host, 0, MSHCI_MPSBEGIN0);
+	mshci_writel(host, 0, MSHCI_MPSEND0);
+	mshci_writel(host, MPSCTRL_SECURE_READ_BIT | MPSCTRL_SECURE_WRITE_BIT |
+			MPSCTRL_NON_SECURE_READ_BIT | MPSCTRL_NON_SECURE_WRITE_BIT |
+			MPSCTRL_VALID, MSHCI_MPSCTRL0);
+
 	mshci_init(host);
 
 	host->version = GET_VERID(mshci_readl(host, MSHCI_VERID));

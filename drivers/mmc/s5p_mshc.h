@@ -75,6 +75,12 @@
 #define MSHCI_WAKEUPCON 0xA0    /* Wakeup control register */
 #define MSHCI_CLOCKCON  0xA4    /* Clock (delay) control register */
 #define MSHCI_FIFODAT(x)	(x)	/* FIFO data read write */
+#define MSHCI_EMMCP_BASE	0x1000	/* EMMCP base address offset */
+#define MSHCI_MPSECURITY	0x1010
+#define MSHCI_MPSBEGIN0		0x1200
+#define MSHCI_MPSEND0		0x1204
+#define MSHCI_MPSCTRL0		0x120C
+
 
 /*****************************************************
 * IP Version Control
@@ -339,6 +345,19 @@
 #define IDSTS_FBE               (0x1<<2)
 #define IDSTS_RI                (0x1<<1)
 #define IDSTS_TI                (0x1<<0)
+
+/*****************************************************
+ *  Hardware Configuration  Register
+ *  MSHCI_IDSTS - offset 0x8c
+ *****************************************************/
+#define MPSCTRL_SECURE_READ_BIT		(0x1<<7)
+#define MPSCTRL_SECURE_WRITE_BIT	(0x1<<6)
+#define MPSCTRL_NON_SECURE_READ_BIT	(0x1<<5)
+#define MPSCTRL_NON_SECURE_WRITE_BIT	(0x1<<4)
+#define MPSCTRL_USE_FUSE_KEY		(0x1<<3)
+#define MPSCTRL_ECB_MODE		(0x1<<2)
+#define MPSCTRL_ENCRYPTION		(0x1<<1)
+#define MPSCTRL_VALID			(0x1<<0)
 
 struct mshci_ops;
 
