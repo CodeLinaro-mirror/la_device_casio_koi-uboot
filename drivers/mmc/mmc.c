@@ -1395,6 +1395,9 @@ int mmc_init(struct mmc *mmc)
 	mmc_set_bus_width(mmc, 1);
 	mmc_set_clock(mmc, 1);
 
+	/* For Nsc */
+	udelay(500);
+
 	/* Reset the Card */
 	err = mmc_go_idle(mmc);
 
