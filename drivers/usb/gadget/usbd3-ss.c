@@ -222,7 +222,7 @@ static int exynos_usb_start_ep_xfer(USBDEV3_EP_DIR_e eEpDir, u8 ucEpNum, u32 uTr
 
 #include "fastboot-ss.c"
 
-static void exynoy_usb_phy_on(void)
+void exynoy_usb_phy_on(void)
 {
 
 #ifdef CONFIG_CPU_EXYNOS5410
@@ -259,7 +259,31 @@ static void exynoy_usb_phy_on(void)
 	// end
 #endif
 
+#if (defined(CONFIG_CPU_EXYNOS5410) || defined(CONFIG_CPU_EXYNOS5420))
 	writel(0x1, USB_DEVICE_PHY_CONTROL);
+	writel(0x1, USB_DEVICE1_PHY_CONTROL);
+#else
+	writel(0x1, USB_DEVICE_PHY_CONTROL);
+#endif
+}
+
+static void exynoy_usb_phy_off(void)
+{
+	usb3_phy_utmi_t usbdev3_phy_utmi;
+
+	usbdev3_phy_utmi.data = 0x0;
+	usbdev3_phy_utmi.b.otg_disable = 0x1;
+	usbdev3_phy_utmi.b.force_sleep = 0x1;
+	usbdev3_phy_utmi.b.force_suspend = 0x1;
+
+	writel(usbdev3_phy_utmi.data, EXYNOS_PHY_UTMI);
+
+#if (defined(CONFIG_CPU_EXYNOS5410) || defined(CONFIG_CPU_EXYNOS5420))
+	writel(0x0, USB_DEVICE_PHY_CONTROL);
+	writel(0x0, USB_DEVICE1_PHY_CONTROL);
+#else
+	writel(0x0, USB_DEVICE_PHY_CONTROL);
+#endif
 }
 
 static void exynos_usb_init_phy(void)
@@ -402,24 +426,6 @@ static void exynos_usb_crport_config(void)
 {
 	exynos_phy_crport_ctrl(0x15, 0xA409);
 	exynos_phy_crport_ctrl(0x12, 0xA000);
-}
-
-static void exynos_usb_wait_cable_insert(void)
-{
-	u32 tmp;
-	int ucFirst = 1;
-
-	do {
-		tmp = readl(rGEVNTCOUNT0);
-		if (tmp || (readl(rDSTS) & 0x7) != 0x1) {
-			printf("USB cable Connected![0x%x]\n", readl(rDSTS) & 0x7);
-			break;
-		} else if(ucFirst) {
-			printf("Insert a USB cable into the connector!\n");
-			ucFirst = 0;
-		}
-		udelay(10);
-	} while (1);
 }
 
 static u32 exynos_usb_malloc(u32 uSize, u32 uAlign)
@@ -2437,16 +2443,48 @@ static void exynos_usb_handle_event(void)
 	}
 }
 
+int exynos_usb_wait_cable_insert(void)
+{
+	u32 tmp1, tmp2;
+	int ret = -1;
+#ifdef CONFIG_CPU_EXYNOS5250
+	if(oUsbDev3.m_cable != CONNECTED) {
+		oUsbDev3.m_cable = CONNECTED;
+		ret = 0;
+	}
+#else
+	tmp1 = readl(EXYNOS_PHY_ADP); //must
+	if (tmp1 & 0x8) {
+		if(oUsbDev3.m_cable != CONNECTED) {
+			printf("USB cable Connected![CH-%d]\n", (tmp1 & 0x8) ? 0 : 1);
+			ret = 0;
+			oUsbDev3.m_cable = CONNECTED;
+		}
+	} else {
+		if(oUsbDev3.m_cable == UNCHECKED) {
+			printf("Insert a USB cable into the connector!\n");
+			oUsbDev3.m_cable = DISCONNECTED;
+		} else if(oUsbDev3.m_cable == CONNECTED) {
+			oUsbDev3.m_cable = UNCHECKED;
+			exynos_usb_runstop_device(0);
+			is_fastboot = 0;
+		}
+	}
+#endif
+	return ret;
+}
+
 int exynos_usbc_activate (void)
 {
 	exynos_usb_runstop_device(1);
-	exynos_usb_wait_cable_insert();
 	return 0;
 }
 
 int exynos_usb_stop( void )
 {
 	exynos_usb_runstop_device(0);
+	exynoy_usb_phy_off();
+	oUsbDev3.m_cable = UNCHECKED;
 
 	return 0;
 }

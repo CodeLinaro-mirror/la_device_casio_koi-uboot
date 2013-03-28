@@ -366,6 +366,11 @@ typedef enum {
 	EXTREF_9_6MHz,
 }USB3_PHY_CLKFREQ;
 
+typedef enum
+{
+	UNCHECKED, DISCONNECTED, CONNECTED
+}CABLE_STATUS;
+
 typedef struct
 {
 	u8 ConfigurationValue;
@@ -1137,6 +1142,7 @@ typedef struct
 	u8 m_bEpOutStalled[TOTL_EP_COUNT];
 	u8 m_bEpInStalled[TOTL_EP_COUNT];
 
+	CABLE_STATUS m_cable;
 } USBDEV3;
 
 // EP0 state

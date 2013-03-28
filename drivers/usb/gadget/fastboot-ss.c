@@ -155,8 +155,7 @@ volatile usbdev3_trb_ptr_t g_pBulkInTrb;
 
 void fboot_usbctl_init(void)
 {
-	exynos_usbctl_init();
-	is_fastboot = 1;
+	exynoy_usb_phy_on();
 }
 
 int fboot_usb_int_bulkin(const char *buffer, unsigned int buffer_size)
@@ -440,7 +439,6 @@ int fastboot_init(struct cmd_fastboot_interface *interface)
 
 	// usbd init
 	fboot_usbctl_init();
-	exynos_usbc_activate();
 
 	device_strings[DEVICE_STRING_MANUFACTURER_INDEX]  = "Samsung S.LSI";
 	device_strings[DEVICE_STRING_PRODUCT_INDEX]       = "smdk";
@@ -471,7 +469,9 @@ void fastboot_shutdown(void)
 {
 	/* when operation is done, usbd must be stopped */
 	exynos_usb_stop();
+	is_fastboot = 0;
 }
+
 int fastboot_fifo_size(void)
 {
 	return (oUsbDev3.m_eSpeed == USBDEV3_SPEED_HIGH) ? RX_ENDPOINT_MAXIMUM_PACKET_SIZE_2_0 : RX_ENDPOINT_MAXIMUM_PACKET_SIZE_1_1;
@@ -489,6 +489,12 @@ int fastboot_poll(void)
 	//printf("DEBUG: %s is called.\n", __FUNCTION__);
 	/* No activity */
 	int ret = FASTBOOT_INACTIVE;
+
+	if (!exynos_usb_wait_cable_insert() && !is_fastboot) {
+		exynos_usbctl_init();
+		exynos_usbc_activate();
+		is_fastboot = 1;
+	}
 
 	/* A disconnect happended, this signals that the cable
 	   has been disconnected, return immediately */
