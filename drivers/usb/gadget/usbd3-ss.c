@@ -41,6 +41,9 @@
 
 #define Assert(value) value ? : printf("[%s:%d] Assert(%d) \n", __func__, __LINE__, value)
 
+#define USBDEVICE3_LINK_BASE		(oUsbDev3.m_uLinkBaseRegs)
+#define USBDEVICE3_PHYCTRL_BASE		(oUsbDev3.m_uPhyBaseRegs)
+
 // work around for overcurrent issue
 // start
 #define GPIO_LEFT_BASE                  0x14000000
@@ -219,6 +222,18 @@ static u32 exynos_usb_malloc(u32 uSize, u32 uAlign);
 static void exynos_usb_free(u32 uAddr);
 static void exynos_usb_fill_trb(usbdev3_trb_ptr_t pTrb, u32 uBufAddr, u32 uLen, u32 uTrbCtrl, u32 uHwo);
 static int exynos_usb_start_ep_xfer(USBDEV3_EP_DIR_e eEpDir, u8 ucEpNum, u32 uTrbAddr, u32 uStrmidSofn, u32 *uTri);
+
+u32 EXYNOS_USBD_DETECT_IRQ(void)
+{
+	return readl(rGEVNTCOUNT0);
+}
+
+void EXYNOS_USBD_CLEAR_IRQ(void)
+{
+	do {
+		;
+	} while (0);
+}
 
 #include "fastboot-ss.c"
 
@@ -2446,19 +2461,35 @@ static void exynos_usb_handle_event(void)
 int exynos_usb_wait_cable_insert(void)
 {
 	u32 tmp1, tmp2;
+	char ch;
 	int ret = -1;
 #ifdef CONFIG_CPU_EXYNOS5250
 	if(oUsbDev3.m_cable != CONNECTED) {
 		oUsbDev3.m_cable = CONNECTED;
 		ret = 0;
 	}
+
+	oUsbDev3.m_uLinkBaseRegs = USBDEVICE3_LINK_CH0_BASE;
+	oUsbDev3.m_uPhyBaseRegs = USBDEVICE3_PHYCTRL_CH0_BASE;
 #else
-	tmp1 = readl(EXYNOS_PHY_ADP); //must
-	if (tmp1 & 0x8) {
+	oUsbDev3.m_uPhyBaseRegs = USBDEVICE3_PHYCTRL_CH0_BASE;
+	tmp1 = readl(EXYNOS_PHY_ADP);
+	oUsbDev3.m_uPhyBaseRegs = USBDEVICE3_PHYCTRL_CH1_BASE;
+	tmp2 = readl(EXYNOS_PHY_ADP);
+	oUsbDev3.m_uPhyBaseRegs = 0;
+	if (tmp1 & 0x8 || tmp2 & 0x8) {
 		if(oUsbDev3.m_cable != CONNECTED) {
-			printf("USB cable Connected![CH-%d]\n", (tmp1 & 0x8) ? 0 : 1);
+			ch = (tmp1 & 0x8) ? 0 : 1;
+			printf("USB cable Connected![CH-%d]\n", ch);
 			ret = 0;
 			oUsbDev3.m_cable = CONNECTED;
+			if (!ch) {
+				oUsbDev3.m_uLinkBaseRegs = USBDEVICE3_LINK_CH0_BASE;
+				oUsbDev3.m_uPhyBaseRegs = USBDEVICE3_PHYCTRL_CH0_BASE;
+			} else {
+				oUsbDev3.m_uLinkBaseRegs = USBDEVICE3_LINK_CH1_BASE;
+				oUsbDev3.m_uPhyBaseRegs = USBDEVICE3_PHYCTRL_CH1_BASE;
+			}
 		}
 	} else {
 		if(oUsbDev3.m_cable == UNCHECKED) {

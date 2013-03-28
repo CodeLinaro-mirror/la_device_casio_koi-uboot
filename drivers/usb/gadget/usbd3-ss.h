@@ -32,12 +32,6 @@
 //==========================
 // Define
 //==========================
-
-#define EXYNOS_USBD_DETECT_IRQ()	(readl(rGEVNTCOUNT0))
-#define EXYNOS_USBD_CLEAR_IRQ()	do { \
-					; \
-				} while (0)
-
 #define CONTROL_EP			0
 #define BULK_IN_EP			1
 #define BULK_OUT_EP			2
@@ -1116,6 +1110,8 @@ typedef struct
 
 	u8 m_bEPs_Enabled;
 
+	u32 m_uLinkBaseRegs;
+	u32 m_uPhyBaseRegs;
 	u32 *m_pEventBuffer;
 	u16 m_CurrentEventPosition;
 
