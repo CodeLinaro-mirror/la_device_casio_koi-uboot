@@ -598,18 +598,15 @@ static void mshci_fifo_init(struct mshci_host *host)
 
 	fifo_val = mshci_readl(host, MSHCI_FIFOTH);
 
-	if (host->version >= 0x240a)
-		fifo_depth = 0x80;
-	else
-		fifo_depth = 0x20;
+	fifo_depth = 0x20;
 
 	fifo_threshold = fifo_depth / 2;
 
-	dbg("FIFO WMARK FOR RX 0x%x WX 0x%x.\n",
-		fifo_depth, ((fifo_val & TX_WMARK) >> 16) + 1);
+	dbg("FIFO WMARK FOR RX 0x%x TX 0x%x.\n",
+		(fifo_threshold - 1), fifo_threshold);
 
 	fifo_val &= ~(RX_WMARK | TX_WMARK | MSIZE_MASK);
-	fifo_val |= (fifo_threshold | (fifo_threshold << 16));
+	fifo_val |= (fifo_threshold | ((fifo_threshold - 1) << 16));
 	fifo_val |= MSIZE_8;
 
 	mshci_writel(host, fifo_val, MSHCI_FIFOTH);
@@ -645,10 +642,10 @@ static int s5c_mshc_init(struct mmc *mmc)
 	}
 #endif
 
-	mshci_init(host);
-
 	host->version = GET_VERID(mshci_readl(host, MSHCI_VERID));
 	dbg("MSHC version: %x\n", host->version);
+
+	mshci_init(host);
 
 	if (host->version >= 0x240a)
 		host->data_offset = MSHCI_240A_FIFODAT;
