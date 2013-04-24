@@ -225,6 +225,9 @@ static int exynos_usb_start_ep_xfer(USBDEV3_EP_DIR_e eEpDir, u8 ucEpNum, u32 uTr
 
 u32 EXYNOS_USBD_DETECT_IRQ(void)
 {
+	if (oUsbDev3.m_cable != CONNECTED)
+		return 0;
+
 	return readl(rGEVNTCOUNT0);
 }
 
