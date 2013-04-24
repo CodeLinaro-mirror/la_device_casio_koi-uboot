@@ -294,6 +294,9 @@ static void exynoy_usb_phy_off(void)
 	usbdev3_phy_utmi.b.force_sleep = 0x1;
 	usbdev3_phy_utmi.b.force_suspend = 0x1;
 
+	oUsbDev3.m_uPhyBaseRegs = USBDEVICE3_PHYCTRL_CH0_BASE;
+	writel(usbdev3_phy_utmi.data, EXYNOS_PHY_UTMI);
+	oUsbDev3.m_uPhyBaseRegs = USBDEVICE3_PHYCTRL_CH1_BASE;
 	writel(usbdev3_phy_utmi.data, EXYNOS_PHY_UTMI);
 
 #if (defined(CONFIG_CPU_EXYNOS5410) || defined(CONFIG_CPU_EXYNOS5420))
@@ -2516,7 +2519,9 @@ int exynos_usbc_activate (void)
 
 int exynos_usb_stop( void )
 {
-	exynos_usb_runstop_device(0);
+	if(oUsbDev3.m_cable == CONNECTED)
+		exynos_usb_runstop_device(0);
+
 	exynoy_usb_phy_off();
 	oUsbDev3.m_cable = UNCHECKED;
 
