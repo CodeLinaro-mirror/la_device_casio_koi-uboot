@@ -136,6 +136,22 @@ wakeup_reset:
 	/* Memory initialize */
 	bl	mem_ctrl_init
 
+	/* W/A for abnormal MMC interrupt */
+	ldr	r0, =0x1554009c
+	ldr	r1, [r0]
+	orr	r1, r1, #(1 << 11)
+	str	r1, [r0]
+
+	ldr	r0, =0x1555009c
+	ldr	r1, [r0]
+	orr	r1, r1, #(1 << 11)
+	str	r1, [r0]
+
+	ldr	r0, =0x1556009c
+	ldr	r1, [r0]
+	orr	r1, r1, #(1 << 11)
+	str	r1, [r0]
+
 exit_wakeup:
 	b       warmboot
 
