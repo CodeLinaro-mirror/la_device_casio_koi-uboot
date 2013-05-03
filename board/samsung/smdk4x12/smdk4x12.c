@@ -120,14 +120,17 @@ int board_init(void)
 int dram_init(void)
 {
 	gd->ram_size = get_ram_size((long *)PHYS_SDRAM_1, PHYS_SDRAM_1_SIZE)
-			+ get_ram_size((long *)PHYS_SDRAM_2, PHYS_SDRAM_2_SIZE)
-			+ get_ram_size((long *)PHYS_SDRAM_3, PHYS_SDRAM_3_SIZE)
+			+ get_ram_size((long *)PHYS_SDRAM_2, PHYS_SDRAM_2_SIZE);
+
+#ifndef USE_512MB_DRAM
+	gd->ram_size += get_ram_size((long *)PHYS_SDRAM_3, PHYS_SDRAM_3_SIZE)
 			+ get_ram_size((long *)PHYS_SDRAM_4, PHYS_SDRAM_4_SIZE);
 #ifdef  USE_2G_DRAM
 	gd->ram_size += get_ram_size((long *)PHYS_SDRAM_5, PHYS_SDRAM_5_SIZE)
 			+ get_ram_size((long *)PHYS_SDRAM_6, PHYS_SDRAM_6_SIZE)
 			+ get_ram_size((long *)PHYS_SDRAM_7, PHYS_SDRAM_7_SIZE)
 			+ get_ram_size((long *)PHYS_SDRAM_8, PHYS_SDRAM_8_SIZE);
+#endif
 #endif
 	return 0;
 }
@@ -140,6 +143,7 @@ void dram_init_banksize(void)
 	gd->bd->bi_dram[1].start = PHYS_SDRAM_2;
 	gd->bd->bi_dram[1].size = get_ram_size((long *)PHYS_SDRAM_2, \
 							PHYS_SDRAM_2_SIZE);
+#ifndef USE_512MB_DRAM
 	gd->bd->bi_dram[2].start = PHYS_SDRAM_3;
 	gd->bd->bi_dram[2].size = get_ram_size((long *)PHYS_SDRAM_3, \
 							PHYS_SDRAM_3_SIZE);
@@ -159,6 +163,7 @@ void dram_init_banksize(void)
 	gd->bd->bi_dram[7].start = PHYS_SDRAM_8;
 	gd->bd->bi_dram[7].size = get_ram_size((long *)PHYS_SDRAM_8, \
 							PHYS_SDRAM_8_SIZE);
+#endif
 #endif
 }
 

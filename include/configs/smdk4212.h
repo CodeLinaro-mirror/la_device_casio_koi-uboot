@@ -266,9 +266,16 @@
 /* Stack sizes */
 #define CONFIG_STACKSIZE		(256 << 10)	/* 256KB */
 #undef  USE_2G_DRAM
+#undef USE_512MB_DRAM
 
-#ifdef  USE_2G_DRAM
+#if defined(USE_512MB_DRAM)
+#define MIF_DVFS_LEVEL1
+#endif
+
+#if defined(USE_2G_DRAM)
 #define CONFIG_NR_DRAM_BANKS	8
+#elif defined(USE_512MB_DRAM)
+#define CONFIG_NR_DRAM_BANKS	2
 #else
 #define CONFIG_NR_DRAM_BANKS	4
 #endif
@@ -276,6 +283,10 @@
 #define PHYS_SDRAM_1		CONFIG_SYS_SDRAM_BASE
 #define PHYS_SDRAM_1_SIZE	SDRAM_BANK_SIZE
 #define PHYS_SDRAM_2		(CONFIG_SYS_SDRAM_BASE + SDRAM_BANK_SIZE)
+#if defined(USE_512MB_DRAM)
+#define PHYS_SDRAM_2_SIZE	(SDRAM_BANK_SIZE                        \
+                                        - CONFIG_TRUSTZONE_RESERVED_DRAM)
+#else
 #define PHYS_SDRAM_2_SIZE	SDRAM_BANK_SIZE
 #define PHYS_SDRAM_3		(CONFIG_SYS_SDRAM_BASE + (2 * SDRAM_BANK_SIZE))
 #define PHYS_SDRAM_3_SIZE	SDRAM_BANK_SIZE
@@ -295,6 +306,8 @@
 #define PHYS_SDRAM_8		(CONFIG_SYS_SDRAM_BASE + (7 * SDRAM_BANK_SIZE))
 #define PHYS_SDRAM_8_SIZE	(SDRAM_BANK_SIZE                        \
                                         - CONFIG_TRUSTZONE_RESERVED_DRAM)
+#endif /* USB_512MB_DRAM */
+
 /* FLASH and environment organization */
 #define CONFIG_SYS_NO_FLASH		1
 #undef	CONFIG_CMD_IMLS

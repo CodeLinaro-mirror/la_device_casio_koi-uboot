@@ -12,7 +12,11 @@
  
 #include <config.h>
 
-#define IV_SIZE					0x1D
+#if defined(USE_512MB_DRAM)
+#define IV_SIZE				0x1E
+#else
+#define IV_SIZE				0x1D
+#endif
 
 #define APB_DMC_0_BASE			0x10600000
 #define APB_DMC_1_BASE			0x10610000
@@ -116,8 +120,13 @@ mem_ctrl_asm_init:
 
 	ldr	r0, =APB_DMC_0_BASE 
 
+#ifdef USE_512MB_DRAM
+	ldr	r1, =0xE3855503
+	str	r1, [r0, #DMC_PHYZQCONTROL]
+#else
 	ldr	r1, =0xE3855403
 	str	r1, [r0, #DMC_PHYZQCONTROL]
+#endif
 
 	ldr	r1, =0x71101008				
 	str	r1, [r0, #DMC_PHYCONTROL0]
@@ -274,9 +283,13 @@ mem_ctrl_asm_init:
 /*****************************************************************/
 	ldr	r0, =APB_DMC_1_BASE
 
-	ldr	r1, =0xE3855403			
+#ifdef USE_512MB_DRAM
+	ldr	r1, =0xE3855503
 	str	r1, [r0, #DMC_PHYZQCONTROL]
-
+#else
+	ldr	r1, =0xE3855403
+	str	r1, [r0, #DMC_PHYZQCONTROL]
+#endif
 	ldr	r1, =0x71101008				
 	str	r1, [r0, #DMC_PHYCONTROL0]
 

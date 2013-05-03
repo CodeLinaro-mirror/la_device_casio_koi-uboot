@@ -138,6 +138,38 @@
 #define VPLL_LOCK_VAL	(VPLL_PDIV * 3000)
 
 
+#if defined(MIF_DVFS_LEVEL1)
+/* CLK_DIV_DMC0	*/
+#define DMCP_RATIO		0x1
+#define DMCD_RATIO		0x1
+#define DMC_RATIO		0x2
+#define DPHY_RATIO		0x1
+#define ACP_PCLK_RATIO		0x1
+#define ACP_RATIO		0x4
+
+#define CLK_DIV_DMC0_VAL	((DMCP_RATIO << 20)	\
+							| (DMCD_RATIO << 16)	\
+							| (DMC_RATIO << 12)	\
+							| (DPHY_RATIO << 8)	\
+							| (ACP_PCLK_RATIO << 4)	\
+							| (ACP_RATIO))
+
+/* CLK_DIV_DMC1	*/
+#define DPM_RATIO		0x1
+#define DVSEM_RATIO		0x1
+#define C2C_ACLK_RATIO		0x1
+#define PWI_RATIO		0xF
+#define C2C_RATIO		0x2
+#define G2D_ACP_RATIO		0x4
+
+#define CLK_DIV_DMC1_VAL	((DPM_RATIO << 24) \
+							| (DVSEM_RATIO << 16)	\
+							| (C2C_ACLK_RATIO << 12)\
+							| (PWI_RATIO << 8)	\
+							| (C2C_RATIO << 4)	\
+							| (G2D_ACP_RATIO))
+
+#else
 /* CLK_DIV_DMC0	*/
 #define DMCP_RATIO		0x1
 #define DMCD_RATIO		0x1
@@ -167,7 +199,7 @@
 							| (PWI_RATIO << 8)	\
 							| (C2C_RATIO << 4)	\
 							| (G2D_ACP_RATIO))
-
+#endif
 /* CLK_DIV_TOP	*/
 #define ACLK_400_MCUISP_RATIO	0x1
 #define ACLK_266_GPS_RATIO	0x2
