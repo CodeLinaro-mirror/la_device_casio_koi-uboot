@@ -975,8 +975,7 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 	// 2. DRAM mode setting
 	Outp32( PHY_address+0x0000, 0x17021A00 );	// PHY_CON0 ctrl_ddr_mode[12:11]=3(LPDDR3), ctrl_atgate	(automatic gate control-controller drive gate signals)[6]=1
 
-	// Closed by cju,2013.01.16
-	//if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
+	if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
 	{
 		// 3. Force lock values (DLL cannot be locked under 400MHz)
 		Outp32( PHY_address+0x0030, 0x10107F50 );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8 
@@ -1004,70 +1003,13 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 
 		// 8. Set MemControl. At this moment, all power down modes should be off.
 		Outp32( DREX_address+0x0004, 0x00312700); // MEMCONTROL bl[22:20]=Memory Burst Length 0x3 = 8, mem_width[15:12]=Width of Memory Data Bus 0x2 = 32-bit, mem_type	[11:8]=Type of Memory 0x7 = LPDDR3
-	}
-	// Closed by cju,2013.01.16
-	#if 0
-	else
+	} else
 	{
 		// 8. Set MemControl. At this moment, all power down modes should be off.
 		Outp32( DREX_address+0x0004, 0x00312700); // MEMCONTROL bl[22:20]=Memory Burst Length 0x3 = 8, mem_width[15:12]=Width of Memory Data Bus 0x2 = 32-bit, mem_type	[11:8]=Type of Memory 0x7 = LPDDR3
 	}
-	#endif
 
-	// Closed by cju,2013.01.16 ***Check if sleep mode is right.
-	//if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
-	// Opened by cju,2013.01.16 ***Check if sleep mode is right.
-	if (status == S5P_CHECK_SLEEP) {
-		// (5) DRAM PAD Retention Release
-		// - PAD_RETENTION_DRAM_CONFIGURATION
-		// 0x1004_3000[0] = 0x1
-		testbit = (u32 *)(0x10043000);
-		*testbit = 0x1;
-		while(*(testbit+1) != 0x00001);
-
-		// (6) setup CMU for DDR self-refresh Exit
-		// - CLK_GATE_BUS_CDREX
-		// 0x10030700[7:6] = 0x3
-		data = Inp32( 0x10030700 );
-		data = data & (~0x00000C0);
-		data = data | 0x00000C0;
-		Outp32( 0x10030700, data);
-
-		// (7) LPI Masking ¼³Á¤
-		// LPI_MASK0[0x1004_0004] = 0x7000
-		// LPI_MASK1[0x1004_0008] = 0x30
-		// LPI_MASK2[0x1004_000C] = 0x0
-		// LPI_NOC_MASK0[0x1004_159C] = 0x0
-		// LPI_NOC_MASK1[0x1004_15A0] = 0x0
-		// LPI_NOC_MASK1[0x1004_15A4] = 0x0
-		Outp32( 0x10040004, 0x00007000);
-		Outp32( 0x10040008, 0x00000030);
-		Outp32( 0x1004000C, 0x00000000);
-		Outp32( 0x1004159C, 0x00000000);
-		Outp32( 0x100415A0, 0x00000000);
-		Outp32( 0x100415A4, 0x00000000);
-
-		// Adding..! 2012.11.30
-		Outp32( DREX1_0+0x0010, 0x07000000); // 0x7 = NOP (exit from active/precharge power down or deep power down,
-		Outp32( DREX1_1+0x0010, 0x07000000); // 0x7 = NOP (exit from active/precharge power down or deep power down,
-		if(NUM_CHIP == 1)	{
-			Outp32( DREX1_0+0x0010, 0x07100000); // 0x7 = NOP (exit from active/precharge power down or deep power down,
-			Outp32( DREX1_1+0x0010, 0x07100000); // 0x7 = NOP (exit from active/precharge power down or deep power down,
-		}
-
-		// Added by cju,13.01.16
-		for(nLoop=0;nLoop<8192;nLoop++)	{
-			Outp32( DREX1_0+0x0010, 0x05000000);	// 0x5 = REFA (auto refresh),
-			Outp32( DREX1_1+0x0010, 0x05000000);	// 0x5 = REFA (auto refresh),
-			if(NUM_CHIP == 1)	{
-				Outp32( DREX1_0+0x0010, 0x05100000); // 0x5 = REFA (auto refresh),
-				Outp32( DREX1_1+0x0010, 0x05100000); // 0x5 = REFA (auto refresh),
-			}
-		}
-
-	}
-
-	// if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
+	if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
 	{
 		// Start :: Adding option for handshaking between DREX and PHY
 		// Deasserting the dfi_init_start
@@ -1108,7 +1050,7 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 	// Initialization of second DRAM
 	if(NUM_CHIP == 1)
 	{
-		// if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
+		if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
 		{
 			// 9. CKE low for tINIT1 and CKE high for tINIT3
 			Outp32( DREX_address+0x0010, 0x07100000); // 0x7 = NOP (exit from active/precharge power down or deep power down,
@@ -1139,7 +1081,7 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 		}
 	}
 
-	// if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
+	if((status != S5P_CHECK_SLEEP) && (data_RST_STAT == 0))
 	{
 		// Reset SDLL codes
 		// 2012.10.11
@@ -1168,7 +1110,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	// Pulldn and Pullup enable
 	// ctrl_pulld_dq[11:8]=Active HIGH signal to down DQ signals. For normal operation this field should be zero.
 	// ctrl_pulld_dqs[3:0]=Active HIGH signal to pull-up or down PDQS/NDQS signals.
-	Outp32( PHY_address+0x0038, 0x001F000F); // PHY_CON14 ctrl_pulld_dq[11:8]=0xf, ctrl_pulld_dqs[3:0]=0xf
+	Outp32( PHY_address+0x0038, 0x0000000F); // PHY_CON14 ctrl_pulld_dq[11:8]=0xf, ctrl_pulld_dqs[3:0]=0xf
 
 	// ZQ calibration
 	// zq_mode_dds :: Driver strength selection. . It recommends one of the following settings instead of 3'h0
@@ -1586,7 +1528,6 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 	// PHY1+DREX1_1
 	High_frequency_init_lpddr3(PHY1_BASE, DREX1_1,nMEMCLK);
 
-	#if 0
 	if (status == S5P_CHECK_SLEEP) {
 		// (5) DRAM PAD Retention Release
 		// - PAD_RETENTION_DRAM_CONFIGURATION
@@ -1595,13 +1536,17 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 		*testbit = 0x1;
 		while(*(testbit+1) != 0x00001);
 
-		// (6) setup CMU for DDR self-refresh Exit
+		// (6-1) setup CMU for DDR self-refresh Exit
 		// - CLK_GATE_BUS_CDREX
 		// 0x10030700[7:6] = 0x3
 		data = Inp32( 0x10030700 );
 		data = data & (~0x00000C0);
 		data = data | 0x00000C0;
 		Outp32( 0x10030700, data);
+
+		// (6-2)
+		// clock gating release check.
+		while ((Inp32(0x1004091C) & 0x6) != 0x6);
 
 		// (7) LPI Masking ¼³Á¤
 		// LPI_MASK0[0x1004_0004] = 0x7000
@@ -1639,7 +1584,6 @@ void DMC_InitForLPDDR3(u32 nMEMCLK)
 		}
 		#endif
 	}
-	#endif
 
 	#if 1	// Move..! 2012.11.30
 	// 26. Set the ConControl to turn on an auto refresh counter.
