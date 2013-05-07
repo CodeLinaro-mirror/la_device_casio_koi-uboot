@@ -72,14 +72,16 @@ int do_usbd_dnw ( cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	}
 
 	exynos_receive_done = 0;
-
-	exynos_usbctl_init();
-	exynos_usbc_activate();
+	exynoy_usb_phy_on();
 
 	printf("Download address 0x%08x\n", exynos_usbd_dn_addr);
 	printf("Now, Waiting for DNW to transmit data\n");
 
 	while (1) {
+		if (!exynos_usb_wait_cable_insert()) {
+			exynos_usbctl_init();
+			exynos_usbc_activate();
+		}
 		if (EXYNOS_USBD_DETECT_IRQ()) {
 			exynos_udc_int_hndlr();
 			EXYNOS_USBD_CLEAR_IRQ();
