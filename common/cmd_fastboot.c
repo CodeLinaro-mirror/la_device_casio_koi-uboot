@@ -1053,7 +1053,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				char addr_ramdisk[32];
 				int pageoffset_ramdisk;
 
-				char *bootm[3] = { "bootm", NULL, NULL, };
+				char *bootz[3] = { "bootz", NULL, NULL, };
 				//char *go[3]    = { "go",    NULL, NULL, };
 
 				/*
@@ -1073,12 +1073,12 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 
 				pageoffset_ramdisk = 1 + (fb_hdr->kernel_size + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE - 1) / CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE;
 
-				bootm[1] = addr_kernel;
+				bootz[1] = addr_kernel;
 				sprintf(addr_kernel, "0x%x", CFG_FASTBOOT_ADDR_KERNEL);
 				memcpy((void *)CFG_FASTBOOT_ADDR_KERNEL,
 					interface.transfer_buffer + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE,
 					fb_hdr->kernel_size);
-				bootm[2] = addr_ramdisk;
+				bootz[2] = addr_ramdisk;
 				sprintf(addr_ramdisk, "0x%x", CFG_FASTBOOT_ADDR_RAMDISK);
 				memcpy((void *)CFG_FASTBOOT_ADDR_RAMDISK, interface.transfer_buffer +
 					(pageoffset_ramdisk * CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE),
@@ -1095,7 +1095,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				sprintf(ramdisk_size, "0x%x", fb_hdr->ramdisk_size);
 				setenv("rootfslen", ramdisk_size);
 #endif
-
 				if (ntohl(hdr->ih_magic) == IH_MAGIC) {
 					/* Looks like a kernel.. */
 					printf("Booting kernel..\n");
@@ -1107,13 +1106,13 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					if (strlen ((char *) &fb_hdr->cmdline[0]))
 						set_env ("bootargs", (char *) &fb_hdr->cmdline[0]);
 
-					do_bootm (NULL, 0, 2, bootm);
+					do_bootz (NULL, 0, 2, bootz);
 				} else {
 					/* Raw image, maybe another uboot */
 					printf("Booting raw image..\n");
 
 					//do_go (NULL, 0, 2, go);
-					do_bootm (NULL, 0, 3, bootm);
+					do_bootz (NULL, 0, 3, bootz);
 				}
 				printf("ERROR : bootting failed\n");
 				printf("You should reset the board\n");
