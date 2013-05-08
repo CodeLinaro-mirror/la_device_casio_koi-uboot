@@ -547,6 +547,12 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 #else
 			nul_buf = calloc(sizeof(char), 512*1024);
 #endif
+			if (nul_buf == NULL) {
+				printf("Error: calloc failed for nul_buf\n");
+				ret = 1;
+				return ret;
+			}
+
 			mmc = find_mmc_device(DEV_NUM);
 
 			if (bl_st&0x3ff)
