@@ -2152,6 +2152,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	free_align(img5);
 	free_align(rootdata);
 	free_align(inode_data);
+	free_align(inode_data2);
 #else
 	free(img);
 	free(img2);
@@ -2162,6 +2163,7 @@ int ext2fs_format(block_dev_desc_t *dev_desc, int part_no, char set_journaling)
 	free(img5);
 	free(rootdata);
 	free(inode_data);
+	free(inode_data2);
 #endif
 
 	return 0;
