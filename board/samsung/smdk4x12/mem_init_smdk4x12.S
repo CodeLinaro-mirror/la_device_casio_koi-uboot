@@ -15,7 +15,7 @@
 #if defined(USE_512MB_DRAM)
 #define IV_SIZE				0x1E
 #else
-#define IV_SIZE				0x1D
+#define IV_SIZE				0x7
 #endif
 
 #define APB_DMC_0_BASE			0x10600000
