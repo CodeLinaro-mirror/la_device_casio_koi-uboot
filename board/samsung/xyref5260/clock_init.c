@@ -243,8 +243,8 @@ void system_clock_init()
 	writel(0x00001111, &clk_top->clk_mux_sel_top_pll0);
 	check_mux_stat(&clk_top->clk_mux_stat_top_pll0, 0x01012222);
 
-	writel(0x01111111, &clk_top->clk_mux_sel_top_fsys);
-	check_mux_stat(&clk_top->clk_mux_stat_top_fsys, 0x02222222);
+	writel(0x01111110, &clk_top->clk_mux_sel_top_fsys);
+	check_mux_stat(&clk_top->clk_mux_stat_top_fsys, 0x02222221);
 
 	writel(0x00111111, &clk_top->clk_mux_sel_top_peri1);
 	check_mux_stat(&clk_top->clk_mux_stat_top_peri1, 0x00222222);
