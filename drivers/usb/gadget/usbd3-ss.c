@@ -2521,8 +2521,10 @@ int exynos_usbc_activate (void)
 
 int exynos_usb_stop( void )
 {
-	if(oUsbDev3.m_cable == CONNECTED)
+	if(oUsbDev3.m_cable == CONNECTED) {
+		udelay(1000);
 		exynos_usb_runstop_device(0);
+	}
 
 	exynoy_usb_phy_off();
 	oUsbDev3.m_cable = UNCHECKED;
