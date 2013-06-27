@@ -1785,16 +1785,16 @@ void exynos_usb_handle_setup(void)
 							exynos_usb_start_ep0_in_xfer((u32)string_desc0, STRING_DESC0_SIZE);
 							break;
 						case 1:
-							exynos_usb_start_ep0_in_xfer((u32)string_desc1, STRING_DESC1_SIZE);
+							exynos_usb_start_ep0_in_xfer((u32)string_desc1, string_desc1_size);
 							break;
 						case 2:
-							exynos_usb_start_ep0_in_xfer((u32)string_desc2, STRING_DESC2_SIZE);
+							exynos_usb_start_ep0_in_xfer((u32)string_desc2, string_desc2_size);
 							break;
 						case 3:
-							exynos_usb_start_ep0_in_xfer((u32)string_desc2, STRING_DESC2_SIZE);
+							exynos_usb_start_ep0_in_xfer((u32)string_desc3, string_desc3_size);
 							break;
 						default:
-								break;
+							break;
 					}
 					break;
 
