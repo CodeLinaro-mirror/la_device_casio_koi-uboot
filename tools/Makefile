@@ -72,6 +72,7 @@ BIN_FILES-$(CONFIG_MACH_SMDK5250) += mksmdk5250spl$(SFX)
 BIN_FILES-$(CONFIG_SMDK5410) += mksmdk5410spl$(SFX)
 BIN_FILES-$(CONFIG_EXYNOS4412) += mksmdk4x12spl$(SFX)
 BIN_FILES-$(CONFIG_EXYNOS4212) += mksmdk4x12spl$(SFX)
+BIN_FILES-$(CONFIG_MACH_XYREF5260) += mkxyref5260spl15kb$(SFX)
 BIN_FILES-$(CONFIG_MX28) += mxsboot$(SFX)
 BIN_FILES-$(CONFIG_NETCONSOLE) += ncb$(SFX)
 BIN_FILES-$(CONFIG_SHA1_CHECK_UB_IMG) += ubsha1$(SFX)
@@ -103,6 +104,7 @@ OBJ_FILES-$(CONFIG_MACH_SMDK5250) += mkexynosspl.o
 OBJ_FILES-$(CONFIG_SMDK5410) += mkexynosspl.o
 OBJ_FILES-$(CONFIG_EXYNOS4412) += mkexynosspl.o
 OBJ_FILES-$(CONFIG_EXYNOS4212) += mkexynosspl.o
+OBJ_FILES-$(CONFIG_MACH_XYREF5260) += mkexynosspl15kb.o
 OBJ_FILES-$(CONFIG_MX28) += mxsboot.o
 OBJ_FILES-$(CONFIG_NETCONSOLE) += ncb.o
 NOPED_OBJ_FILES-y += os_support.o
@@ -225,6 +227,10 @@ $(obj)mkimage$(SFX):	$(obj)aisimage.o \
 	$(HOSTSTRIP) $@
 
 $(obj)mk$(BOARD)spl$(SFX):	$(obj)mkexynosspl.o
+	$(HOSTCC) $(HOSTCFLAGS) $(HOSTLDFLAGS) -o $@ $^
+	$(HOSTSTRIP) $@
+
+$(obj)mk$(BOARD)spl15kb$(SFX):  $(obj)mkexynosspl15kb.o
 	$(HOSTCC) $(HOSTCFLAGS) $(HOSTLDFLAGS) -o $@ $^
 	$(HOSTSTRIP) $@
 

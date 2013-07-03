@@ -117,9 +117,15 @@ endif
 all:	$(ALL-y)
 
 ifdef CONFIG_SAMSUNG
+ifdef CONFIG_SPL_15KB
+$(obj)$(BOARD)-spl.bin: $(obj)u-boot-spl.bin
+	$(OBJTREE)/tools/mk$(BOARD)spl15kb \
+		$(obj)u-boot-spl.bin $(obj)$(BOARD)-spl.bin
+else
 $(obj)$(BOARD)-spl.bin: $(obj)u-boot-spl.bin
 	$(OBJTREE)/tools/mk$(BOARD)spl \
 		$(obj)u-boot-spl.bin $(obj)$(BOARD)-spl.bin
+endif
 endif
 
 $(obj)u-boot-spl.bin:	$(obj)u-boot-spl
