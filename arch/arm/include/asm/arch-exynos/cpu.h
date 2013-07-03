@@ -87,6 +87,42 @@
 #define EXYNOS5_ADC_BASE		DEVICE_NOT_AVAILABLE
 #define EXYNOS5_MODEM_BASE		DEVICE_NOT_AVAILABLE
 
+/* EXYNOS5260 */
+#define EXYNOS5260_PRO_ID		0x10000000
+#define EXYNOS5260_CMU_TOP_BASE		0x10010000
+#define EXYNOS5260_WATCHDOG_BASE	0x101D0000
+#define EXYNOS5260_CMU_PERI_BASE	0x10200000
+#define EXYNOS5260_SYSREG_BASE		0x10220000
+#define EXYNOS5260_CMU_EGL_BASE		0x10600000
+#define EXYNOS5260_CMU_KFC_BASE		0x10700000
+#define EXYNOS5260_LPDDR3PHY_0_BASE	0x10C00000
+#define EXYNOS5260_LPDDR3PHY_1_BASE	0x10C10000
+#define EXYNOS5260_DREXI_0_NS_BASE	0x10C20000
+#define EXYNOS5260_DREXI_1_NS_BASE	0x10C30000
+#define EXYNOS5260_DREXI_0_S_BASE	0x10C40000
+#define EXYNOS5260_DREXI_1_S_BASE	0x10C50000
+#define EXYNOS5260_CMU_MIF_BASE		0x10CE0000
+#define EXYNOS5260_POWER_BASE		0x10D50000
+#define EXYNOS5260_SWRESET		0x10D50400
+#define EXYNOS5260_GPIO_PART1_BASE	0x11600000
+#define EXYNOS5260_MMC_BASE		0x12140000
+#define EXYNOS5260_SROMC_BASE		0x12180000
+#define EXYNOS5260_GPIO_PART2_BASE	0x12290000
+#define EXYNOS5260_CMU_FSYS_BASE	0x122E0000
+#define EXYNOS5260_GPIO_PART3_BASE	0x128B0000
+#define EXYNOS5260_UART_BASE		0x12C00000
+#define EXYNOS5260_PWMTIMER_BASE	0x12D90000
+/* unnecessary definition */
+#define EXYNOS5260_ADC_BASE		0x0
+#define EXYNOS5260_CLOCK_BASE		0x0
+#define EXYNOS5260_FIMD_BASE		0x0
+#define EXYNOS5260_MIPI_DSIM_BASE	0x0
+#define EXYNOS5260_GPIO_PART4_BASE	0x0
+#define EXYNOS5260_MODEM_BASE		0x0
+#define EXYNOS5260_USBPHY_BASE		0x0
+#define EXYNOS5260_USB_HOST_EHCI_BASE	0x0
+#define EXYNOS5260_USBOTG_BASE		0x0
+
 #define __REG(x)			(*(unsigned int *)(x))
 
 #ifndef __ASSEMBLY__
@@ -114,6 +150,9 @@ static inline unsigned int s5p_get_cpu_id(void)
 	case 0x220:
 		/* Exynos4212 */
 		return 0x4212;
+	case 0x260:
+		/* Exynos5260 */
+		return 0x5260;
 	case 0x412:
 		/* Exynos4412 */
 		return 0x4412;
@@ -171,14 +210,33 @@ IS_SAMSUNG_PKG_TYPE(pop, 0x2)
 #define SAMSUNG_BASE(device, base)				\
 static inline unsigned int samsung_get_base_##device(void)	\
 {								\
-	if (cpu_is_exynos4())					\
+	if (cpu_is_exynos4()) {					\
 		return EXYNOS4_##base;				\
-	else if (cpu_is_exynos5())				\
-		return EXYNOS5_##base;				\
-	else							\
+	} else if (cpu_is_exynos5()) {				\
+		if (s5p_get_cpu_id() == 0x5260) {		\
+			return EXYNOS5260_##base;		\
+		} else {					\
+			return EXYNOS5_##base;			\
+		}						\
+	} else {						\
 		return 0;					\
+	}							\
 }
 
+#define EXYNOS5260_BASE(device, base)				\
+static inline unsigned int samsung_get_base_##device(void)	\
+{								\
+	return EXYNOS5260_##base;				\
+}
+
+/* EXYNOS5260 */
+EXYNOS5260_BASE(clock_egl, CMU_EGL_BASE)
+EXYNOS5260_BASE(clock_kfc, CMU_KFC_BASE)
+EXYNOS5260_BASE(clock_mif, CMU_MIF_BASE)
+EXYNOS5260_BASE(clock_top, CMU_TOP_BASE)
+EXYNOS5260_BASE(clock_fsys, CMU_FSYS_BASE)
+
+/* EXYNOS4, EXYNOS5 */
 SAMSUNG_BASE(adc, ADC_BASE)
 SAMSUNG_BASE(clock, CLOCK_BASE)
 SAMSUNG_BASE(sysreg, SYSREG_BASE)
