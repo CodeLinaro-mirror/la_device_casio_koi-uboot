@@ -47,7 +47,7 @@ u32 get_device_type(void)
 #ifdef CONFIG_DISPLAY_CPUINFO
 int print_cpuinfo(void)
 {
-#ifdef CONFIG_EXYNOS5
+#if defined(CONFIG_EXYNOS5) || defined(CONFIG_ARCH_EXYNOS5)
 	unsigned int cpuid;
 	unsigned int subrev;
 
@@ -57,7 +57,7 @@ int print_cpuinfo(void)
 	printf("CPU: %s%x Rev%x.%x [Samsung SOC on SMP Platform Base on ARM CortexA%d]\n"	\
 		, s5p_get_cpu_name(), s5p_cpu_id, s5p_cpu_rev, subrev, ((cpuid >> 4) & 0xf));
 
-#ifdef CONFIG_CPU_EXYNOS5410
+#if defined(CONFIG_CPU_EXYNOS5410)
 	unsigned int apll = get_pll_clk(APLL);
 	unsigned int kpll = get_pll_clk(KPLL);
 	unsigned int mpll = get_pll_clk(MPLL);
@@ -65,6 +65,17 @@ int print_cpuinfo(void)
 
 	printf("APLL = %ldMHz, KPLL = %ldMHz\n", apll/1000000, kpll/1000000);
 	printf("MPLL = %ldMHz, BPLL = %ldMHz\n", mpll/1000000, bpll/1000000);
+#elif defined(CONFIG_CPU_EXYNOS5260)
+	unsigned int egl_pll = get_pll_clk(EGL_PLL);
+	unsigned int kfc_pll = get_pll_clk(KFC_PLL);
+	unsigned int mem_pll = get_pll_clk(MEM_PLL);
+	unsigned int bus_pll = get_pll_clk(BUS_PLL);
+
+	printf("EGL_PLL = %ldMHz, KFC_PLL = %ldMHz\n",
+					egl_pll/1000000, kfc_pll/1000000);
+	printf("MEM_PLL = %ldMHz, BUS_PLL = %ldMHz\n",
+					mem_pll/1000000, bus_pll/1000000);
+
 #endif
 #else
 	char buf[32];
