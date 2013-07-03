@@ -192,6 +192,64 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 	return fout;
 }
 
+static unsigned long exynos5260_get_pll_clk(int pllreg)
+{
+	struct exynos5260_clock_egl *clk_egl =
+		(struct exynos5260_clock_egl *)samsung_get_base_clock_egl();
+	struct exynos5260_clock_kfc *clk_kfc =
+		(struct exynos5260_clock_kfc *)samsung_get_base_clock_kfc();
+	struct exynos5260_clock_mif *clk_mif =
+		(struct exynos5260_clock_mif *)samsung_get_base_clock_mif();
+	unsigned long r, m, p, s, k = 0, mask, fout;
+	unsigned int pll_ratio = 0;
+	unsigned int freq;
+
+	switch (pllreg) {
+	case EGL_PLL:
+		r = readl(&clk_egl->egl_pll_con0);
+		break;
+	case EGL_DPLL:
+		r = readl(&clk_egl->egl_dpll_con0);
+		break;
+	case KFC_PLL:
+		r = readl(&clk_kfc->kfc_pll_con0);
+		break;
+	case MEM_PLL:
+		r = readl(&clk_mif->mem_pll_con0);
+		pll_ratio = (readl(&clk_mif->clk_div_mif) >> 4) & 0x7;
+		break;
+	case BUS_PLL:
+		r = readl(&clk_mif->bus_pll_con0);
+		pll_ratio = (readl(&clk_mif->clk_div_mif) >> 8) & 0x7;
+		break;
+	case MEDIA_PLL:
+		r = readl(&clk_mif->media_pll_con0);
+		pll_ratio = readl(&clk_mif->clk_div_mif) & 0x7;
+		break;
+	default:
+		printf("Unsupported PLL (%d)\n", pllreg);
+		return 0;
+	}
+
+	/*
+	 * PLL_CON: MIDV [25:16]
+	 */
+	mask = 0x3ff;
+	m = (r >> 9) & mask;
+
+	/* PDIV [13:8] */
+	p = (r >> 3) & 0x3f;
+	/* SDIV [2:0] */
+	s = r & 0x7;
+
+	freq = CONFIG_SYS_CLK_FREQ;
+
+	/* FOUT = MDIV * FIN / (PDIV * 2^(SDIV)) */
+	fout = m * (freq / (p * (1 << s)));
+	fout = fout / ((unsigned long)pll_ratio + 1);
+
+	return fout;
+}
 /* exynos4: return ARM clock frequency */
 static unsigned long exynos4_get_arm_clk(void)
 {
@@ -232,6 +290,28 @@ static unsigned long exynos5_get_arm_clk(void)
 
 	armclk = get_pll_clk(APLL) / (arm_ratio + 1);
 	armclk /= (arm2_ratio + 1);
+
+	return armclk;
+}
+
+/* exynos5260: return ARM clock frequency */
+static unsigned long exynos5260_get_arm_clk(void)
+{
+	struct exynos5260_clock_egl *clk =
+		(struct exynos5260_clock_egl *)samsung_get_base_clock_egl();
+	unsigned long div;
+	unsigned long armclk;
+	unsigned int egl1_ratio;
+	unsigned int egl2_ratio;
+
+	div = readl(&clk->clk_div_egl);
+
+	/* EGL1_RATIO: [2:0], EGL2_RATIO: [6:4] */
+	egl1_ratio = (div >> 0) & 0x7;
+	egl2_ratio = (div >> 4) & 0x7;
+
+	armclk = get_pll_clk(APLL) / (egl1_ratio + 1);
+	armclk /= (egl2_ratio + 1);
 
 	return armclk;
 }
@@ -298,6 +378,26 @@ static unsigned long exynos5_get_pwm_clk(void)
 	div_aclk = div_aclk& 0x7;
 
 	pclk = (get_pll_clk(MPLL) / (div_aclk_pre + 1)) / (div_aclk +1);
+
+	return pclk;
+}
+
+/* exynos5260: return pwm clock frequency */
+static unsigned long exynos5260_get_pwm_clk(void)
+{
+	struct exynos5260_clock_top *clk =
+		(struct exynos5260_clock_top *)samsung_get_base_clock_top();
+	unsigned long pclk;
+	unsigned int aclk_peri_66_ratio;
+
+	/*
+	 * CLK_DIV_TOP_PERI2[23:20]
+	 * ACLK_PERI_66_RATIO
+	 */
+	aclk_peri_66_ratio = readl(&clk->clk_div_top_peri2);
+	aclk_peri_66_ratio = (aclk_peri_66_ratio >> 20)& 0xf;
+
+	pclk = get_pll_clk(BUS_PLL) / (aclk_peri_66_ratio + 1);
 
 	return pclk;
 }
@@ -392,6 +492,52 @@ static unsigned long exynos5_get_uart_clk(int dev_index)
 	 */
 	ratio = readl(&clk->div_peric0);
 	ratio = (ratio >> (dev_index << 2)) & 0xf;
+
+	uclk = sclk / (ratio + 1);
+
+	return uclk;
+}
+
+/* exynos5260: return uart clock frequency */
+static unsigned long exynos5260_get_uart_clk(int dev_index)
+{
+	struct exynos5260_clock_top *clk =
+		(struct exynos5260_clock_top *)samsung_get_base_clock_top();
+	unsigned long uclk, sclk;
+	unsigned int sel;
+	unsigned int ratio;
+
+	/*
+	 * CLK_MUX_SEL_TOP_PERI1
+	 * - UART0_SEL [20], UART1_SEL [12], UART2_SEL [16]
+	 *
+	 * CLK_DIV_TOP_PERI1
+	 * - UART0_RATIO [27:24], UART1_RATIO [19:16], UART2_RATIO [23:20]
+	 */
+	sel = readl(&clk->clk_mux_sel_top_peri1);
+	ratio = readl(&clk->clk_div_top_peri1);
+
+	switch (dev_index) {
+	case 0:
+		sel = (sel >> 20) & 0xf;
+		ratio = (ratio >> 24) & 0xf;
+		break;
+	case 1:
+		ratio = (ratio >> 16) & 0xf;
+		sel = (sel >> 16) & 0xf;
+		break;
+	case 2:
+		sel = (sel >> 12) & 0xf;
+		ratio = (ratio >> 20) & 0xf;
+		break;
+	}
+
+	if (sel) {
+		sclk = get_pll_clk(BUS_PLL);
+	} else {
+		sclk = CONFIG_SYS_CLK_FREQ;
+		return 0;
+	}
 
 	uclk = sclk / (ratio + 1);
 
@@ -511,6 +657,45 @@ static void exynos5_set_mmc_clk(int dev_index, unsigned int div)
 	writel(val, addr);
 }
 
+/* exynos5260: set the mmc clock */
+static void exynos5260_set_mmc_clk(int dev_index, unsigned int div)
+{
+	struct exynos5260_clock_top *clk =
+		(struct exynos5260_clock_top *)samsung_get_base_clock_top();
+	unsigned int addr;
+	unsigned int ratio;
+
+	/*
+	 * CLK_DIV_TOP_FSYS0
+	 * SCLK_FSYS_MMC0_SDCLKIN_B_RATIO[23:16]
+	 * SCLK_FSYS_MMC0_SDCLKIN_A_RATIO[15:12]
+	 * CLK_DIV_TOP_FSYS1
+	 * SCLK_FSYS_MMC2_SDCLKIN_B_RATIO[23:16]
+	 * SCLK_FSYS_MMC2_SDCLKIN_A_RATIO[15:12]
+	 * SCLK_FSYS_MMC1_SDCLKIN_B_RATIO[11:4]
+	 * SCLK_FSYS_MMC1_SDCLKIN_A_RATIO[3:0]
+	 */
+	if (dev_index == 0) {
+		addr = (unsigned int)&clk->clk_div_top_fsys0;
+		ratio = readl(addr);
+		/* set SCLK_FSYS_MMC0_SDCLKIN_A_RATIO for div_1 */
+		ratio &= ~(0xf << 12);
+		/* set SCLK_FSYS_MMC0_SDCLKIN_B_RATIO */
+		ratio &= ~(0xff << 16);
+		ratio |= ((div & 0xff) << 16);
+	} else {
+		addr = (unsigned int)&clk->clk_div_top_fsys1;
+		ratio = readl(addr);
+		/* set SCLK_FSYS_MMCx_SDCLKIN_A_RATIO for div_1 */
+		ratio &= ~(0xf << ((dev_index - 1) * 12));
+		/* get SCLK_FSYS_MMCx_SDCLKIN_B_RATIO */
+		ratio &= ~(0xff << ((dev_index - 1) * 16));
+		ratio |= ((div & 0xff) << ((dev_index - 1) * 16));
+	}
+
+	writel(ratio, addr);
+}
+
 /* exynos4: get the mmc clock */
 static unsigned int exynos4_get_mmc_clk(int dev_index)
 {
@@ -607,6 +792,58 @@ static unsigned long exynos5_get_mmc_clk(int dev_index)
 	ratio = (ratio >> (dev_index << 4)) & 0xff;
 
 	return (sclk / (pre_ratio + 1)) / (ratio + 1);
+}
+
+/* exynos5260: get the mmc clock */
+static unsigned long exynos5260_get_mmc_clk(int dev_index)
+{
+	struct exynos5260_clock_top *clk =
+		(struct exynos5260_clock_top *)samsung_get_base_clock_top();
+	struct exynos5260_clock_mif *clk_mif =
+		(struct exynos5260_clock_mif *)samsung_get_base_clock_mif();
+	unsigned int sel, sel_a, sel_b;
+	unsigned int ratio, ratio_a, ratio_b;
+	unsigned long sclk;
+
+	sel = readl(&clk->clk_mux_sel_top_fsys);
+	sel_b = (sel >> (24 - (dev_index * 8))) & 0x1;
+
+	if (sel_b) {
+		sclk = get_pll_clk(MEDIA_PLL);
+	} else {
+		sel_a = (sel >> (20 - (dev_index * 8))) & 0x1;
+		if (sel_a) {
+			sclk = get_pll_clk(BUS_PLL);
+		} else {
+			sclk = CONFIG_SYS_CLK_FREQ;
+		}
+	}
+
+	/*
+	 * CLK_DIV_TOP_FSYS0
+	 * SCLK_FSYS_MMC0_SDCLKIN_B_RATIO[23:16]
+	 * SCLK_FSYS_MMC0_SDCLKIN_A_RATIO[15:12]
+	 * CLK_DIV_TOP_FSYS1
+	 * SCLK_FSYS_MMC2_SDCLKIN_B_RATIO[23:16]
+	 * SCLK_FSYS_MMC2_SDCLKIN_A_RATIO[15:12]
+	 * SCLK_FSYS_MMC1_SDCLKIN_B_RATIO[11:4]
+	 * SCLK_FSYS_MMC1_SDCLKIN_A_RATIO[3:0]
+	 */
+	if (dev_index == 0) {
+		ratio = (unsigned int)&clk->clk_div_top_fsys0;
+		/* get SCLK_FSYS_MMC0_SDCLKIN_A_RATIO */
+		ratio_a = (ratio >> 12) & 0xf;
+		/* get SCLK_FSYS_MMC0_SDCLKIN_B_RATIO */
+		ratio_b = (ratio >> 16) & 0xff;
+	} else {
+		ratio = (unsigned int)&clk->clk_div_top_fsys1;
+		/* get SCLK_FSYS_MMCx_SDCLKIN_A_RATIO */
+		ratio_a = (ratio >> ((dev_index - 1) * 12)) & 0xf;
+		/* get SCLK_FSYS_MMCx_SDCLKIN_B_RATIO */
+		ratio_b = (ratio >> ((dev_index - 1) * 16)) & 0xff;
+	}
+
+	return (sclk / (ratio_a + 1)) / (ratio_b + 1);
 }
 
 /* get_lcd_clk: return lcd clock frequency */
@@ -775,33 +1012,49 @@ void exynos4_set_mipi_clk(void)
 
 unsigned long get_pll_clk(int pllreg)
 {
-	if (cpu_is_exynos5())
-		return exynos5_get_pll_clk(pllreg);
-	else
+	if (cpu_is_exynos5()) {
+		if (s5p_cpu_id == 0x5260) {
+			return exynos5260_get_pll_clk(pllreg);
+		} else {
+			return exynos5_get_pll_clk(pllreg);
+		}
+	} else
 		return exynos4_get_pll_clk(pllreg);
 }
 
 unsigned long get_arm_clk(void)
 {
-	if (cpu_is_exynos5())
-		return exynos5_get_arm_clk();
-	else
+	if (cpu_is_exynos5()) {
+		if (s5p_cpu_id == 0x5260) {
+			return exynos5260_get_arm_clk();
+		} else {
+			return exynos5_get_arm_clk();
+		}
+	} else
 		return exynos4_get_arm_clk();
 }
 
 unsigned long get_pwm_clk(void)
 {
-	if (cpu_is_exynos5())
-		return exynos5_get_pwm_clk();
-	else
+	if (cpu_is_exynos5()) {
+		if (s5p_cpu_id == 0x5260) {
+			return exynos5260_get_pwm_clk();
+		} else {
+			return exynos5_get_pwm_clk();
+		}
+	} else
 		return exynos4_get_pwm_clk();
 }
 
 unsigned long get_uart_clk(int dev_index)
 {
-	if (cpu_is_exynos5())
-		return exynos5_get_uart_clk(dev_index);
-	else
+	if (cpu_is_exynos5()) {
+		if (s5p_cpu_id == 0x5260) {
+			return exynos5260_get_uart_clk(dev_index);
+		} else {
+			return exynos5_get_uart_clk(dev_index);
+		}
+	} else
 		return exynos4_get_uart_clk(dev_index);
 }
 
@@ -815,17 +1068,25 @@ unsigned long get_usbdrd_clk(void)
 
 void set_mmc_clk(int dev_index, unsigned int div)
 {
-	if (cpu_is_exynos5())
-		exynos5_set_mmc_clk(dev_index, div);
-	else
+	if (cpu_is_exynos5()) {
+		if (s5p_cpu_id == 0x5260) {
+			exynos5260_set_mmc_clk(dev_index, div);
+		} else {
+			exynos5_set_mmc_clk(dev_index, div);
+		}
+	} else
 		exynos4_set_mmc_clk(dev_index, div);
 }
 
 unsigned long get_mmc_clk(int dev_index)
 {
-	if (cpu_is_exynos5())
-		return exynos5_get_mmc_clk(dev_index);
-	else
+	if (cpu_is_exynos5()) {
+		if (s5p_cpu_id == 0x5260) {
+			return exynos5260_get_mmc_clk(dev_index);
+		} else {
+			return exynos5_get_mmc_clk(dev_index);
+		}
+	} else
 		return exynos4_get_mmc_clk(dev_index);
 }
 

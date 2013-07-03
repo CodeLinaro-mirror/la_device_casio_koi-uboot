@@ -31,6 +31,14 @@
 #define BPLL	6
 #define CPLL	7
 
+/* EXYNOS5260 PLL */
+#define EGL_PLL		0
+#define EGL_DPLL	1
+#define KFC_PLL		2
+#define MEM_PLL		3
+#define BUS_PLL		4
+#define MEDIA_PLL	5
+
 unsigned long get_pll_clk(int pllreg);
 unsigned long get_arm_clk(void);
 unsigned long get_pwm_clk(void);
