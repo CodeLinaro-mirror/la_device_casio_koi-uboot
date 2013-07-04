@@ -127,6 +127,9 @@
 
 #ifndef __ASSEMBLY__
 #include <asm/io.h>
+/* CHIP ID */
+extern unsigned int s5p_chip_id[2];
+
 /* CPU detection macros */
 extern unsigned int s5p_cpu_id;
 extern unsigned int s5p_cpu_rev;

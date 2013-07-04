@@ -25,6 +25,9 @@
 #include <asm/arch/clock.h>
 #include <asm/arch/clk.h>
 
+/* Each chip has own unique ID */
+unsigned int s5p_chip_id[2] = {0x0, 0x0};
+
 /* Default is s5pc100 */
 unsigned int s5p_cpu_id = 0xC100;
 /* Default is EVT1 */
