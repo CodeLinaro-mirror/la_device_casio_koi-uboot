@@ -72,6 +72,9 @@ unsigned int ptable_default_size = sizeof(ptable_default);
 #define OK	0
 #define ERROR	-1
 
+#define FBOOT_CHIPID_SIZE	12
+#define FBOOT_STRING_DESC3_SIZE	((FBOOT_CHIPID_SIZE * 2) + 2)
+
 /* In high speed mode packets are 512
    In full speed mode packets are 64 */
 #define RX_ENDPOINT_MAXIMUM_PACKET_SIZE_2_0  (0x0200)//512
@@ -117,23 +120,13 @@ const u8 fboot_string_desc2[] = /* Product */
 	'0', 0x0
 };
 
-const u8 fboot_string_desc3[] = /* Test Serial ID */
+u8 fboot_string_desc3[FBOOT_STRING_DESC3_SIZE] = /* Test Serial ID */
 {
-	(0x16+2), STRING_DESCRIPTOR,
-	'S', 0x0, 'M', 0x0, 'D', 0x0, 'K', 0x0,
-#if defined(CONFIG_S5PC220) || defined(CONFIG_ARCH_EXYNOS)
-	'E', 0x0,'X', 0x0, 'Y', 0x0, 'N', 0x0, 'O', 0x0, 'S', 0x0, '-', 0x0, '0', 0x0, '1', 0x0
-#elif defined(CONFIG_S5PC210)
-	'C', 0x0,'2', 0x0, '1', 0x0, '0', 0x0, '-', 0x0, '0', 0x0, '1', 0x0
-#elif defined(CONFIG_S5PV310)
-	'V', 0x0,'3', 0x0, '1', 0x0, '0', 0x0, '-', 0x0, '0', 0x0, '1', 0x0
-#elif defined(CONFIG_S5PC110)
-	'C', 0x0,'1', 0x0, '1', 0x0, '0', 0x0, '-', 0x0, '0', 0x0, '1', 0x0
-#elif defined(CONFIG_S5P6450)
-	'6', 0x0,'4', 0x0, '5', 0x0, '0', 0x0, '-', 0x0, '0', 0x0, '1', 0x0
-#else
-#error "* CFG_ERROR : you have to select proper CPU for Android Fastboot"
-#endif
+	FBOOT_STRING_DESC3_SIZE, STRING_DESCRIPTOR,
+	'A', 0x0, 'n', 0x0, 'd', 0x0, 'r', 0x0, 'o', 0x0,
+	'i', 0x0, 'd', 0x0, ' ', 0x0, '1', 0x0, '.', 0x0,
+	'0', 0x0, ' ', 0x0
+
 };
 
 /* setting the device qualifier descriptor and a string descriptor */
@@ -409,8 +402,32 @@ int  fboot_usb_int_hndlr(void)
 // FASTBOOT codes
 //-----------------------------------------------------------------------------------
 
+static void simple_hextostr(u32 hex, u8 *str)
+{
+	u8 i;
+
+	for (i = 0; i < 8; i++) {
+		if ((hex & 0xF) > 9)
+			*str++ = 'a' + (hex & 0xF) - 10;
+		else
+			*str++ = '0' + (hex & 0xF);
+
+		hex >>= 4;
+	}
+}
+
 static void set_serial_number(void)
 {
+#if defined(CFG_FASTBOOT_MULTI_ACESS)
+	u8 tmp_serial_id[16];	/* string for chip id */
+	u8 i;
+
+	simple_hextostr(s5p_chip_id[1], tmp_serial_id+8);
+	simple_hextostr(s5p_chip_id[0], tmp_serial_id);
+
+	for (i = 0; i < FBOOT_CHIPID_SIZE; i++)
+		fboot_string_desc3[FBOOT_STRING_DESC3_SIZE-(i*2)-2] = tmp_serial_id[i];
+#else
 	char *dieid = getenv("dieid#");
 	if (dieid == NULL) {
 		device_strings[DEVICE_STRING_SERIAL_NUMBER_INDEX] = "SLSI0123";
@@ -428,6 +445,7 @@ static void set_serial_number(void)
 		device_strings[DEVICE_STRING_SERIAL_NUMBER_INDEX] =
 			&serial_number[0];
 	}
+#endif
 }
 
 /* Initizes the board specific fastboot
