@@ -182,6 +182,10 @@
 #define CONFIG_BOARD_EARLY_INIT_F
 #define CONFIG_BOARD_LATE_INIT
 
+/* CHIP ID */
+#define CHIPID0_OFFSET		0x14
+#define CHIPID1_OFFSET		0x18
+
 /* PWM */
 #define CONFIG_PWM
 

@@ -79,6 +79,16 @@ static void display_bl1_version(void)
 #endif
 }
 
+static void display_chip_id(void)
+{
+#if defined(CONFIG_DISPLAY_CHIPID)
+	s5p_chip_id[0] = readl(EXYNOS5260_PRO_ID + CHIPID0_OFFSET);
+	s5p_chip_id[1] = (readl(EXYNOS5260_PRO_ID + CHIPID1_OFFSET) & 0xFFFF);
+
+	printf("\nChip ID : %04x%08x\n", s5p_chip_id[1], s5p_chip_id[0]);
+#endif
+}
+
 static void display_pmic_info(void)
 {
 #if defined(CONFIG_PM)
@@ -131,6 +141,8 @@ static void display_boot_device_info(void)
 int board_init(void)
 {
 	display_bl1_version();
+
+	display_chip_id();
 
 	display_pmic_info();
 
