@@ -270,6 +270,11 @@ static void exynos5_input_config(int peripheral)
 		start = 0;
 		count = 1;
 		break;
+	case PERIPH_ID_INPUT_X2_0:
+		bank = &gpio1->x2;
+		start = 0;
+		count = 1;
+		break;
 	}
 	for (i = start; i < start + count; i++) {
 		s5p_gpio_set_pull(bank, i, GPIO_PULL_NONE);
@@ -299,6 +304,7 @@ static int exynos5_pinmux_config(int peripheral, int flags)
 		exynos5_sromc_config(flags);
 		break;
 	case PERIPH_ID_INPUT_X0_0:
+	case PERIPH_ID_INPUT_X2_0:
 		exynos5_input_config(peripheral);
 		break;
 	default:
