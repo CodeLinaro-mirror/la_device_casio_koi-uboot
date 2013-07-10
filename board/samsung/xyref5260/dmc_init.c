@@ -28,6 +28,7 @@
 #include <asm/arch/clock.h>
 #include <asm/arch/power.h>
 #include <asm/arch/cpu.h>
+#include <asm/arch/smc.h>
 #include "setup.h"
 
 #define Outp32(addr, data)	(*(volatile u32 *)(addr) = (data))
@@ -358,6 +359,9 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 
 void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_address, u32 nMEMCLK)
 {
+#if defined(CONFIG_SMC_CMD)
+	reg_arr_t reg_arr;
+#endif
 	u32 data;
 	u32 data_temp;
 //	BOOT_STAT eBootStat;
@@ -446,6 +450,19 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 	// 2012.11.08 :: rd_fetch 3 -> 2
 	Outp32( DREX_address+0x0000, 0x1FFF2001); // CONCONTROL dfi_init_start	[28], timeout_level0	[27:16], rd_fetch	[14:12], empty	[8], aref_en	[5], clk_ratio	[2:1]
 
+#if defined(CONFIG_SMC_CMD)
+	reg_arr.set0.addr = TZASC_address+0x0F00;
+	reg_arr.set0.val = 0x001007E0;
+	reg_arr.set1.addr = TZASC_address+0x0F04;
+	reg_arr.set1.val = 0x003007E0;
+	reg_arr.set2.addr = TZASC_address+0x0F10;
+	reg_arr.set2.val = 0x000c2323;
+	reg_arr.set3.addr = TZASC_address+0x0F14;
+	reg_arr.set3.val = 0x000c2323;
+	set_secure_reg((u32)&reg_arr, 4);
+#else
+
+
 	// 2. Set the MemConfig0 register. If there are two external memory chips, also set the MemConfig1 register.
 	// LPDDR2_P0_CS0 : 32'h2000_000 ~ 32'h27FF_FFFF (4Gbit)
 	// Outp32( DREX_address+0x010C, 0x002007E0); // MemBaseConfig0 chip_base[26:16]=0x10, chip_mask[10:0]=0x7E0
@@ -462,6 +479,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 	// Outp32( DREX_address+0x000C, 0x00001323); // MemConfig1 chip_map	[15:12],chip_col	[11:8],chip_row	[7:4],chip_bank	[3:0]
 	Outp32( TZASC_address+0x0F10, 0x000c2323); // MemConfig0 chip_map	[15:12],chip_col	[11:8],chip_row	[7:4],chip_bank	[3:0]
 	Outp32( TZASC_address+0x0F14, 0x000c2323); // MemConfig1 chip_map	[15:12],chip_col	[11:8],chip_row	[7:4],chip_bank	[3:0]
+#endif
 
 	// 4. Set the PrechConfig and PwrdnConfig registers.
 	// 2013.04.18 :: DREX1_0_3 adding..!

@@ -166,3 +166,12 @@ void sdmmc_enumerate(void)
 {
 	exynos_smc(SMC_CMD_SDMMC_ENUMERATE, 0, 0, 0);
 }
+
+void set_secure_reg(u32 reg_val, u32 num)
+{
+#if defined(CONFIG_SMC_CMD)
+	exynos_smc(SMC_CMD_SET_SECURE_REG, reg_val, num, 0);
+#else
+
+#endif
+}
