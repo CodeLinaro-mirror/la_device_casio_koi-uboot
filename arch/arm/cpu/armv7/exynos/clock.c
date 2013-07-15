@@ -552,6 +552,29 @@ static unsigned int exynos4_get_usbdrd_clk(void)
 }
 
 /* exynos5: get the usbdrd clock */
+#if defined(CONFIG_CPU_EXYNOS5260)
+static unsigned long exynos5_get_usbdrd_clk(void)
+{
+	struct exynos5260_clock_top *clk =
+		(struct exynos5260_clock_top *)samsung_get_base_clock_top();
+	unsigned int addr;
+	unsigned int ratio;
+	unsigned long sclk;
+
+	sclk = 24000000;
+
+	/*
+	 * CLK_DIV_TOP_FSYS0
+	 * SCLK_FSYS_USBDRD30_SUSPEND_CLK_RATIO[7:4]
+	 */
+	addr = (unsigned int)&clk->clk_div_top_fsys0;
+	ratio = readl(addr);
+
+	ratio = (ratio >> 4) & 0xff;
+
+	return (sclk / (ratio + 1));
+}
+#else
 static unsigned long exynos5_get_usbdrd_clk(void)
 {
 	struct exynos5_clock *clk =
@@ -586,6 +609,7 @@ static unsigned long exynos5_get_usbdrd_clk(void)
 
 	return (sclk / (ratio + 1));
 }
+#endif
 
 /* exynos4: set the mmc clock */
 static void exynos4_set_mmc_clk(int dev_index, unsigned int div)
