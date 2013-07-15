@@ -238,6 +238,8 @@
  */
 #define CONFIG_FASTBOOT
 #define CFG_FASTBOOT_SDMMCBSP
+/* Fastboot multiple access */
+#define CFG_FASTBOOT_MULTI_ACESS
 /* Fastboot variables */
 #define CFG_FASTBOOT_TRANSFER_BUFFER            (0x28000000)
 #define CFG_FASTBOOT_TRANSFER_BUFFER_SIZE       (0x30000000)   /* 768MB */
