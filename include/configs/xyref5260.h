@@ -38,6 +38,7 @@
 #define CONFIG_ARCH_CPU_INIT
 #define CONFIG_DISPLAY_CPUINFO
 #define CONFIG_DISPLAY_BOARDINFO
+#define CONFIG_DISPLAY_CHIPID
 
 /* Configuration of bl1 partition size */
 #define CONFIG_BL_MONITOR
