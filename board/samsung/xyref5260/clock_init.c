@@ -197,7 +197,7 @@ void system_clock_init()
 	writel(ubits, &clk_top->clk_div_top_hpm);
 
 	/* CLK_DIV_TOP_FSYS0, 1 */
-	writel(0x340b3, &clk_top->clk_div_top_fsys0);
+	writel(0x34003, &clk_top->clk_div_top_fsys0);
 	writel(0x0, &clk_top->clk_div_top_fsys1);
 
 	/* CLK_DIV_TOP_PERI0, 1 */
