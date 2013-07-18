@@ -72,6 +72,11 @@ lowlevel_init:
 	ldr	r1, =0x0
 	str	r1, [r0]
 #endif
+
+#ifdef	CONFIG_PM
+	bl	pmic_init
+#endif
+
 	bl	read_om
 
 	/*
@@ -221,9 +226,26 @@ _gic_state:
 	/* read the current cpu state */
 	ldr	r10, [r0, r7, lsl #2]
 
+	/* HYP entry */
+
+	/*
+	 * Set the HYP spsr to itself, so that the entry point
+	 * does not see the difference between a function call
+	 * and an exception return.
+	 */
+	mrs	r4, cpsr
+	msr     spsr_cxsf, r4
+
+	bic	r6, r4, #0x1f
+	orr	r6, r6, #0x13
+	msr	spsr_cxsf, r6	/* Setup SPSR to jump to NS SVC mode */
+	add	r4, pc, #4
+	.word	0xe12ef304	/* msr    elr_hyp, r4 */
+	.word	0xe160006e	/* ERET */
 ns_svc_entry:
 	tst	r10, #SWITCH
 	adrne	r0, _switch_addr
+	bne	wait_for_addr
 	tst	r10, #C2_STATE
 	adrne	r0, _c2_addr
 	bne	wait_for_addr
