@@ -40,22 +40,22 @@
 #define CONFIG_DISPLAY_BOARDINFO
 #define CONFIG_DISPLAY_CHIPID
 
-/* Configuration of bl1 partition size */
-#define CONFIG_BL_MONITOR
-
 /* TRUSTZONE */
 #define CONFIG_TRUSTZONE_ENABLE
 #ifdef CONFIG_TRUSTZONE_ENABLE
 #undef CONFIG_TZPC
 #define CONFIG_SMC_CMD
-#define CONFIG_TRUSTZONE_RESERVED_DRAM  0x100000
+#define CONFIG_TRUSTZONE_RESERVED_DRAM  0x200000
 #else
 #define CONFIG_TRUSTZONE_RESERVED_DRAM  0x0
 #endif
 
+/* Configuration of bl1 partition size */
+#define CONFIG_BL_MONITOR
+
 /* Configuration of secure boot */
 #undef CONFIG_UBOOT_SECURE_BOOT
-#define CONFIG_TZSW_SECURE_BOOT
+#undef CONFIG_TZSW_SECURE_BOOT
 #undef CONFIG_SECURE_BOOT
 
 #ifdef CONFIG_SECURE_BOOT
@@ -68,6 +68,13 @@
 #define CONFIG_SECURE_ROOTFS_BASE       0x21000000
 #define CONFIG_SECURE_ROOTFS_SIZE       0x100000
 #endif
+
+/* Power Management is enabled */
+#define CONFIG_PM
+#define CONFIG_PM_VDD_ARM	        1000
+#define CONFIG_PM_VDD_MIF	        1100
+#define CONFIG_PM_VDD_INT	        1000
+#define CONFIG_PM_VDD_G3D	        1100
 
 /* Bootloader Recovery */
 #define CONFIG_RECOVERY_MODE
@@ -82,7 +89,7 @@
 #define CONFIG_SYS_TEXT_BASE		0x43E00000
 #define CONFIG_SPL_TEXT_BASE		0x02025000
 
-/* input clock of PLL: SMDK4270 has 24MHz input clock */
+/* input clock of PLL: SMDK5260 has 24MHz input clock */
 #define CONFIG_SYS_CLK_FREQ		24000000
 
 #define CONFIG_SETUP_MEMORY_TAGS
@@ -123,13 +130,6 @@
 #define CONFIG_BAUDRATE			115200
 
 #define TZPC_BASE_OFFSET		0x10000
-
-/* Power Management is enabled */
-#define CONFIG_PM
-#define CONFIG_PM_VDD_MIF	        1100
-#define CONFIG_PM_VDD_ARM	        1000
-#define CONFIG_PM_VDD_INT	        1000
-#define CONFIG_PM_VDD_G3D	        1100
 
 /* SD/MMC configuration */
 #define CONFIG_GENERIC_MMC
@@ -266,10 +266,10 @@
 #define CONFIG_RECOVERYCOMMAND	\
 		"emmc partition 0 10 0;"	\
 		"mmc erase user 0 1072 1;"	\
-		"movi r f 1 40000000;emmc open 0;movi w z f 0 20000000;emmc close 0;"	\
-		"movi r b 1 40000000;emmc open 0;movi w z b 0 20000000;emmc close 0;"	\
-		"movi r u 1 40000000;emmc open 0;movi w z u 0 20000000;emmc close 0;"	\
-		"movi r t 1 40000000;emmc open 0;movi w z t 0 20000000;emmc close 0;"	\
+		"movi r f 1 40000000;emmc open 0;movi w z f 0 40000000;emmc close 0;"	\
+		"movi r b 1 40000000;emmc open 0;movi w z b 0 40000000;emmc close 0;"	\
+		"movi r u 1 40000000;emmc open 0;movi w z u 0 40000000;emmc close 0;"	\
+		"movi r t 1 40000000;emmc open 0;movi w z t 0 40000000;emmc close 0;"	\
 		"reset"
 
 /* Configuration for factory reset mode */
