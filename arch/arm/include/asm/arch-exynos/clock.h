@@ -1040,6 +1040,486 @@ struct exynos5260_clock_top {
 	unsigned int	clkout_cmu_top;
 	unsigned int	clkout_cmu_top_div_stat;	/* 0x1001_0C04 */
 };
+
+/* EXYNOS5430 CMU */
+struct exynos5430_clock_egl {
+	unsigned int	egl_pll_lock;			/* 0x1180_0000 */
+	unsigned int	egl_dpll_lock;
+	unsigned char	res1[0xf8];
+	unsigned int	egl_pll_con0;
+	unsigned int	egl_pll_con1;
+	unsigned char	res2[0x4];
+	unsigned int	egl_pll_freq_det;
+	unsigned int	egl_dpll_con0;
+	unsigned int	egl_dpll_con1;
+	unsigned int	egl_dpll_con2;
+	unsigned int	egl_dpll_freq_det;
+	unsigned char	res3[0xe0];
+	unsigned int	clk_mux_sel_egl0;
+	unsigned int	clk_mux_sel_egl1;
+	unsigned int	clk_mux_sel_egl2;
+	unsigned char	res4[0xf4];
+	unsigned int	clk_mux_enable_egl0;
+	unsigned int	clk_mux_enable_egl1;
+	unsigned int	clk_mux_enable_egl2;
+	unsigned char	res5[0xf4];
+	unsigned int	clk_mux_stat_egl0;
+	unsigned int	clk_mux_stat_egl1;
+	unsigned int	clk_mux_stat_egl2;
+	unsigned char	res6[0x1f4];
+	unsigned int	clk_div_egl0;
+	unsigned int	clk_div_egl1;
+	unsigned int	clk_div_egl_pll_freq_det;
+	unsigned char	res7[0xf4];
+	unsigned int	clk_div_stat_egl0;
+	unsigned int	clk_div_stat_egl1;
+	unsigned int	clk_div_stat_egl_pll_freq_det;
+	unsigned char	res8[0xf4];
+	unsigned int	clk_enable_aclk_egl;
+	unsigned char	res9[0xfc];
+	unsigned int	clk_enable_pclk_egl;
+	unsigned char	res10[0xfc];
+	unsigned int	clk_enable_sclk_egl;
+	unsigned char	res11[0xfc];
+	unsigned int	clk_enable_ip_egl0;
+	unsigned int	clk_enable_ip_egl1;
+	unsigned char	res12[0xf8];
+	unsigned int	clkout_cmu_egl;
+	unsigned char	res13[0x3fc];
+	unsigned int	armclk_stopctrl;
+	unsigned char	res14[0x1c];
+	unsigned int	pwr_ctrl;
+	unsigned int	pwr_ctrl2;
+	unsigned char	res15[0x58];
+	unsigned int	intr_spread_enable;
+	unsigned int	intr_spread_use_standbywfi;
+	unsigned int	intr_spread_blocking_duration;	/* 0x1180_1088 */
+};
+
+struct exynos5430_clock_fsys {
+	unsigned char	res1[0x200];			/* 0x156E_0000 */
+	unsigned int	clk_mux_sel_fsys0;
+	unsigned int	clk_mux_sel_fsys1;
+	unsigned int	clk_mux_sel_fsys2;
+	unsigned int	clk_mux_sel_fsys3;
+	unsigned char	res2[0xf0];
+	unsigned int	clk_mux_enable_fsys0;
+	unsigned int	clk_mux_enable_fsys1;
+	unsigned int	clk_mux_enable_fsys2;
+	unsigned int	clk_mux_enable_fsys3;
+	unsigned int	clk_mux_enable_fsys4;
+	unsigned char	res3[0xec];
+	unsigned int	clk_mux_stat_fsys0;
+	unsigned int	clk_mux_stat_fsys1;
+	unsigned int	clk_mux_stat_fsys2;
+	unsigned int	clk_mux_stat_fsys3;
+	unsigned int	clk_mux_stat_fsys4;
+	unsigned char	res4[0xec];
+	unsigned int	clk_mux_ignore_fsys2;
+	unsigned int	clk_mux_ignore_fsys3;
+	unsigned char	res5[0x2f8];
+	unsigned int	clk_enable_aclk_fsys0;
+	unsigned int	clk_enable_aclk_fsys1;
+	unsigned char	res6[0xf8];
+	unsigned int	clk_enable_pclk_fsys;
+	unsigned char	res7[0xfc];
+	unsigned int	clk_enable_sclk_fsys;
+	unsigned char	res8[0xfc];
+	unsigned int	clk_enable_ip_fsys0;
+	unsigned int	clk_enable_ip_fsys1;		/* 0x156E_0B04 */
+};
+
+struct exynos5430_clock_kfc {
+	unsigned int	kfc_pll_lock;			/* 0x1190_0000 */
+	unsigned char	res1[0xfc];
+	unsigned int	kfc_pll_con0;
+	unsigned int	kfc_pll_con1;
+	unsigned char	res2[0x4];
+	unsigned int	kfc_pll_freq_det;
+	unsigned char	res3[0xf0];
+	unsigned int	clk_mux_sel_kfc0;
+	unsigned int	clk_mux_sel_kfc1;
+	unsigned int	clk_mux_sel_kfc2;
+	unsigned char	res5[0xf4];
+	unsigned int	clk_mux_enable_kfc0;
+	unsigned int	clk_mux_enable_kfc1;
+	unsigned int	clk_mux_enable_kfc2;
+	unsigned char	res6[0xf4];
+	unsigned int	clk_mux_stat_kfc0;
+	unsigned int	clk_mux_stat_kfc1;
+	unsigned int	clk_mux_stat_kfc2;
+	unsigned char	res7[0x1f4];
+	unsigned int	clk_div_kfc0;
+	unsigned int	clk_div_kfc1;
+	unsigned int	clk_div_kfc_pll_freq_det;
+	unsigned char	res8[0xf4];
+	unsigned int	clk_div_stat_kfc0;
+	unsigned int	clk_div_stat_kfc1;
+	unsigned int	clk_div_stat_kfc_pll_freq_det;
+	unsigned char	res9[0xf4];
+	unsigned int	clk_enable_aclk_kfc;
+	unsigned char	res10[0xfc];
+	unsigned int	clk_enable_pclk_kfc;
+	unsigned char	res11[0xfc];
+	unsigned int	clk_enable_sclk_kfc;
+	unsigned char	res12[0xfc];
+	unsigned int	clk_enable_ip_kfc0;
+	unsigned int	clk_enable_ip_kfc1;
+	unsigned char	res13[0xf8];
+	unsigned int	clkout_cmu_kfc;
+	unsigned char	res14[0x3fc];
+	unsigned int	armclk_stopctrl_kfc;
+	unsigned char	res15[0x1c];
+	unsigned int	pwr_ctrl;
+	unsigned int	pwr_ctrl2;
+	unsigned char	res16[0x58];
+	unsigned int	intr_spread_enable_kfc;
+	unsigned int	intr_spread_use_standbywfi_kfc;
+	unsigned int	intr_spread_blocking_duration_kfc;	/* 0x1190_1088 */
+};
+
+struct exynos5430_clock_mif {
+	unsigned int	mem_pll_lock;			/* 0x105B_0000 */
+	unsigned int	bus_pll_lock;
+	unsigned int	mfc_pll_lock;
+	unsigned int	bus_dpll_lock;
+	unsigned char	res1[0xf0];
+	unsigned int	bus_pll_con0;
+	unsigned int	bus_pll_con1;
+	unsigned char	res2[0x4];
+	unsigned int	bus_pll_freq_det;
+	unsigned int	mem_pll_con0;
+	unsigned int	mem_pll_con1;
+	unsigned char	res3[0x4];
+	unsigned int	mem_pll_freq_det;
+	unsigned int	mfc_pll_con0;
+	unsigned int	mfc_pll_con1;
+	unsigned char	res4[0x4];
+	unsigned int	mfc_pll_freq_det;
+	unsigned int	bus_dpll_con0;
+	unsigned int	bus_dpll_con1;
+	unsigned int	bus_dpll_con2;
+	unsigned int	bus_dpll_freq_det;
+	unsigned char	res5[0xc0];
+	unsigned int	clk_mux_sel_mif0;
+	unsigned int	clk_mux_sel_mif1;
+	unsigned int	clk_mux_sel_mif2;
+	unsigned int	clk_mux_sel_mif3;
+	unsigned int	clk_mux_sel_mif4;
+	unsigned int	clk_mux_sel_mif5;
+	unsigned char	res6[0xe8];
+	unsigned int	clk_mux_enable_mif0;
+	unsigned int	clk_mux_enable_mif1;
+	unsigned int	clk_mux_enable_mif2;
+	unsigned int	clk_mux_enable_mif3;
+	unsigned int	clk_mux_enable_mif4;
+	unsigned int	clk_mux_enable_mif5;
+	unsigned char	res7[0xe8];
+	unsigned int	clk_mux_stat_mif0;
+	unsigned int	clk_mux_stat_mif1;
+	unsigned int	clk_mux_stat_mif2;
+	unsigned int	clk_mux_stat_mif3;
+	unsigned int	clk_mux_stat_mif4;
+	unsigned int	clk_mux_stat_mif5;
+	unsigned char	res8[0x1e8];
+	unsigned int	clk_div_mif0;
+	unsigned int	clk_div_mif1;
+	unsigned int	clk_div_mif2;
+	unsigned int	clk_div_mif3;
+	unsigned int	clk_div_mif4;
+	unsigned int	clk_div_mif5;
+	unsigned int	clk_div_mif_pll_freq_det;
+	unsigned char	res9[0xe4];
+	unsigned int	clk_div_stat_mif0;
+	unsigned int	clk_div_stat_mif1;
+	unsigned int	clk_div_stat_mif2;
+	unsigned int	clk_div_stat_mif3;
+	unsigned int	clk_div_stat_mif4;
+	unsigned int	clk_div_stat_mif5;
+	unsigned int	clk_div_stat_mif_pll_freq_det;
+	unsigned char	res10[0xe4];
+	unsigned int	clk_enable_aclk_mif0;
+	unsigned int	clk_enable_aclk_mif1;
+	unsigned int	clk_enable_aclk_mif2;
+	unsigned int	clk_enable_aclk_mif3;
+	unsigned char	res11[0xf0];
+	unsigned int	clk_enable_pclk_mif;
+	unsigned int	clk_enable_pclk_mif_secure_drex0_tz;
+	unsigned int	clk_enable_pclk_mif_secure_drex1_tz;
+	unsigned int	clk_enable_pclk_mif_secure_monotonic_cnt;
+	unsigned int	clk_enable_pclk_mif_secure_rtc;
+	unsigned char	res12[0xec];
+	unsigned int	clk_enable_sclk_mif;
+	unsigned char	res13[0xfc];
+	unsigned int	clk_enable_ip_mif0;
+	unsigned int	clk_enable_ip_mif1;
+	unsigned int	clk_enable_ip_mif2;
+	unsigned int	clk_enable_ip_mif3;
+	unsigned int	clk_enable_ip_mif_secure_drex0_tz;
+	unsigned int	clk_enable_ip_mif_secure_drex1_tz;
+	unsigned int	clk_enable_ip_mif_secure_monotonic_cnt;
+	unsigned int	clk_enable_ip_mif_secure_rtc;
+	unsigned char	res14[0xe4];
+	unsigned int	clkout_cmu_mif;
+	unsigned char	res15[0x3f8];
+	unsigned int	drex_freq_ctrl0;
+	unsigned int	drex_freq_ctrl1;
+	unsigned int	pause;
+	unsigned int	ddrphy_lock_ctrl;	/* 0x105B_100C */
+};
+
+struct exynos5430_clock_peric {
+	unsigned char	res1[0x800];			/* 0x14C8_0000 */
+	unsigned int	clk_enable_aclk_peric;
+	unsigned char	res2[0xfc];
+	unsigned int	clk_enable_pclk_peric;
+	unsigned char	res3[0xfc];
+	unsigned int	clk_enable_sclk_peric;
+	unsigned char	res4[0xfc];
+	unsigned int	clk_enable_ip_peric0;
+	unsigned int	clk_enable_ip_peric1;
+};
+
+struct exynos5430_clock_peris {
+	unsigned char	res1[0x800];				/* 0x1004_0000 */
+	unsigned int	clk_enable_aclk_peris;
+	unsigned char	res2[0xfc];
+	unsigned int	clk_enable_pclk_peris;
+	unsigned int	clk_enable_pclk_peris_secure_tzpc;
+	unsigned int	clk_enable_pclk_peris_secure_seckey_apbif;
+	unsigned int	clk_enable_pclk_peris_secure_chipid_apbif;
+	unsigned int	clk_enable_pclk_peris_secure_toprtc;
+	unsigned int	clk_enable_pclk_peris_secure_custom_efuse_apbif;
+	unsigned int	clk_enable_pclk_peris_secure_antirbk_cnt_apbif;
+	unsigned char	res3[0xe4];
+	unsigned int	clk_enable_sclk_peris;
+	unsigned int	clk_enable_sclk_peris_secure_seckey;
+	unsigned int	clk_enable_sclk_peris_secure_chipid;
+	unsigned int	clk_enable_sclk_peris_secure_toprtc;
+	unsigned int	clk_enable_sclk_peris_secure_custom_efuse_apbif;
+	unsigned int	clk_enable_sclk_peris_secure_antirbk_cnt;
+	unsigned char	res4[0xe8];
+	unsigned int	clk_enable_ip_peris0;
+	unsigned int	clk_enable_ip_peris1;
+	unsigned int	clk_enable_ip_peris_secure_tzpc;
+	unsigned int	clk_enable_ip_peris_secure_seckey;
+	unsigned int	clk_enable_ip_peris_secure_chipid;
+	unsigned int	clk_enable_ip_peris_secure_toprtc;
+	unsigned int	clk_enable_ip_peris_secure_custom_efuse;
+	unsigned int	clk_enable_ip_peris_secure_antirbk_cnt;	/* 0x1004_0B1C */
+};
+
+struct exynos5430_clock_top {
+	unsigned int	isp_pll_lock;			/* 0x1003_0000 */
+	unsigned int	aud_pll_lock;
+	unsigned int	aud_dpll_lock;
+	unsigned char	res1[0xf4];
+	unsigned int	isp_pll_con0;
+	unsigned int	isp_pll_con1;
+	unsigned int	isp_pll_freq_det;
+	unsigned char	res2[0x4];
+	unsigned int	aud_pll_con0;
+	unsigned int	aud_pll_con1;
+	unsigned int	aud_pll_con2;
+	unsigned int	aud_pll_freq_det;
+	unsigned int	aud_dpll_con0;
+	unsigned int	aud_dpll_con1;
+	unsigned int	aud_dpll_con2;
+	unsigned int	aud_dpll_freq_det;
+	unsigned char	res3[0xd0];
+	unsigned int	clk_mux_sel_top0;
+	unsigned int	clk_mux_sel_top1;
+	unsigned int	clk_mux_sel_top2;
+	unsigned int	clk_mux_sel_top3;
+	unsigned int	clk_mux_sel_top_mscl;
+	unsigned int	clk_mux_sel_top_cam1;
+	unsigned int	clk_mux_sel_top_disp;
+	unsigned char	res4[0x4];
+	unsigned int	clk_mux_sel_top_fsys0;
+	unsigned int	clk_mux_sel_top_fsys1;
+	unsigned int	clk_mux_sel_top_peric0;
+	unsigned int	clk_mux_sel_top_peric1;
+	unsigned char	res5[0xd0];
+	unsigned int	clk_mux_enable_top_top0;
+	unsigned int	clk_mux_enable_top_top1;
+	unsigned int	clk_mux_enable_top_top2;
+	unsigned int	clk_mux_enable_top_top3;
+	unsigned int	clk_mux_enable_top_top_mscl;
+	unsigned int	clk_mux_enable_top_top_cam1;
+	unsigned int	clk_mux_enable_top_top_disp;
+	unsigned char	res6[0x4];
+	unsigned int	clk_mux_enable_top_fsys0;
+	unsigned int	clk_mux_enable_top_fsys1;
+	unsigned int	clk_mux_enable_top_peric0;
+	unsigned int	clk_mux_enable_top_peric1;
+	unsigned char	res7[0xd0];
+	unsigned int	clk_mux_stat_top_top0;
+	unsigned int	clk_mux_stat_top_top1;
+	unsigned int	clk_mux_stat_top_top2;
+	unsigned int	clk_mux_stat_top_top3;
+	unsigned int	clk_mux_stat_top_top_mscl;
+	unsigned int	clk_mux_stat_top_top_cam1;
+	unsigned char	res8[0x8];
+	unsigned int	clk_mux_stat_top_fsys0;
+	unsigned int	clk_mux_stat_top_fsys1;
+	unsigned int	clk_mux_stat_top_peric0;
+	unsigned int	clk_mux_stat_top_peric1;
+	unsigned char	res9[0x1d0];
+	unsigned int	clk_div_top0;
+	unsigned int	clk_div_top1;
+	unsigned int	clk_div_top2;
+	unsigned int	clk_div_top3;
+	unsigned char	res10[0x8];
+	unsigned int	clk_div_top_mscl;
+	unsigned int	clk_div_top_cam10;
+	unsigned int	clk_div_top_cam11;
+	unsigned char	res11[0x8];
+	unsigned int	clk_div_top_fsys0;
+	unsigned int	clk_div_top_fsys1;
+	unsigned int	clk_div_top_fsys2;
+	unsigned int	clk_div_top_peric0;
+	unsigned int	clk_div_top_peric1;
+	unsigned int	clk_div_top_peric2;
+	unsigned int	clk_div_top_peric3;
+	unsigned int	clk_div_top_pll_freq_det;
+	unsigned char	res12[0xb4];
+	unsigned int	clk_div_stat_top0;
+	unsigned int	clk_div_stat_top1;
+	unsigned int	clk_div_stat_top2;
+	unsigned int	clk_div_stat_top3;
+	unsigned int	clk_div_stat_top_mscl;
+	unsigned int	clk_div_stat_top_cam10;
+	unsigned int	clk_div_stat_top_cam11;
+	unsigned int	clk_div_stat_top_fsys0;
+	unsigned int	clk_div_stat_top_fsys1;
+	unsigned int	clk_div_stat_top_fsys2;
+	unsigned int	clk_div_stat_top_peric0;
+	unsigned int	clk_div_stat_top_peric1;
+	unsigned int	clk_div_stat_top_peric2;
+	unsigned int	clk_div_stat_top_peric3;
+	unsigned int	clk_div_stat_top_pll_freq_det;
+	unsigned char	res13[0xc4];
+	unsigned int	clk_enable_aclk_top;
+	unsigned char	res14[0x1fc];
+	unsigned int	clk_enable_sclk_top;
+	unsigned int	clk_enable_sclk_top_mscl;
+	unsigned int	clk_enable_sclk_top_cam1;
+	unsigned int	clk_enable_sclk_top_disp;
+	unsigned int	clk_enable_sclk_top_fsys;
+	unsigned int	clk_enable_sclk_top_peric;
+	unsigned char	res15[0xe8];
+	unsigned int	clk_enable_ip_top;
+	unsigned char	res16[0xfc];
+	unsigned int	clkout_cmu_top;			/* 0x1003_0C00 */
+};
+
+struct exynos5430_clock_bus1 {
+	unsigned char	res1[0x200];			/* 0x1480_0000 */
+	unsigned int	clk_mux_sel_bus1;
+	unsigned int	clk_mux_enable_bus1;
+	unsigned int	clk_mux_stat_bus1;
+	unsigned char	res2[0x3f4];
+	unsigned int	clk_div_bus1;
+	unsigned char	res3[0xfc];
+	unsigned int	clk_div_stat_bus1;
+	unsigned char	res4[0xfc];
+	unsigned int	clk_enable_aclk_bus1;
+	unsigned char	res5[0xfc];
+	unsigned int	clk_enable_pclk_bus1;
+	unsigned char	res6[0x1fc];
+	unsigned int	clk_enable_ip_bus10;
+	unsigned int	clk_enable_ip_bus11;		/* 0x1480_0B04 */
+};
+
+struct exynos5430_clock_bus2 {
+	unsigned char	res1[0x200];			/* 0x1340_0000 */
+	unsigned int	clk_mux_sel_bus2;
+	unsigned int	clk_mux_enable_bus2;
+	unsigned int	clk_mux_stat_bus2;
+	unsigned char	res2[0x3f4];
+	unsigned int	clk_div_bus2;
+	unsigned char	res3[0xfc];
+	unsigned int	clk_div_stat_bus2;
+	unsigned char	res4[0xfc];
+	unsigned int	clk_enable_aclk_bus2;
+	unsigned char	res5[0xfc];
+	unsigned int	clk_enable_pclk_bus2;
+	unsigned char	res6[0x1fc];
+	unsigned int	clk_enable_ip_bus20;
+	unsigned int	clk_enable_ip_bus21;		/* 0x1340_0B04 */
+};
+
+struct exynos5430_clock_imem {
+	unsigned char	res1[0x800];				/* 0x1106_0000 */
+	unsigned int	clk_enable_aclk_imem;
+	unsigned int	clk_enable_aclk_imem_secure_int_mem;
+	unsigned int	clk_enable_aclk_imem_secure_sss;
+	unsigned int	clk_enable_aclk_imem_secure_slimsss;
+	unsigned int	clk_enable_aclk_imem_secure_rtic;
+	unsigned int	clk_enable_aclk_imem_secure_smmu_sss;
+	unsigned int	clk_enable_aclk_imem_secure_smmu_slimsss;
+	unsigned int	clk_enable_aclk_imem_secure_smmu_rtic;
+	unsigned char	res2[0xe0];
+	unsigned int	clk_enable_pclk_imem;
+	unsigned int	clk_enable_pclk_imem_secure_sss;
+	unsigned int	clk_enable_pclk_imem_secure_slimsss;
+	unsigned int	clk_enable_pclk_imem_secure_rtic;
+	unsigned int	clk_enable_pclk_imem_secure_smmu_sss;
+	unsigned int	clk_enable_pclk_imem_secure_smmu_slimsss;
+	unsigned int	clk_enable_pclk_imem_secure_smmu_rtic;
+	unsigned char	res3[0x1e4];
+	unsigned int	clk_enable_ip_imem0;
+	unsigned int	clk_enable_ip_imem1;
+	unsigned int	clk_enable_ip_imem_secure_int_mem;
+	unsigned int	clk_enable_ip_imem_secure_sss;
+	unsigned int	clk_enable_ip_imem_secure_slimsss;
+	unsigned int	clk_enable_ip_imem_secure_rtic;
+	unsigned int	clk_enable_ip_imem_secure_smmu_sss;
+	unsigned int	clk_enable_ip_imem_secure_smmu_slimsss;
+	unsigned int	clk_enable_ip_imem_secure_smmu_rtic;	/* 0x1106_0B18 */
+};
+
+struct exynos5430_clock_cpif {
+	unsigned int	mphy_pll_lock;				/* 0x13B9_0000 */
+	unsigned char	res1[0xfc];
+	unsigned int	mphy_pll_con0;
+	unsigned int	mphy_pll_con1;
+	unsigned char	res2[0x4];
+	unsigned int	mphy_pll_freq_det;
+	unsigned char	res3[0xf0];
+	unsigned int	clk_mux_sel_cpif0;
+	unsigned int	clk_mux_sel_cpif1;
+	unsigned int	clk_mux_sel_cpif2;
+	unsigned char	res4[0xf4];
+	unsigned int	clk_mux_enable_cpif0;
+	unsigned int	clk_mux_enable_cpif1;
+	unsigned int	clk_mux_enable_cpif2;
+	unsigned char	res5[0xf4];
+	unsigned int	clk_mux_stat_cpif0;
+	unsigned int	clk_mux_stat_cpif1;
+	unsigned int	clk_mux_stat_cpif2;
+	unsigned char	res6[0xf8];
+	unsigned int	clk_mux_ignore_cpif1;
+	unsigned char	res7[0xf8];
+	unsigned int	clk_div_cpif;
+	unsigned char	res8[0x4];
+	unsigned int	clk_div_cpif_pll_freq_det;
+	unsigned char	res9[0xf4];
+	unsigned int	clk_div_stat_cpif;
+	unsigned char	res10[0x4];
+	unsigned int	clk_div_stat_cpif_pll_freq_det;
+	unsigned char	res11[0xf4];
+	unsigned int	clk_enable_aclk_cpif;
+	unsigned char	res12[0xfc];
+	unsigned int	clk_enable_pclk_cpif;
+	unsigned char	res13[0xfc];
+	unsigned int	clk_enable_sclk_cpif;
+	unsigned char	res14[0xfc];
+	unsigned int	clk_enable_ip_cpif0;
+	unsigned int	clk_enable_ip_cpif1;
+	unsigned char	res15[0xf8];
+	unsigned int	clkout_cmu_cpif;			/* 0x13B9_0C00 */
+};
 #endif
 
 #endif
