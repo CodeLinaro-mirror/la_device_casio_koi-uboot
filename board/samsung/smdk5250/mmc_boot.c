@@ -50,13 +50,9 @@ void copy_uboot_to_ram(unsigned int boot_dev)
 		case BOOT_MMCSD:
 		case BOOT_SEC_DEV:
 			boot_dev = SDMMC_CH2;
-			/* Set SCLK_MMC2 */
-			set_mmc_clk(PERIPH_ID_SDMMC2, 40);
 			break;
 		case BOOT_EMMC_4_4:
 			boot_dev = EMMC;
-			/* Set SCLK_MMC0 */
-			set_mmc_clk(PERIPH_ID_SDMMC0, 10);
 			break;
 		case BOOT_USB:
 			boot_dev = USB;
