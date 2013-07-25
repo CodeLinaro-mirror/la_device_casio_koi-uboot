@@ -77,6 +77,37 @@ static void exynos5_uart_config(int peripheral)
 	}
 }
 
+static void exynos5430_uart_config(int peripheral)
+{
+	struct exynos5430_gpio_peric *gpio_peric =
+			(struct exynos5430_gpio_peric *)
+			    exynos5430_get_base_gpio_peric();
+	struct s5p_gpio_bank *bank;
+	int i, start, count;
+
+	switch (peripheral) {
+	case PERIPH_ID_UART0:
+		bank = &gpio_peric->d0;
+		start = 0;
+		count = 4;
+		break;
+	case PERIPH_ID_UART1:
+		bank = &gpio_peric->d1;
+		start = 0;
+		count = 4;
+		break;
+	case PERIPH_ID_UART2:
+		bank = &gpio_peric->d1;
+		start = 4;
+		count = 2;
+		break;
+	}
+	for (i = start; i < start + count; i++) {
+		s5p_gpio_set_pull(bank, i, GPIO_PULL_NONE);
+		s5p_gpio_cfg_pin(bank, i, GPIO_FUNC(0x2));
+	}
+}
+
 static int exynos5_mmc_config(int peripheral, int flags)
 {
 	struct exynos5_gpio_part1 *gpio1 =
@@ -184,6 +215,71 @@ static int exynos5260_mmc_config(int peripheral, int flags)
 	return 0;
 }
 
+static int exynos5430_mmc_config(int peripheral, int flags)
+{
+	struct exynos5430_gpio_fsys *gpio_fsys =
+			(struct exynos5430_gpio_fsys *)
+			    exynos5430_get_base_gpio_fsys();
+	struct s5p_gpio_bank *bank, *bank_data, *bank_ext_data;
+	int i, bank_bit, bank_bit_cnt;
+	int bank_data_bit, bank_ext_data_bit;
+
+	switch (peripheral) {
+	case PERIPH_ID_SDMMC0:
+		bank = &gpio_fsys->r0;
+		bank_data = &gpio_fsys->r1;
+		bank_ext_data = &gpio_fsys->r1;
+		bank_bit = 0;
+		bank_bit_cnt = 4;
+		bank_data_bit = 0;
+		bank_ext_data_bit = 4;
+		break;
+	case PERIPH_ID_SDMMC1:
+		bank = &gpio_fsys->r2;
+		bank_data = &gpio_fsys->r3;
+		bank_ext_data = &gpio_fsys->r3;
+		bank_bit = 0;
+		bank_bit_cnt = 2;
+		bank_data_bit = 0;
+		bank_ext_data_bit = 4;
+		break;
+	case PERIPH_ID_SDMMC2:
+		bank = &gpio_fsys->r4;
+		bank_data = &gpio_fsys->r4;
+		bank_ext_data = NULL;
+		bank_bit = 0;
+		bank_bit_cnt = 4;
+		bank_data_bit = 4;
+		break;
+	default:
+		debug("%s: invalid peripheral %d", __func__, peripheral);
+		return -1;
+	}
+	if ((flags & PINMUX_FLAG_8BIT_MODE) && !bank_ext_data) {
+		debug("SDMMC device %d does not support 8bit mode",
+				peripheral);
+		return -1;
+	}
+	for (i = bank_bit; i < bank_bit_cnt; i++) {
+		s5p_gpio_cfg_pin(bank, i, GPIO_FUNC(0x2));
+		s5p_gpio_set_pull(bank, i, GPIO_PULL_NONE);
+		s5p_gpio_set_drv(bank, i, GPIO_DRV_4X);
+	}
+	for (i = bank_data_bit; i < (bank_data_bit + 4); i++) {
+		s5p_gpio_cfg_pin(bank_data, i, GPIO_FUNC(0x2));
+		s5p_gpio_set_pull(bank_data, i, GPIO_PULL_UP);
+		s5p_gpio_set_drv(bank_data, i, GPIO_DRV_4X);
+	}
+	if (flags & PINMUX_FLAG_8BIT_MODE) {
+		for (i = bank_ext_data_bit; i < (bank_ext_data_bit + 4); i++) {
+			s5p_gpio_cfg_pin(bank_ext_data, i, GPIO_FUNC(0x2));
+			s5p_gpio_set_pull(bank_ext_data, i, GPIO_PULL_UP);
+			s5p_gpio_set_drv(bank_ext_data, i, GPIO_DRV_4X);
+		}
+	}
+	return 0;
+}
+
 static void exynos5_sromc_config(int flags)
 {
 	struct exynos5_gpio_part1 *gpio1 =
@@ -282,6 +378,37 @@ static void exynos5_input_config(int peripheral)
 	}
 }
 
+static void exynos5430_input_config(int peripheral)
+{
+	struct exynos5430_gpio_alive *gpio_alive =
+			(struct exynos5430_gpio_alive *)
+			    exynos5430_get_base_gpio_alive();
+	struct s5p_gpio_bank *bank;
+	int i, start = 0, count = 0;
+
+	switch (peripheral) {
+	case PERIPH_ID_INPUT_A0_3:
+		bank = &gpio_alive->a0;
+		start = 3;
+		count = 1;
+		break;
+	case PERIPH_ID_INPUT_A2_0:
+		bank = &gpio_alive->a2;
+		start = 0;
+		count = 1;
+		break;
+	case PERIPH_ID_INPUT_A2_1:
+		bank = &gpio_alive->a2;
+		start = 1;
+		count = 1;
+		break;
+	}
+	for (i = start; i < start + count; i++) {
+		s5p_gpio_set_pull(bank, i, GPIO_PULL_NONE);
+		s5p_gpio_direction_input(bank, i);
+	}
+}
+
 static int exynos5_pinmux_config(int peripheral, int flags)
 {
 	switch (peripheral) {
@@ -289,13 +416,19 @@ static int exynos5_pinmux_config(int peripheral, int flags)
 	case PERIPH_ID_UART1:
 	case PERIPH_ID_UART2:
 	case PERIPH_ID_UART3:
-		exynos5_uart_config(peripheral);
+		if (s5p_cpu_id == 0x5430) {
+			exynos5430_uart_config(peripheral);
+		} else {
+			exynos5_uart_config(peripheral);
+		}
 		break;
 	case PERIPH_ID_SDMMC0:
 	case PERIPH_ID_SDMMC1:
 	case PERIPH_ID_SDMMC2:
 	case PERIPH_ID_SDMMC3:
-		if (s5p_cpu_id == 0x5260) {
+		if (s5p_cpu_id == 0x5430) {
+			return exynos5430_mmc_config(peripheral, flags);
+		} else if (s5p_cpu_id == 0x5260) {
 			return exynos5260_mmc_config(peripheral, flags);
 		} else {
 			return exynos5_mmc_config(peripheral, flags);
@@ -305,7 +438,14 @@ static int exynos5_pinmux_config(int peripheral, int flags)
 		break;
 	case PERIPH_ID_INPUT_X0_0:
 	case PERIPH_ID_INPUT_X2_0:
-		exynos5_input_config(peripheral);
+	case PERIPH_ID_INPUT_A0_3:
+	case PERIPH_ID_INPUT_A2_0:
+	case PERIPH_ID_INPUT_A2_1:
+		if (s5p_cpu_id == 0x5430) {
+			exynos5430_input_config(peripheral);
+		} else {
+			exynos5_input_config(peripheral);
+		}
 		break;
 	default:
 		debug("%s: invalid peripheral %d", __func__, peripheral);
