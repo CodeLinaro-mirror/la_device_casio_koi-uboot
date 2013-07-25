@@ -1106,10 +1106,11 @@ extern unsigned int __machine_arch_type;
 #define MACH_TYPE_ATDGP318             3494
 #define MACH_TYPE_SMDK4212             3698
 #define MACH_TYPE_SMDK4412             3765
+#define MACH_TYPE_OMAP5_SEVM           3777
 #define MACH_TYPE_SMDK5250             3825
 #define MACH_TYPE_XYREF5260            3901
 #define MACH_TYPE_SMDK5410             4151
-#define MACH_TYPE_OMAP5_SEVM           3777
+#define MACH_TYPE_XYREF5430            8003
 
 #ifdef CONFIG_ARCH_EBSA110
 # ifdef machine_arch_type
