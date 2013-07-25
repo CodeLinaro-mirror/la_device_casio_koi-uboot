@@ -92,7 +92,7 @@ void IIC0_EAck_write(void)
 	Delay();
 	IIC0_ESCL_Hi;
 	Delay();
-	ack = GPD1DAT;
+	ack = GPD2DAT;
 	IIC0_ESCL_Hi;
 	Delay();
 	IIC0_ESCL_Hi;
@@ -125,7 +125,7 @@ void IIC0_EAck_read(void)
 void IIC0_ESetport(void)
 {
 	/* Pull Up/Down Disable	SCL, SDA */
-	GPD1PUD &= ~(0xf<<0);
+	GPD2PUD &= ~(0xf<<0);
 
 	IIC0_ESCL_Hi;
 	IIC0_ESDA_Hi;
@@ -246,7 +246,7 @@ void IIC0_ERead(unsigned char ChipId,
 		IIC0_ESCL_Hi;
 		IIC0_ESCL_Hi;
 		Delay();
-		reg = GPD1DAT;
+		reg = GPD2DAT;
 		IIC0_ESCL_Hi;
 		IIC0_ESCL_Hi;
 		Delay();
@@ -271,11 +271,46 @@ void IIC0_ERead(unsigned char ChipId,
 void pmic_init(void)
 {
 	unsigned char pmic_id;
+	unsigned char ldo_ctrl;
 
 	IIC0_ESetport();
 
-	/* power control for touch device */
-	/* BUCK9 = 3.5V */
-	IIC0_EWrite(S2MPA01_ADDR, BUCK9_OUT, BUCK9_VDD_3_5V);
+	/* power control for peri device */
+	/* enable LDO6 : VDD_HSIF_1.0V_AP */
+	IIC0_ERead(S2MPS13_ADDR, LDO6_CTRL, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS13_ADDR, LDO6_CTRL, ldo_ctrl);
 
+	/* enable LDO7 : VDD_HSIF_1.8V_AP */
+	IIC0_ERead(S2MPS13_ADDR, LDO7_CTRL, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS13_ADDR, LDO7_CTRL, ldo_ctrl);
+
+	/* enable LDO27 : VCC_LCD_3.0V */
+	IIC0_ERead(S2MPS13_ADDR, LDO27_CTRL, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS13_ADDR, LDO27_CTRL, ldo_ctrl);
+
+	/* enable LDO28 : VCC_LCD_1.8V */
+	IIC0_ERead(S2MPS13_ADDR, LDO28_CTRL, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS13_ADDR, LDO28_CTRL, ldo_ctrl);
+}
+
+void pmic_enable_peric_dev(void)
+{
+	unsigned char pmic_id;
+	unsigned char ldo_ctrl;
+
+	IIC0_ESetport();
+
+	/* enable LDO19 : VCC_1.8V_PERI */
+	IIC0_ERead(S2MPS13_ADDR, LDO19_CTRL, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS13_ADDR, LDO19_CTRL, ldo_ctrl);
+
+	/* enable LDO20 : VCC_2.8V_PERI */
+	IIC0_ERead(S2MPS13_ADDR, LDO20_CTRL, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS13_ADDR, LDO20_CTRL, ldo_ctrl);
 }

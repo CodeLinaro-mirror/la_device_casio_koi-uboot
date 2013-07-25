@@ -31,7 +31,7 @@
 #define DELAY		100
 
 /* S2MPA01 slave address */
-#define S2MPA01_ADDR	0xCC
+#define S2MPS13_ADDR	0xCC
 
 #define VDD_BASE_VOLT	60000
 #define VDD_VOLT_STEP	625
@@ -47,32 +47,34 @@
 
 /* S2MPA01 Register Address */
 #define PMIC_ID		0x00
-#define BUCK1_CTRL	0x28
-#define BUCK1_OUT	0x29
-#define BUCK2_CTRL	0x2A
-#define BUCK2_OUT	0x2B
-#define BUCK3_CTRL	0x2C
-#define BUCK3_OUT	0x2D
-#define BUCK4_CTRL	0x2E
-#define BUCK4_OUT	0x2F
-#define BUCK5_CTRL	0x30
-#define BUCK5_SW	0x31
-#define BUCK5_OUT	0x32
-#define BUCK5_OUT2	0x33
-#define BUCK5_OUT3	0x34
-#define BUCK5_OUT4	0x35
-#define BUCK6_CTRL	0x36
-#define BUCK6_OUT	0x37
-#define BUCK7_CTRL	0x38
-#define BUCK7_OUT	0x39
-#define BUCK8_CTRL	0x3A
-#define BUCK8_OUT	0x3B
-#define BUCK9_CTRL	0x3C
-#define BUCK9_OUT	0x3D
-#define BUCK10_CTRL	0x3E
-#define BUCK10_OUT	0x3F
+#define BUCK1_CTRL	0x19
+#define BUCK1_OUT	0x1A
+#define BUCK2_CTRL	0x1B
+#define BUCK2_OUT	0x1C
+#define BUCK3_CTRL	0x1D
+#define BUCK3_OUT	0x1E
+#define BUCK4_CTRL	0x1F
+#define BUCK4_OUT	0x20
+#define BUCK5_CTRL	0x21
+#define BUCK5_OUT	0x22
+#define BUCK6_CTRL	0x23
+#define BUCK6_OUT	0x24
+#define BUCK7_CTRL	0x25
+#define BUCK7_SW	0x26
+#define BUCK7_OUT	0x27
+#define BUCK8_CTRL	0x28
+#define BUCK8_OUT	0x29
+#define BUCK9_CTRL	0x2A
+#define BUCK9_OUT	0x2B
+#define BUCK10_CTRL	0x2C
+#define BUCK10_OUT	0x2D
 
-#define BUCK9_VDD_3_5V	0xD4
+#define LDO6_CTRL	0x3B
+#define LDO7_CTRL	0x3C
+#define LDO19_CTRL	0x48
+#define LDO20_CTRL	0x49
+#define LDO27_CTRL	0x50
+#define LDO28_CTRL	0x51
 
 /* LDO CTRL bit */
 #define OFF			(0x0)
