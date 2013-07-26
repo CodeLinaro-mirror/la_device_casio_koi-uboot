@@ -284,7 +284,7 @@ void exynoy_usb_phy_on(void)
 	writel(0x1, USB_DEVICE_PHY_CONTROL);
 #endif
 
-#ifdef CONFIG_CPU_EXYNOS5260
+#if (defined(CONFIG_CPU_EXYNOS5260) || defined(CONFIG_CPU_EXYNOS5430))
 	writel(0x11, USBDEVICE3_PHYCLK_SEL);
 #endif
 }
@@ -2471,7 +2471,7 @@ int exynos_usb_wait_cable_insert(void)
 	u32 tmp1, tmp2;
 	char ch;
 	int ret = -1;
-#if (defined(CONFIG_CPU_EXYNOS5250) || defined(CONFIG_CPU_EXYNOS5260))
+#if (defined(CONFIG_CPU_EXYNOS5250) || defined(CONFIG_CPU_EXYNOS5260) || defined(CONFIG_CPU_EXYNOS5430))
 	if(oUsbDev3.m_cable != CONNECTED) {
 		oUsbDev3.m_cable = CONNECTED;
 		ret = 0;
