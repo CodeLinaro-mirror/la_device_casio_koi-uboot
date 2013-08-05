@@ -214,6 +214,9 @@
 #define CONFIG_CMD_NET
 #define CONFIG_CMD_BOOTZ
 
+/* FAT filesystem */
+#define CONFIG_FAT_WRITE
+
 #define CONFIG_BOOTDELAY		3
 #define CONFIG_ZERO_BOOTDELAY_CHECK
 
