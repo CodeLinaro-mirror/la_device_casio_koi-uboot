@@ -222,11 +222,11 @@ _hotplug_addr:
 _c2_addr:
 	.word	0x0			@ REG7: REG_C2_ADDR
 _cpu_state:
-	.word	RESET			@ CLUSTER0_CORE0_STATE
+	.word	HOTPLUG			@ CLUSTER0_CORE0_STATE
 	.word	HOTPLUG			@ CLUSTER0_CORE1_STATE
 	.word	HOTPLUG			@ CLUSTER0_CORE2_STATE
 	.word	HOTPLUG			@ CLUSTER0_CORE3_STATE
-	.word	HOTPLUG			@ CLUSTER1_CORE0_STATE
+	.word	RESET			@ CLUSTER1_CORE0_STATE
 	.word	HOTPLUG			@ CLUSTER1_CORE1_STATE
 	.word	HOTPLUG			@ CLUSTER1_CORE2_STATE
 	.word	HOTPLUG			@ CLUSTER1_CORE3_STATE
@@ -235,7 +235,9 @@ _cpu_state:
 	adr	r0, _cpu_state
 
 	mrc	p15, 0, r7, c0, c0, 5	@ read MPIDR
+	ubfx	r8, r7, #8, #4		@ r8 = cluster id
 	and	r7, r7, #0xf		@ r7 = cpu id
+	add	r7, r7, r8, lsl #2
 
 	/* read the current cpu state */
 	ldr	r10, [r0, r7, lsl #2]
