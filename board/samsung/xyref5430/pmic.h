@@ -36,7 +36,7 @@
 #define VDD_BASE_VOLT	60000
 #define VDD_VOLT_STEP	625
 #define MIN_VOLT	600
-#define MAX_RD_VAL	0xA0
+#define MAX_RD_VAL	0x90
 #define RD_BUCK_VOLT(x)	(((x > MAX_RD_VAL) ? 0 : \
 			((x * VDD_VOLT_STEP) + VDD_BASE_VOLT) / 100))
 #define WR_BUCK_VOLT(x)	((x < MIN_VOLT) ? 0 : \

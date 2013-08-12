@@ -68,13 +68,14 @@ static void display_pmic_info(void)
 	unsigned char pmic_id = 0;
 	unsigned char read_vol_mif = 0;
 	unsigned char read_vol_egl = 0;
+	unsigned char read_vol_kfc = 0;
 	unsigned char read_vol_int = 0;
 	unsigned char read_vol_g3d = 0;
-	unsigned char read_vol_kfc = 0;
 	unsigned char ldo6 = 0, ldo7 = 0;
 	unsigned char ldo19 = 0, ldo20 = 0;
 	unsigned char ldo27 = 0, ldo28 = 0;
 
+	/* Read PMIC register value */
 	IIC0_ERead(S2MPS13_ADDR, PMIC_ID, &pmic_id);
 	IIC0_ERead(S2MPS13_ADDR, LDO6_CTRL, &ldo6);
 	IIC0_ERead(S2MPS13_ADDR, LDO7_CTRL, &ldo7);
@@ -82,9 +83,20 @@ static void display_pmic_info(void)
 	IIC0_ERead(S2MPS13_ADDR, LDO20_CTRL, &ldo20);
 	IIC0_ERead(S2MPS13_ADDR, LDO27_CTRL, &ldo27);
 	IIC0_ERead(S2MPS13_ADDR, LDO28_CTRL, &ldo28);
-
+	IIC0_ERead(S2MPS13_ADDR, BUCK1_OUT, &read_vol_mif);
+	IIC0_ERead(S2MPS13_ADDR, BUCK2_OUT, &read_vol_egl);
+	IIC0_ERead(S2MPS13_ADDR, BUCK3_OUT, &read_vol_kfc);
+	IIC0_ERead(S2MPS13_ADDR, BUCK4_OUT, &read_vol_int);
+	IIC0_ERead(S2MPS13_ADDR, BUCK6_OUT, &read_vol_g3d);
 
 	printf("\nPMIC: S2MPS13(REV%x)\n", pmic_id);
+	/* print BUCK voltage */
+	printf("MIF: %dmV\t", RD_BUCK_VOLT((unsigned int)read_vol_mif));
+	printf("EGL: %dmV\t", RD_BUCK_VOLT((unsigned int)read_vol_egl));
+	printf("KFC: %dmV\t\n", RD_BUCK_VOLT((unsigned int)read_vol_kfc));
+	printf("INT: %dmV\t", RD_BUCK_VOLT((unsigned int)read_vol_int));
+	printf("G3D: %dmV\t\n", RD_BUCK_VOLT((unsigned int)read_vol_g3d));
+	/* print ldo register value */
 	printf("LDO6: 0x%x, LDO7: 0x%x\n", ldo6, ldo7);
 	printf("LDO19: 0x%x, LDO20: 0x%x\n", ldo19, ldo20);
 	printf("LDO27: 0x%x, LDO28: 0x%x\n", ldo27, ldo28);
