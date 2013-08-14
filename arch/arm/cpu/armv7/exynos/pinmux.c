@@ -30,6 +30,8 @@ static void exynos5_uart_config(int peripheral)
 {
 	struct exynos5_gpio_part1 *gpio1 =
 		(struct exynos5_gpio_part1 *) samsung_get_base_gpio_part1();
+	struct exynos5260_gpio_part3 *gpio3 =
+		(struct exynos5260_gpio_part3 *) samsung_get_base_gpio_part3();
 	struct s5p_gpio_bank *bank;
 	int i, start, count;
 
@@ -66,9 +68,11 @@ static void exynos5_uart_config(int peripheral)
 		}
 		break;
 	case PERIPH_ID_UART3:
-		bank = &gpio1->a1;
-		start = 4;
-		count = 2;
+		if(s5p_cpu_id == 0x5260) {
+			bank = &gpio3->z1;
+			start = 0;
+			count = 4;
+		}
 		break;
 	}
 	for (i = start; i < start + count; i++) {
