@@ -770,7 +770,7 @@ static unsigned long exynos5_get_usbdrd_clk(void)
 
 	return (sclk / (ratio + 1));
 }
-
+#endif
 static unsigned long exynos5430_get_usbdrd_clk(void)
 {
 	struct exynos5430_clock_top *clk =
@@ -792,7 +792,6 @@ static unsigned long exynos5430_get_usbdrd_clk(void)
 
 	return (sclk / (ratio + 1));
 }
-#endif
 
 /* exynos4: set the mmc clock */
 static void exynos4_set_mmc_clk(int dev_index, unsigned int div)
