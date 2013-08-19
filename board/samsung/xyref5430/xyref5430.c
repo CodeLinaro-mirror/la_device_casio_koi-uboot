@@ -266,12 +266,6 @@ static int board_uart_init(void)
 		return err;
 	}
 
-	err = exynos_pinmux_config(PERIPH_ID_UART3, PINMUX_FLAG_NONE);
-	if (err) {
-		debug("UART3 not configured\n");
-		return err;
-	}
-
 	return 0;
 }
 
