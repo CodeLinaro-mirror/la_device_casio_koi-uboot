@@ -6,7 +6,9 @@ extern "C"
 {
 #endif
 
-#if defined(CONFIG_SMDK5410)
+#if defined(CONFIG_CPU_EXYNOS5430)
+#define CONFIG_SECURE_BOOT_V24
+#elif defined(CONFIG_SMDK5410)
 #define CONFIG_SECURE_BOOT_V23
 #else
 #define CONFIG_SECURE_BOOT_V20
@@ -49,8 +51,8 @@ extern "C"
 //-------------------------------------------
 #define		SB20_MAX_EFUSE_DATA_LEN		20
 
-#define		SB20_MAX_RSA_KEY		(2048/8)
-#define		SB20_MAX_SIGN_LEN		SB20_MAX_RSA_KEY
+#define		SB_MAX_RSA_KEY		(2048/8)
+#define		SB_MAX_SIGN_LEN		SB_MAX_RSA_KEY
 
 #ifdef CONFIG_SECURE_BOOT_V20
 #define SB20_HMAC_SHA1_LEN			20
@@ -62,36 +64,52 @@ extern "C"
 typedef struct
 {
 	int			rsa_n_Len;
-	unsigned char		rsa_n[SB20_MAX_RSA_KEY];
+	unsigned char		rsa_n[SB_MAX_RSA_KEY];
 	int			rsa_e_Len;
 	unsigned char		rsa_e[4];
-} SB20_RSAPubKey;
-
-typedef struct
-{
-	int			rsa_n_Len;
-	unsigned char		rsa_n[SB20_MAX_RSA_KEY];
-	int			rsa_d_Len;
-	unsigned char		rsa_d[SB20_MAX_RSA_KEY];
-} SB20_RSAPrivKey;
+} SB_RSAPubKey;
 
 //-------------------------------------------
 typedef struct
 {
-	SB20_RSAPubKey		rsaPubKey;
+	SB_RSAPubKey		rsaPubKey;
 	unsigned char		signedData[SB20_HMAC_SHA1_LEN];
-} SB20_PubKeyInfo;
+} SB_PubKeyInfo;
 
 //-------------------------------------------
 typedef struct
 {
-	SB20_RSAPubKey		stage2PubKey;
+	SB_RSAPubKey		stage2PubKey;
 	int			code_SignedDataLen;
-	unsigned char		code_SignedData[SB20_MAX_SIGN_LEN];
-	SB20_PubKeyInfo		pubKeyInfo;
+	unsigned char		code_SignedData[SB_MAX_SIGN_LEN];
+	SB_PubKeyInfo		pubKeyInfo;
 	unsigned char		func_ptr_BaseAddr[128];
 	unsigned char		reservedData[80];
 } SB20_CONTEXT;
+
+typedef struct
+{
+	unsigned int		codesignerversion;
+	unsigned int		ap_info;
+	unsigned long long	time;
+	unsigned int		build_count;
+	unsigned char		description[36];
+} SB24_INFO;
+
+typedef struct
+{
+	SB24_INFO		context_info;
+	SB_RSAPubKey		stage2PubKey;
+	unsigned char		func_ptr_BaseAddr[128];
+	unsigned char		reservedData[12];
+	SB_PubKeyInfo		pubKeyInfo;
+	int			code_SignedDataLen;
+	unsigned char		code_SignedData[SB_MAX_SIGN_LEN];
+} SB24_CONTEXT;
+
+#if defined(CONFIG_SECURE_BOOT_V24)
+#define SB20_CONTEXT	SB24_CONTEXT
+#endif
 
 int check_signature(
 		SB20_CONTEXT    *sbContext,
