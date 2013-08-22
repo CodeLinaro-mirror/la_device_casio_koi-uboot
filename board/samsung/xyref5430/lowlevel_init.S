@@ -40,8 +40,6 @@ lowlevel_init:
 	ldr	sp, =CONFIG_IRAM_STACK
 	stmdb	r13!, {ip,lr}
 
-	bl	relocate_code
-
 	/* check reset status */
 	ldr	r0, =(EXYNOS5430_POWER_BASE + INFORM1_OFFSET)
 	ldr	r1, [r0]
@@ -87,6 +85,8 @@ lowlevel_init:
 	cmp	r1, r2			/* compare r1, r2 */
 	beq	1f			/* r0 == r1 then skip sdram init */
 
+	bl	relocate_code
+
 #if defined(CONFIG_PM)
 	bl	pmic_init
 #endif
@@ -105,6 +105,8 @@ lowlevel_init:
 
 wakeup_reset:
 	bl	read_om
+
+	bl	relocate_code
 
 	/* If eMMC booting */
 	ldr	r0, =(EXYNOS5430_POWER_BASE + INFORM3_OFFSET)
@@ -153,13 +155,13 @@ read_om:
 	moveq   r3, #BOOT_MMCSD
 
 	/* eMMC BOOT */
-	cmp	r2, #0x6
-	moveq	r3, #BOOT_EMMC
-
-	/* eMMC 4.4 BOOT */
+	cmp	r2, #0x0
+	moveq	r3, #BOOT_EMMC_4_4
 	cmp	r2, #0x8
 	moveq	r3, #BOOT_EMMC_4_4
-	cmp	r2, #0x28
+	cmp	r2, #0x10
+	moveq	r3, #BOOT_EMMC_4_4
+	cmp	r2, #0x18
 	moveq	r3, #BOOT_EMMC_4_4
 
 	ldr	r0, =(EXYNOS5430_POWER_BASE + INFORM3_OFFSET)

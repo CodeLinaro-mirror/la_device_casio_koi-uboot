@@ -376,12 +376,12 @@
 /* secondary boot information */
 #define CONFIG_SECOND_BOOT_INFORM_SIZE	(0x4)
 #define CONFIG_SECOND_BOOT_INFORM_BASE	(CONFIG_PHY_IRAM_NS_BASE + \
-						nscode_end - nscode_base + \
-						CONFIG_SECOND_BOOT_INFORM_SIZE)
+						nscode_end - nscode_base)
 
 /* image inforamtion base address for SMC */
 #define CONFIG_SMC_IMAGE_INFORM_BASE	(CONFIG_PHY_IRAM_NS_BASE + \
-						nscode_end - nscode_base)
+						nscode_end - nscode_base + \
+						CONFIG_SECOND_BOOT_INFORM_SIZE)
 /* RST_STAT */
 #define SWRESET			(1 << 29)
 #define WRESET			(1 << 28)

@@ -31,24 +31,33 @@
 #include "setup.h"
 
 /* 1st_dev: eMMC, 2nd_dev: SD/MMC */
-#define SDMMC_SECOND_DEV	0x29
+#define SDMMC_SECOND_DEV0	0x10
+#define SDMMC_SECOND_DEV1	0x18
 #define SECOND_BOOT_MODE	0xFEED0002
 #define UBOOT			0x1
 #define TZSW			0x2
 #define SIGNATURE_CHECK_FAIL	-1
+#define OM_STAT_MASK		0x1E
 
 /* find boot device for secondary booting */
 static int find_second_boot_dev(void)
 {
 	struct exynos5430_power *pmu = (struct exynos5430_power *)EXYNOS5430_POWER_BASE;
-	unsigned int om_status =  readl(&pmu->om_stat) & 0x3f;
+	unsigned int om_status =  readl(&pmu->om_stat) & OM_STAT_MASK;
+	int ret = -1;
 
 	writel(0x1, second_boot_info_base);
 
-	if (om_status == SDMMC_SECOND_DEV)
-	    return BOOT_SEC_DEV;
-	else
-	    return -1;
+	switch(om_status) {
+	case SDMMC_SECOND_DEV0:
+	case SDMMC_SECOND_DEV1:
+		ret = BOOT_SEC_DEV;
+		break;
+	default:
+		ret = -1;
+	}
+
+	return ret;
 }
 
 static unsigned int device(unsigned int boot_dev)
