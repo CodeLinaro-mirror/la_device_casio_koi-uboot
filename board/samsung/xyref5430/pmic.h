@@ -33,7 +33,7 @@
 /* S2MPA01 slave address */
 #define S2MPS13_ADDR	0xCC
 
-#define VDD_BASE_VOLT	60000
+#define VDD_BASE_VOLT	40000
 #define VDD_VOLT_STEP	625
 #define MIN_VOLT	600
 #define MAX_RD_VAL	0x90
@@ -41,6 +41,9 @@
 			((x * VDD_VOLT_STEP) + VDD_BASE_VOLT) / 100))
 #define WR_BUCK_VOLT(x)	((x < MIN_VOLT) ? 0 : \
 			((((x) * 100) - VDD_BASE_VOLT) / VDD_VOLT_STEP))
+
+#define VDD_BASE		(200)
+#define VDD_REG_VALUE_BASE	((VDD_BASE * 100) / VDD_VOLT_STEP)
 
 /* S2MPA01 Revision ID */
 #define REV_00		0x00

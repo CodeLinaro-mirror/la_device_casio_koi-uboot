@@ -276,6 +276,9 @@ void pmic_init(void)
 
 	IIC0_ESetport();
 
+	/* read pmic revision number */
+	IIC0_ERead(S2MPS13_ADDR, PMIC_ID, &pmic_id);
+
 	/* power control for peri device */
 	/* enable LDO6 : VDD_HSIF_1.0V_AP */
 	IIC0_ERead(S2MPS13_ADDR, LDO6_CTRL, &ldo_ctrl);
@@ -297,24 +300,43 @@ void pmic_init(void)
 	ldo_ctrl |= OUTPUT_PWREN_ON;
 	IIC0_EWrite(S2MPS13_ADDR, LDO28_CTRL, ldo_ctrl);
 
-	/* BUCK Control */
-	IIC0_EWrite(S2MPS13_ADDR, BUCK1_OUT, WR_BUCK_VOLT(CONFIG_PM_VDD_MIF));
-	IIC0_EWrite(S2MPS13_ADDR, BUCK2_OUT, WR_BUCK_VOLT(CONFIG_PM_VDD_EGL));
-	IIC0_EWrite(S2MPS13_ADDR, BUCK3_OUT, WR_BUCK_VOLT(CONFIG_PM_VDD_KFC));
-	IIC0_EWrite(S2MPS13_ADDR, BUCK4_OUT, WR_BUCK_VOLT(CONFIG_PM_VDD_INT));
+	if (pmic_id == REV_00) {
+		/* BUCK Control */
+		IIC0_EWrite(S2MPS13_ADDR, BUCK1_OUT,
+			WR_BUCK_VOLT(CONFIG_PM_VDD_MIF - VDD_BASE));
+		IIC0_EWrite(S2MPS13_ADDR, BUCK2_OUT,
+			WR_BUCK_VOLT(CONFIG_PM_VDD_EGL - VDD_BASE));
+		IIC0_EWrite(S2MPS13_ADDR, BUCK3_OUT,
+			WR_BUCK_VOLT(CONFIG_PM_VDD_KFC - VDD_BASE));
+		IIC0_EWrite(S2MPS13_ADDR, BUCK4_OUT,
+			WR_BUCK_VOLT(CONFIG_PM_VDD_INT - VDD_BASE));
 
-	/* BUCK6 : set pwm mode */
-	IIC0_ERead(S2MPS13_ADDR, BUCK6_CTRL, &buck6_ctrl);
-	buck6_ctrl |= (PWM_MODE << MODE_B);
-	IIC0_EWrite(S2MPS13_ADDR, BUCK6_CTRL, buck6_ctrl);
+		/* BUCK6 : set pwm mode */
+		IIC0_ERead(S2MPS13_ADDR, BUCK6_CTRL, &buck6_ctrl);
+		buck6_ctrl |= (PWM_MODE << MODE_B);
+		IIC0_EWrite(S2MPS13_ADDR, BUCK6_CTRL, buck6_ctrl);
 
-	IIC0_EWrite(S2MPS13_ADDR, BUCK6_OUT, WR_BUCK_VOLT(CONFIG_PM_VDD_G3D));
+		IIC0_EWrite(S2MPS13_ADDR, BUCK6_OUT,
+			WR_BUCK_VOLT(CONFIG_PM_VDD_G3D - VDD_BASE));
 
-	/* BUCK6 : set auto mode */
-	IIC0_ERead(S2MPS13_ADDR, BUCK6_CTRL, &buck6_ctrl);
-	buck6_ctrl &= ~(PWM_MODE << MODE_B);
-	buck6_ctrl |= (AUTO_MODE << MODE_B);
-	IIC0_EWrite(S2MPS13_ADDR, BUCK6_CTRL, buck6_ctrl);
+		/* BUCK6 : set auto mode */
+		IIC0_ERead(S2MPS13_ADDR, BUCK6_CTRL, &buck6_ctrl);
+		buck6_ctrl &= ~(PWM_MODE << MODE_B);
+		buck6_ctrl |= (AUTO_MODE << MODE_B);
+		IIC0_EWrite(S2MPS13_ADDR, BUCK6_CTRL, buck6_ctrl);
+	} else {
+		/* BUCK Control */
+		IIC0_EWrite(S2MPS13_ADDR, BUCK1_OUT,
+				WR_BUCK_VOLT(CONFIG_PM_VDD_MIF));
+		IIC0_EWrite(S2MPS13_ADDR, BUCK2_OUT,
+				WR_BUCK_VOLT(CONFIG_PM_VDD_EGL));
+		IIC0_EWrite(S2MPS13_ADDR, BUCK3_OUT,
+				WR_BUCK_VOLT(CONFIG_PM_VDD_KFC));
+		IIC0_EWrite(S2MPS13_ADDR, BUCK4_OUT,
+				WR_BUCK_VOLT(CONFIG_PM_VDD_INT));
+		IIC0_EWrite(S2MPS13_ADDR, BUCK6_OUT,
+				WR_BUCK_VOLT(CONFIG_PM_VDD_G3D));
+	}
 }
 
 void pmic_enable_peric_dev(void)
@@ -324,13 +346,18 @@ void pmic_enable_peric_dev(void)
 
 	IIC0_ESetport();
 
-	/* enable LDO19 : VCC_1.8V_PERI */
-	IIC0_ERead(S2MPS13_ADDR, LDO19_CTRL, &ldo_ctrl);
-	ldo_ctrl |= OUTPUT_PWREN_ON;
-	IIC0_EWrite(S2MPS13_ADDR, LDO19_CTRL, ldo_ctrl);
+	/* read pmic revision number */
+	IIC0_ERead(S2MPS13_ADDR, PMIC_ID, &pmic_id);
 
-	/* enable LDO20 : VCC_2.8V_PERI */
-	IIC0_ERead(S2MPS13_ADDR, LDO20_CTRL, &ldo_ctrl);
-	ldo_ctrl |= OUTPUT_PWREN_ON;
-	IIC0_EWrite(S2MPS13_ADDR, LDO20_CTRL, ldo_ctrl);
+	if (pmic_id == REV_00) {
+		/* enable LDO19 : VCC_1.8V_PERI */
+		IIC0_ERead(S2MPS13_ADDR, LDO19_CTRL, &ldo_ctrl);
+		ldo_ctrl |= OUTPUT_PWREN_ON;
+		IIC0_EWrite(S2MPS13_ADDR, LDO19_CTRL, ldo_ctrl);
+
+		/* enable LDO20 : VCC_2.8V_PERI */
+		IIC0_ERead(S2MPS13_ADDR, LDO20_CTRL, &ldo_ctrl);
+		ldo_ctrl |= OUTPUT_PWREN_ON;
+		IIC0_EWrite(S2MPS13_ADDR, LDO20_CTRL, ldo_ctrl);
+	}
 }

@@ -91,6 +91,13 @@ static void display_pmic_info(void)
 
 	printf("\nPMIC: S2MPS13(REV%x)\n", pmic_id);
 	/* print BUCK voltage */
+	if (pmic_id == REV_00) {
+		read_vol_mif += VDD_REG_VALUE_BASE;
+		read_vol_egl += VDD_REG_VALUE_BASE;
+		read_vol_kfc += VDD_REG_VALUE_BASE;
+		read_vol_int += VDD_REG_VALUE_BASE;
+		read_vol_g3d += VDD_REG_VALUE_BASE;
+	}
 	printf("MIF: %dmV\t", RD_BUCK_VOLT((unsigned int)read_vol_mif));
 	printf("EGL: %dmV\t", RD_BUCK_VOLT((unsigned int)read_vol_egl));
 	printf("KFC: %dmV\t\n", RD_BUCK_VOLT((unsigned int)read_vol_kfc));
