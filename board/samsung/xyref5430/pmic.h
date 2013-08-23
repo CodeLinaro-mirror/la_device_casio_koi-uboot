@@ -84,6 +84,31 @@
 #define OUTPUT_LOWPWR_MODE	(2 << 6)
 #define OUTPUT_NORMAL_MODE	(3 << 6)
 
+/*
+ * BUCK control
+ */
+#define BUCK_EN			(0x6)
+#define REMOTE_EN		(0x5)
+#define DSCH_B			(0x4)
+#define MODE_B			(0x2)
+#define AVP_EN			(0x1)
+/* BUCK_EN */
+#define ALWAYS_OFF		(0x0)
+#define PWREN_CTRL		(0x1)
+#define ALWAYS_ON		(0x3)
+/* REMOTE_EN */
+#define REMOTE_SENSE_OFF	(0x0)
+#define REMOTE_SENSE_ON		(0x1)
+/* DSCH */
+#define NO_ACTIVE_DISCHARGE	(0x0)
+#define ACTIVE_DISCHARGE	(0x1)
+/* MODE */
+#define AUTO_MODE		(0x2)
+#define PWM_MODE		(0x3)
+/* AVP(Adaptive Voltage position) */
+#define ACP_OFF			(0x0)
+#define ACP_ON			(0x1)
+
 extern void pmic_init(void);
 extern void IIC0_ERead(unsigned char ChipId,
 		unsigned char IicAddr, unsigned char *IicData);

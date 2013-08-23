@@ -272,6 +272,7 @@ void pmic_init(void)
 {
 	unsigned char pmic_id;
 	unsigned char ldo_ctrl;
+	unsigned char buck6_ctrl;
 
 	IIC0_ESetport();
 
@@ -301,7 +302,19 @@ void pmic_init(void)
 	IIC0_EWrite(S2MPS13_ADDR, BUCK2_OUT, WR_BUCK_VOLT(CONFIG_PM_VDD_EGL));
 	IIC0_EWrite(S2MPS13_ADDR, BUCK3_OUT, WR_BUCK_VOLT(CONFIG_PM_VDD_KFC));
 	IIC0_EWrite(S2MPS13_ADDR, BUCK4_OUT, WR_BUCK_VOLT(CONFIG_PM_VDD_INT));
+
+	/* BUCK6 : set pwm mode */
+	IIC0_ERead(S2MPS13_ADDR, BUCK6_CTRL, &buck6_ctrl);
+	buck6_ctrl |= (PWM_MODE << MODE_B);
+	IIC0_EWrite(S2MPS13_ADDR, BUCK6_CTRL, buck6_ctrl);
+
 	IIC0_EWrite(S2MPS13_ADDR, BUCK6_OUT, WR_BUCK_VOLT(CONFIG_PM_VDD_G3D));
+
+	/* BUCK6 : set auto mode */
+	IIC0_ERead(S2MPS13_ADDR, BUCK6_CTRL, &buck6_ctrl);
+	buck6_ctrl &= ~(PWM_MODE << MODE_B);
+	buck6_ctrl |= (AUTO_MODE << MODE_B);
+	IIC0_EWrite(S2MPS13_ADDR, BUCK6_CTRL, buck6_ctrl);
 }
 
 void pmic_enable_peric_dev(void)
