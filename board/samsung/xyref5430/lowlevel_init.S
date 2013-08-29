@@ -31,6 +31,13 @@
 #define GPF5_CON		0x0280
 #define GPF5_DAT		0x0284
 
+/* cpu_state flag */
+#define RESET			(1 << 0)
+#define RESERVED		(1 << 1)
+#define HOTPLUG			(1 << 2)
+#define C2_STATE		(1 << 3)
+#define SWITCH			(1 << 4)
+
 _TEXT_BASE:
 	.word	CONFIG_SYS_TEXT_BASE
 
@@ -85,6 +92,9 @@ lowlevel_init:
 	cmp	r1, r2			/* compare r1, r2 */
 	beq	1f			/* r0 == r1 then skip sdram init */
 
+	bl	set_cpu_state
+
+	/* relocate nscode to non-secure region */
 	bl	relocate_code
 
 #if defined(CONFIG_PM)
@@ -106,6 +116,9 @@ lowlevel_init:
 wakeup_reset:
 	bl	read_om
 
+	bl	set_cpu_state
+
+	/* relocate nscode to non-secure region */
 	bl	relocate_code
 
 	/* If eMMC booting */
@@ -169,6 +182,18 @@ read_om:
 
 	mov	pc, lr
 
+set_cpu_state:
+	/* read boot cluster */
+	adr	r0, _cpu_state
+	mrc	p15, 0, r1, c0, c0, 5	@ read MPIDR
+	ubfx	r1, r1, #8, #4		@ r1 = cluster id
+
+	/* set reset flag at _cpu_state of boot cpu */
+	ldr	r2, =RESET
+	str	r2, [r0, r1, lsl #4]
+
+	mov	pc, lr
+
 .globl smc_image_info_base
 smc_image_info_base:
 	.word CONFIG_SMC_IMAGE_INFORM_BASE
@@ -202,12 +227,6 @@ relocate_code:
  * - below code is copied to CONFIG_PHY_IRAM_NS_BASE, which is non-secure memory.
  */
 
-#define RESET			(1 << 0)
-#define RESERVED		(1 << 1)
-#define HOTPLUG			(1 << 2)
-#define C2_STATE		(1 << 3)
-#define SWITCH			(1 << 4)
-
 nscode_base:
 	b	1f
 	nop				@ for backward compatibility
@@ -228,7 +247,7 @@ _cpu_state:
 	.word	HOTPLUG			@ CLUSTER0_CORE1_STATE
 	.word	HOTPLUG			@ CLUSTER0_CORE2_STATE
 	.word	HOTPLUG			@ CLUSTER0_CORE3_STATE
-	.word	RESET			@ CLUSTER1_CORE0_STATE
+	.word	HOTPLUG			@ CLUSTER1_CORE0_STATE
 	.word	HOTPLUG			@ CLUSTER1_CORE1_STATE
 	.word	HOTPLUG			@ CLUSTER1_CORE2_STATE
 	.word	HOTPLUG			@ CLUSTER1_CORE3_STATE
