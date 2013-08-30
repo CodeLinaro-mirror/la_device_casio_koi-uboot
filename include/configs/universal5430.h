@@ -383,6 +383,9 @@
 #define CONFIG_SMC_IMAGE_INFORM_BASE	(CONFIG_PHY_IRAM_NS_BASE + \
 						nscode_end - nscode_base + \
 						CONFIG_SECOND_BOOT_INFORM_SIZE)
+/* Offset for pmu reset status */
+#define RST_STAT_OFFSET			0x404
+
 /* RST_STAT */
 #define SWRESET			(1 << 29)
 #define WRESET			(1 << 28)
