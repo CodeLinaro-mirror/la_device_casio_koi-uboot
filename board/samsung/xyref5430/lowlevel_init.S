@@ -47,6 +47,9 @@ lowlevel_init:
 	ldr	sp, =CONFIG_IRAM_STACK
 	stmdb	r13!, {ip,lr}
 
+	/* check warm reset status */
+	bl	check_warm_reset
+
 	/* check reset status */
 	ldr	r0, =(EXYNOS5430_POWER_BASE + INFORM1_OFFSET)
 	ldr	r1, [r0]
@@ -191,6 +194,19 @@ set_cpu_state:
 	/* set reset flag at _cpu_state of boot cpu */
 	ldr	r2, =RESET
 	str	r2, [r0, r1, lsl #4]
+
+	mov	pc, lr
+
+check_warm_reset:
+	/* check reset status */
+	ldr	r0, =(EXYNOS5430_POWER_BASE + RST_STAT_OFFSET)
+	ldr	r1, [r0]
+	and	r1, r1, #WRESET
+	cmp	r1, #WRESET		@ check warm reset
+	/* clear reset_status */
+	ldreq	r0, =(EXYNOS5430_POWER_BASE + INFORM1_OFFSET)
+	moveq	r1, #0x0
+	streq	r1, [r0]
 
 	mov	pc, lr
 
