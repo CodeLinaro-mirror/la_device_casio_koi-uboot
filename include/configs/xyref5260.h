@@ -362,6 +362,9 @@
 /* Base address for secondary boot information */
 #define CONFIG_SECONDARY_BOOT_INFORM_BASE       (CONFIG_SYS_TEXT_BASE - 0x8)
 
+/* Offset for pmu reset status */
+#define RST_STAT_OFFSET			0x404
+
 /* RST_STAT */
 #define SWRESET			(1 << 29)
 #define WRESET			(1 << 28)
