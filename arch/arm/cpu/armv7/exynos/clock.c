@@ -1135,20 +1135,6 @@ static unsigned long exynos5430_get_mmc_clk(int dev_index)
 	 * CLK_DIV_TOP_FSYS1
 	 * SCLK_MMC2_B_RATIO[11:4], SCLK_MMC2_A_RATIO[3:0]
 	 */
-	if (dev_index == 0) {
-		ratio = (unsigned int)&clk->clk_div_top_fsys0;
-		/* get SCLK_FSYS_MMC0_SDCLKIN_A_RATIO */
-		ratio_a = (ratio >> 12) & 0xf;
-		/* get SCLK_FSYS_MMC0_SDCLKIN_B_RATIO */
-		ratio_b = (ratio >> 16) & 0xff;
-	} else {
-		ratio = (unsigned int)&clk->clk_div_top_fsys1;
-		/* get SCLK_FSYS_MMCx_SDCLKIN_A_RATIO */
-		ratio_a = (ratio >> ((dev_index - 1) * 12)) & 0xf;
-		/* get SCLK_FSYS_MMCx_SDCLKIN_B_RATIO */
-		ratio_b = (ratio >> ((dev_index - 1) * 16)) & 0xff;
-	}
-
 	if (dev_index < 2) {
 		ratio = readl(&clk->clk_div_top_fsys0);
 		/* get SCLK_MMCx_A_RATIO */
