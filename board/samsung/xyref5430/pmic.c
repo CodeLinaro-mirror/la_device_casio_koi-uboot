@@ -271,6 +271,7 @@ void IIC0_ERead(unsigned char ChipId,
 void pmic_init(void)
 {
 	unsigned char pmic_id;
+	unsigned char rtc_ctrl;
 	unsigned char ldo_ctrl;
 	unsigned char buck6_ctrl;
 
@@ -278,6 +279,11 @@ void pmic_init(void)
 
 	/* read pmic revision number */
 	IIC0_ERead(S2MPS13_ADDR, PMIC_ID, &pmic_id);
+
+	/* enable low_jitter, 32kHz BT, CP, AP at RTC_BUF */
+	IIC0_ERead(S2MPS13_ADDR, RTC_BUF, &rtc_ctrl);
+	rtc_ctrl |= (LOW_JITTER_EN | BT_32KHZ_EN | CP_32KHZ_EN | AP_32KHZ_EN);
+	IIC0_EWrite(S2MPS13_ADDR, RTC_BUF, rtc_ctrl);
 
 	/* power control for peri device */
 	/* enable LDO6 : VDD_HSIF_1.0V_AP */

@@ -66,6 +66,7 @@ static void display_pmic_info(void)
 {
 #if defined(CONFIG_PM)
 	unsigned char pmic_id = 0;
+	unsigned char rtc_ctrl = 0;
 	unsigned char read_vol_mif = 0;
 	unsigned char read_vol_egl = 0;
 	unsigned char read_vol_kfc = 0;
@@ -77,6 +78,7 @@ static void display_pmic_info(void)
 
 	/* Read PMIC register value */
 	IIC0_ERead(S2MPS13_ADDR, PMIC_ID, &pmic_id);
+	IIC0_ERead(S2MPS13_ADDR, RTC_BUF, &rtc_ctrl);
 	IIC0_ERead(S2MPS13_ADDR, LDO6_CTRL, &ldo6);
 	IIC0_ERead(S2MPS13_ADDR, LDO7_CTRL, &ldo7);
 	IIC0_ERead(S2MPS13_ADDR, LDO19_CTRL, &ldo19);
@@ -103,6 +105,8 @@ static void display_pmic_info(void)
 	printf("KFC: %dmV\t\n", RD_BUCK_VOLT((unsigned int)read_vol_kfc));
 	printf("INT: %dmV\t", RD_BUCK_VOLT((unsigned int)read_vol_int));
 	printf("G3D: %dmV\t\n", RD_BUCK_VOLT((unsigned int)read_vol_g3d));
+	/* print rtc_buf register value */
+	printf("RTC_BUF: 0x%x\n", rtc_ctrl);
 	/* print ldo register value */
 	printf("LDO6: 0x%x, LDO7: 0x%x\n", ldo6, ldo7);
 	printf("LDO19: 0x%x, LDO20: 0x%x\n", ldo19, ldo20);

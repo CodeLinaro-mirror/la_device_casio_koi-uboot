@@ -50,6 +50,7 @@
 
 /* S2MPA01 Register Address */
 #define PMIC_ID		0x00
+#define RTC_BUF		0x0C
 #define BUCK1_CTRL	0x19
 #define BUCK1_OUT	0x1A
 #define BUCK2_CTRL	0x1B
@@ -111,6 +112,14 @@
 /* AVP(Adaptive Voltage position) */
 #define ACP_OFF			(0x0)
 #define ACP_ON			(0x1)
+
+/*
+ * RTC_BUF
+ */
+#define LOW_JITTER_EN		(0x1 << 4)
+#define BT_32KHZ_EN		(0x1 << 2)
+#define CP_32KHZ_EN		(0x1 << 1)
+#define AP_32KHZ_EN		(0x1 << 0)
 
 extern void pmic_init(void);
 extern void IIC0_ERead(unsigned char ChipId,
