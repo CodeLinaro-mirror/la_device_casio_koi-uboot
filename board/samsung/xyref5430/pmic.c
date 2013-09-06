@@ -272,6 +272,7 @@ void pmic_init(void)
 {
 	unsigned char pmic_id;
 	unsigned char rtc_ctrl;
+	unsigned char wrstbi_ctrl;
 	unsigned char ldo_ctrl;
 	unsigned char buck6_ctrl;
 
@@ -284,6 +285,11 @@ void pmic_init(void)
 	IIC0_ERead(S2MPS13_ADDR, RTC_BUF, &rtc_ctrl);
 	rtc_ctrl |= (LOW_JITTER_EN | BT_32KHZ_EN | CP_32KHZ_EN | AP_32KHZ_EN);
 	IIC0_EWrite(S2MPS13_ADDR, RTC_BUF, rtc_ctrl);
+
+	/* enable WRSTBI detection */
+	IIC0_ERead(S2MPS13_ADDR, WRSTBI_CTRL, &wrstbi_ctrl);
+	wrstbi_ctrl |= WRSTBI_EN;
+	IIC0_EWrite(S2MPS13_ADDR, WRSTBI_CTRL, wrstbi_ctrl);
 
 	/* power control for peri device */
 	/* enable LDO6 : VDD_HSIF_1.0V_AP */
