@@ -198,7 +198,7 @@ void system_clock_init()
 
 	/* CLK_DIV_TOP_FSYS0, 1 */
 	writel(0x34003, &clk_top->clk_div_top_fsys0);
-	writel(0x0, &clk_top->clk_div_top_fsys1);
+	writel(0x34000, &clk_top->clk_div_top_fsys1);
 
 	/* CLK_DIV_TOP_PERI0, 1 */
 	writel(0x70070, &clk_top->clk_div_top_peri0);
