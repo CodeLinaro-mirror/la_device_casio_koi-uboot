@@ -895,8 +895,8 @@ static void exynos5260_set_mmc_clk(int dev_index, unsigned int div)
 		/* set SCLK_FSYS_MMCx_SDCLKIN_A_RATIO for div_1 */
 		ratio &= ~(0xf << ((dev_index - 1) * 12));
 		/* get SCLK_FSYS_MMCx_SDCLKIN_B_RATIO */
-		ratio &= ~(0xff << ((dev_index - 1) * 16));
-		ratio |= ((div & 0xff) << ((dev_index - 1) * 16));
+		ratio &= ~(0xff << (((dev_index - 1) * 12) + 4));
+		ratio |= ((div & 0xff) << (((dev_index - 1) * 12) + 4));
 	}
 
 	writel(ratio, addr);
@@ -1073,17 +1073,17 @@ static unsigned long exynos5260_get_mmc_clk(int dev_index)
 	 * SCLK_FSYS_MMC1_SDCLKIN_A_RATIO[3:0]
 	 */
 	if (dev_index == 0) {
-		ratio = (unsigned int)&clk->clk_div_top_fsys0;
+		ratio = readl(&clk->clk_div_top_fsys0);
 		/* get SCLK_FSYS_MMC0_SDCLKIN_A_RATIO */
 		ratio_a = (ratio >> 12) & 0xf;
 		/* get SCLK_FSYS_MMC0_SDCLKIN_B_RATIO */
 		ratio_b = (ratio >> 16) & 0xff;
 	} else {
-		ratio = (unsigned int)&clk->clk_div_top_fsys1;
+		ratio = readl(&clk->clk_div_top_fsys1);
 		/* get SCLK_FSYS_MMCx_SDCLKIN_A_RATIO */
 		ratio_a = (ratio >> ((dev_index - 1) * 12)) & 0xf;
 		/* get SCLK_FSYS_MMCx_SDCLKIN_B_RATIO */
-		ratio_b = (ratio >> ((dev_index - 1) * 16)) & 0xff;
+		ratio_b = (ratio >> (((dev_index - 1) * 12) + 4)) & 0xff;
 	}
 
 	return (sclk / (ratio_a + 1)) / (ratio_b + 1);
