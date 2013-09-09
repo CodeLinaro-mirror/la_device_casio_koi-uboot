@@ -353,23 +353,17 @@ void pmic_init(void)
 
 void pmic_enable_peric_dev(void)
 {
-	unsigned char pmic_id;
 	unsigned char ldo_ctrl;
 
 	IIC0_ESetport();
 
-	/* read pmic revision number */
-	IIC0_ERead(S2MPS13_ADDR, PMIC_ID, &pmic_id);
+	/* enable LDO19 : VCC_1.8V_PERI */
+	IIC0_ERead(S2MPS13_ADDR, LDO19_CTRL, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS13_ADDR, LDO19_CTRL, ldo_ctrl);
 
-	if (pmic_id == REV_00) {
-		/* enable LDO19 : VCC_1.8V_PERI */
-		IIC0_ERead(S2MPS13_ADDR, LDO19_CTRL, &ldo_ctrl);
-		ldo_ctrl |= OUTPUT_PWREN_ON;
-		IIC0_EWrite(S2MPS13_ADDR, LDO19_CTRL, ldo_ctrl);
-
-		/* enable LDO20 : VCC_2.8V_PERI */
-		IIC0_ERead(S2MPS13_ADDR, LDO20_CTRL, &ldo_ctrl);
-		ldo_ctrl |= OUTPUT_PWREN_ON;
-		IIC0_EWrite(S2MPS13_ADDR, LDO20_CTRL, ldo_ctrl);
-	}
+	/* enable LDO20 : VCC_2.8V_PERI */
+	IIC0_ERead(S2MPS13_ADDR, LDO20_CTRL, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS13_ADDR, LDO20_CTRL, ldo_ctrl);
 }
