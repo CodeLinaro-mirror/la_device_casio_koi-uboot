@@ -98,6 +98,9 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 #ifdef CONFIG_CPU_EXYNOS5410
 	struct exynos5410_clock *clk =
 		(struct exynos5_clock *)samsung_get_base_clock();
+#elif defined(CONFIG_CPU_EXYNOS5412)
+	struct exynos5412_clock *clk =
+		(struct exynos5412_clock *)samsung_get_base_clock();
 #else
 	struct exynos5_clock *clk =
 		(struct exynos5_clock *)samsung_get_base_clock();
@@ -121,7 +124,7 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 		r = readl(&clk->vpll_con0);
 		k = readl(&clk->vpll_con1);
 		break;
-#ifdef CONFIG_CPU_EXYNOS5410
+#if defined(CONFIG_CPU_EXYNOS5410) || defined(CONFIG_CPU_EXYNOS5412)
 	case KPLL:
 		r = readl(&clk->kpll_con0);
 		break;
@@ -130,6 +133,9 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 		break;
 	case CPLL:
 		r = readl(&clk->cpll_con0);
+		break;
+	case SPLL:
+		r = readl(&clk->spll_con0);
 		break;
 #endif
 	default:
@@ -145,7 +151,7 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 	 */
 	if (pllreg == APLL || pllreg == MPLL ||
 			pllreg == KPLL || pllreg == BPLL ||
-			pllreg == CPLL)
+			pllreg == CPLL || pllreg == SPLL)
 		mask = 0x3ff;
 	else
 		mask = 0x1ff;
@@ -168,7 +174,7 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 		/* FOUT = (MDIV + K / 1024) * FIN / (PDIV * 2^SDIV) */
 		fout = (m + k / 1024) * (freq / (p * (1 << s)));
 	} else {
-#ifdef CONFIG_CPU_EXYNOS5410
+#if defined(CONFIG_CPU_EXYNOS5410) || defined(CONFIG_CPU_EXYNOS5412)
 		s += 1;
 #else
 		if (s < 1)
@@ -584,8 +590,20 @@ static unsigned long exynos5_get_uart_clk(int dev_index)
 	 * UART5_SEL [23:20]
 	 */
 	sel = readl(&clk->src_peric0);
+#if defined(CONFIG_CPU_EXYNOS5412)
+	sel = (sel >> ((dev_index + 1) << 2)) & 0xf;
+#else
 	sel = (sel >> (dev_index << 2)) & 0xf;
+#endif
 
+#if defined(CONFIG_CPU_EXYNOS5412)
+	if (sel == 0x3)
+		sclk = get_pll_clk(MPLL);
+	else if (sel == 0x6)
+		sclk = get_pll_clk(EPLL);
+	else
+		return 0;
+#else
 	if (sel == 0x6)
 		sclk = get_pll_clk(MPLL);
 	else if (sel == 0x7)
@@ -596,7 +614,7 @@ static unsigned long exynos5_get_uart_clk(int dev_index)
 		sclk = get_pll_clk(CPLL);
 	else
 		return 0;
-
+#endif
 	/*
 	 * CLK_DIV_PERIC0
 	 * UART0_RATIO [3:0]
@@ -607,7 +625,11 @@ static unsigned long exynos5_get_uart_clk(int dev_index)
 	 * UART5_RATIO [23:20]
 	 */
 	ratio = readl(&clk->div_peric0);
+#if defined(CONFIG_CPU_EXYNOS5412)
+	ratio = (ratio >> ((dev_index + 2) << 2)) & 0xf;
+#else
 	ratio = (ratio >> (dev_index << 2)) & 0xf;
+#endif
 
 	uclk = sclk / (ratio + 1);
 
@@ -748,7 +770,7 @@ static unsigned long exynos5_get_usbdrd_clk(void)
 	sel = readl(&clk->src_fsys);
 	sel = (sel >> 28) & 0xf;
 
-#ifdef CONFIG_CPU_EXYNOS5410
+#if defined(CONFIG_CPU_EXYNOS5410) || defined(CONFIG_CPU_EXYNOS5412)
 	sclk = 24000000;
 #else
 	if (sel == 0x0)
@@ -847,13 +869,28 @@ static void exynos5_set_mmc_clk(int dev_index, unsigned int div)
 	 * MMC2_PRE_RATIO [15:8], MMC3_PRE_RATIO [31:24]
 	 * MMC2_RATIO [3:0],	  MMC3_RATIO [16:19]
 	 */
+#if defined(CONFIG_CPU_EXYNOS5412)
+	addr = (unsigned int)&clk->div_fsys1;
+#else
 	if (dev_index < 2) {
 		addr = (unsigned int)&clk->div_fsys1;
 	} else {
 		addr = (unsigned int)&clk->div_fsys2;
 		dev_index -= 2;
 	}
+#endif
 
+#if defined(CONFIG_CPU_EXYNOS5412)
+	val = readl(addr);
+	if (dev_index == 0) {
+		val &= ~(0x3ff);
+		val |= (div & 0x3ff);
+	} else {
+		val &= ~(((0x3ff) << dev_index * 10));
+		val |= ((div & 0x3ff) << (dev_index * 10));
+	}
+	writel(val, addr);
+#else
 	val = readl(addr);
 	/* clear MMCx_PRE_RATIO */
 	val &= ~(0xff << ((dev_index << 4) + 8));
@@ -861,6 +898,7 @@ static void exynos5_set_mmc_clk(int dev_index, unsigned int div)
 	val &= ~(0xff << (dev_index << 4));
 	val |= (div & 0xff) << ((dev_index << 4) + 8);
 	writel(val, addr);
+#endif
 }
 
 /* exynos5260: set the mmc clock */
@@ -1002,8 +1040,22 @@ static unsigned long exynos5_get_mmc_clk(int dev_index)
 	unsigned long sclk;
 
 	sel = readl(&clk->src_fsys);
+#if defined(CONFIG_CPU_EXYNOS5412)
+	sel = (sel >> ((dev_index + 2) << 2)) & 0xf;
+#else
 	sel = (sel >> (dev_index << 2)) & 0xf;
+#endif
 
+#if defined(CONFIG_CPU_EXYNOS5412)
+	if (sel == 0x3)
+		sclk = get_pll_clk(MPLL);
+	else if (sel == 0x4)
+		sclk = get_pll_clk(SPLL);
+	else if (sel == 0x6)
+		sclk = get_pll_clk(EPLL);
+	else
+		return 0;
+#else
 	if (sel == 0x6)
 		sclk = get_pll_clk(MPLL);
 	else if (sel == 0x7)
@@ -1012,6 +1064,7 @@ static unsigned long exynos5_get_mmc_clk(int dev_index)
 		sclk = get_pll_clk(VPLL);
 	else
 		return 0;
+#endif
 
 	/*
 	 * CLK_DIV_FSYS1
@@ -1021,20 +1074,33 @@ static unsigned long exynos5_get_mmc_clk(int dev_index)
 	 * MMC2_PRE_RATIO [15:8], MMC3_PRE_RATIO [31:24]
 	 * MMC2_RATIO [3:0],	  MMC3_RATIO [16:19]
 	 */
+#if defined(CONFIG_CPU_EXYNOS5412)
+	addr = (unsigned int)&clk->div_fsys1;
+#else
 	if (dev_index < 2) {
 		addr = (unsigned int)&clk->div_fsys1;
 	} else {
 		addr = (unsigned int)&clk->div_fsys2;
 		dev_index -= 2;
 	}
+#endif
 
 	ratio = readl(addr);
+#if defined(CONFIG_CPU_EXYNOS5412)
+	if (dev_index == 0)
+		ratio = ratio & 0x3ff;
+	else
+		ratio = (ratio >> (dev_index * 10)) & 0x3ff;
+
+	return sclk / (ratio + 1);
+#else
 	/* get MMCx_PRE_RATIO */
 	pre_ratio = (ratio >> ((dev_index << 4) + 8)) & 0xff;
 	/* get MMCx_RATIO */
 	ratio = (ratio >> (dev_index << 4)) & 0xff;
 
 	return (sclk / (pre_ratio + 1)) / (ratio + 1);
+#endif
 }
 
 /* exynos5260: get the mmc clock */
