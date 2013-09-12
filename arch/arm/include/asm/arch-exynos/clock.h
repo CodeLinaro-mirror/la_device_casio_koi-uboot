@@ -1520,6 +1520,176 @@ struct exynos5430_clock_cpif {
 	unsigned char	res15[0xf8];
 	unsigned int	clkout_cmu_cpif;			/* 0x13B9_0C00 */
 };
+
+struct exynos5412_clock {
+	unsigned int	apll_lock;			/* 0x1001_0000 */
+	unsigned char	res1[0xfc];
+	unsigned int	apll_con0;			/* 0x1001_0100 */
+	unsigned int	apll_con1;			/* 0x1001_0104 */
+	unsigned char	res2[0xf8];
+	unsigned int	src_cpu;			/* 0x1001_0200 */
+	unsigned char	res3[0x2fc];
+	unsigned int	div_cpu0;			/* 0x1001_0500 */
+	unsigned int	div_cpu1;			/* 0x1001_0504 */
+	unsigned char	res4[0x4f8];
+	unsigned int	clkout_cmu_cpu;			/* 0x1001_0A00 */
+	unsigned char	res5[0x37fc];
+	unsigned int	src_core0;			/* 0x1001_4200 */
+	unsigned int	src_core1;			/* 0x1001_4204 */
+	unsigned char	res6[0x2fc];
+	unsigned int	div_cperi1;			/* 0x1001_4504 */
+	unsigned char	res7[0x4f8];
+	unsigned int	clkout_cmu_core;		/* 0x1001_4A00 */
+	unsigned char	res8[0x3afc];
+	unsigned int	div_g2d;			/* 0x1001_8500 */
+	unsigned char	res9[0x3DFC];
+	unsigned int	div_isp0;			/* 0x1001_C300 */
+	unsigned int	div_isp1;			/* 0x1001_C304 */
+	unsigned int	div_isp2;			/* 0x1001_C308 */
+	unsigned char	res91[0x3D14];
+	unsigned int	cpll_lock;			/* 0x1002_0020 */
+	unsigned char	res10[0xc];
+	unsigned int	dpll_lock;			/* 0x1002_0030 */
+	unsigned char	res11[0xc];
+	unsigned int	epll_lock;			/* 0x1002_0040 */
+	unsigned char	res12[0xc];
+	unsigned int	rpll_lock;			/* 0x1002_0050 */
+	unsigned char	res13[0xc];
+	unsigned int	ipll_lock;			/* 0x1002_0060 */
+	unsigned char	res14[0xc];
+	unsigned int	spll_lock;			/* 0x1002_0070 */
+	unsigned char	res15[0xc];
+	unsigned int	vpll_lock;			/* 0x1002_0080 */
+	unsigned char	res16[0xc];
+	unsigned int	mpll_lock;			/* 0x1002_0090 */
+	unsigned int	tpll_lock;			/* 0x1002_0094 */
+	unsigned char	res17[0x88];
+	unsigned int	cpll_con0;			/* 0x1002_0120 */
+	unsigned int	cpll_con1;			/* 0x1002_0124 */
+	unsigned int	dpll_con0;			/* 0x1002_0128 */
+	unsigned int	dpll_con1;			/* 0x1002_012C */
+	unsigned int	epll_con0;			/* 0x1002_0130 */
+	unsigned int	epll_con1;			/* 0x1002_0134 */
+	unsigned int	epll_con2;			/* 0x1002_0138 */
+	unsigned char	res18[0x4];
+	unsigned int	rpll_con0;			/* 0x1002_0140 */
+	unsigned int	rpll_con1;			/* 0x1002_0144 */
+	unsigned int	rpll_con2;			/* 0x1002_0148 */
+	unsigned char	res19[0x4];
+	unsigned int	ipll_con0;			/* 0x1002_0150 */
+	unsigned int	ipll_con1;			/* 0x1002_0154 */
+	unsigned char	res20[0x8];
+	unsigned int	spll_con0;			/* 0x1002_0160 */
+	unsigned int	spll_con1;			/* 0x1002_0164 */
+	unsigned char	res21[0x8];
+	unsigned int	vpll_con0;			/* 0x1002_0170 */
+	unsigned int	vpll_con1;			/* 0x1002_0174 */
+	unsigned char	res22[0x8];
+	unsigned int	mpll_con0;			/* 0x1002_0180 */
+	unsigned int	mpll_con1;			/* 0x1002_0184 */
+	unsigned char	res231[0x8];
+	unsigned int	tpll_con0;			/* 0x1002_0190 */
+	unsigned int	tpll_con1;			/* 0x1002_0194 */
+	unsigned char	res232[0x68];
+	unsigned int	src_top0;			/* 0x1002_0200 */
+	unsigned int	src_top1;			/* 0x1002_0204 */
+	unsigned int	src_top2;			/* 0x1002_0208 */
+	unsigned int	src_top3;			/* 0x1002_020C */
+	unsigned int	src_top4;			/* 0x1002_0210 */
+	unsigned int	src_top5;			/* 0x1002_0214 */
+	unsigned int	src_top6;			/* 0x1002_0218 */
+	unsigned int	src_top7;			/* 0x1002_021C */
+	unsigned int	src_top8;			/* 0x1002_0220 */
+	unsigned int	src_top9;			/* 0x1002_0224 */
+	unsigned char	res24[0x4];
+	unsigned int	src_disp10;			/* 0x1002_022C */
+	unsigned char	res25[0x10];
+	unsigned int	src_mau;			/* 0x1002_0240 */
+	unsigned int	src_fsys;			/* 0x1002_0244 */
+	unsigned char	res26[0x8];
+	unsigned int	src_peric0;			/* 0x1002_0250 */
+	unsigned int	src_peric1;			/* 0x1002_0254 */
+	unsigned char	res27[0x18];
+	unsigned int	src_isp;			/* 0x1002_0270 */
+	unsigned char	res28[0xC];
+	unsigned int	src_top10;			/* 0x1002_0280 */
+	unsigned int	src_top11;			/* 0x1002_0284 */
+	unsigned int	src_top12;			/* 0x1002_0288 */
+	unsigned char	res29[0x274];
+	unsigned int	div_top0;			/* 0x1002_0500 */
+	unsigned int	div_top1;			/* 0x1002_0504 */
+	unsigned int	div_top2;			/* 0x1002_0508 */
+	unsigned int	div_top3;			/* 0x1002_050C */
+	unsigned char	res30[0x1C];
+	unsigned int	div_disp10;			/* 0x1002_052C */
+	unsigned char	res31[0x14];
+	unsigned int	div_mau;			/* 0x1002_0544 */
+	unsigned int	div_fsys0;			/* 0x1002_0548 */
+	unsigned int	div_fsys1;			/* 0x1002_054C */
+	unsigned int	div_fsys2;			/* 0x1002_0550 */
+	unsigned int	div_fsys3;			/* 0x1002_0554 */
+	unsigned int	div_peric0;			/* 0x1002_0558 */
+	unsigned int	div_peric1;			/* 0x1002_055C */
+	unsigned int	div_peric2;			/* 0x1002_0560 */
+	unsigned int	div_peric3;			/* 0x1002_0564 */
+	unsigned int	div_peric4;			/* 0x1002_0568 */
+	unsigned char	res32[0x14];
+	unsigned int	div_s_isp0;			/* 0x1002_0580 */
+	unsigned int	div_s_isp1;			/* 0x1002_0584 */
+	unsigned char	res33[0x8];
+	unsigned int	div2_ratio0;			/* 0x1002_0590 */
+	unsigned char	res34[0xc];
+	unsigned int	div4_ratio;			/* 0x1002_05A0 */
+	unsigned char	res35[0x45c];
+	unsigned int	clkout_cmu_top;			/* 0x1002_0A00 */
+	unsigned char	res36[0xfc];
+	unsigned int	wdrex0_pause;			/* 0x1002_0B00 */
+	unsigned int	wdrex1_pause;			/* 0x1002_0B04 */
+	unsigned int	wdrex2_pause;			/* 0x1002_0B08 */
+	unsigned int	wdrex3_pause;			/* 0x1002_0B0C */
+	unsigned char	res361[0xf500];
+	unsigned int	xpll_lock;			/* 0x1003_0010 */
+	unsigned char	res37[0xfc];
+	unsigned int	xpll_con0;			/* 0x1003_0110 */
+	unsigned int	xpll_con1;			/* 0x1003_0114 */
+	unsigned char	res38[0xe8];
+	unsigned int	src_cdrex;			/* 0x1003_0200 */
+	unsigned char	res39[0x1fc];
+	unsigned int	mux_stat_cdrex;			/* 0x1003_0400 */
+	unsigned char	res40[0xfc];
+	unsigned int	div_cdrex0;			/* 0x1003_0500 */
+	unsigned int	div_cdrex1;			/* 0x1003_0504 */
+	unsigned char	res41[0x414];
+	unsigned int	pause;				/* 0x1003_091C */
+	unsigned char	res412[0xe0];
+	unsigned int	clkout_cmu_cdrex;		/* 0x1003_0A00 */
+        unsigned char	res42[0xc];
+	unsigned int	lpddr3phy_ctrl;			/* 0x1003_0A10 */
+	unsigned int	lpddr3phy_con0;			/* 0x1003_0A14 */
+	unsigned int	lpddr3phy_con1;			/* 0x1003_0A18 */
+	unsigned int	lpddr3phy_con2;			/* 0x1003_0A1C */
+	unsigned int	lpddr3phy_con3;			/* 0x1003_0A20 */
+	unsigned int	lpddr3phy_con4;			/* 0x1003_0A24 */
+	unsigned int	lpddr3phy_con5;			/* 0x1003_0A28 */
+	unsigned char	res43[0x35E4];
+	unsigned int	bpll_lock;			/* 0x1003_4010 */
+	unsigned char	res44[0xfc];
+	unsigned int	bpll_con0;			/* 0x1003_4110 */
+	unsigned int	bpll_con1;			/* 0x1003_4114 */
+	unsigned char	res45[0xe8];
+	unsigned int	src_cci;			/* 0x1003_4200 */
+	unsigned char	res46[0x2fc];
+	unsigned int	div_cci0;			/* 0x1003_4500 */
+	unsigned char	res461[0x3afc];
+	unsigned int	kpll_lock;			/* 0x1003_8000 */
+	unsigned char	res47[0xfc];
+	unsigned int	kpll_con0;			/* 0x1003_8100 */
+	unsigned int	kpll_con1;			/* 0x1003_8104 */
+	unsigned char	res48[0xf8];
+	unsigned int	src_kfc;			/* 0x1003_8200 */
+	unsigned char	res49[0x2fc];
+	unsigned int	div_kfc0;			/* 0x1003_8500 */
+};
 #endif
 
 #endif
