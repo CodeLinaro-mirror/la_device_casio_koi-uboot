@@ -1110,6 +1110,7 @@ extern unsigned int __machine_arch_type;
 #define MACH_TYPE_SMDK5250             3825
 #define MACH_TYPE_XYREF5260            3901
 #define MACH_TYPE_SMDK5410             4151
+#define MACH_TYPE_SMDK5412             8002
 #define MACH_TYPE_XYREF5430            8003
 
 #ifdef CONFIG_ARCH_EBSA110
