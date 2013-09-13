@@ -28,6 +28,8 @@
 
 static void exynos5_uart_config(int peripheral)
 {
+	struct exynos5412_gpio_part4 *gpio4 =
+		(struct exynos5412_gpio_part4 *) samsung_get_base_gpio_part4();
 	struct exynos5_gpio_part1 *gpio1 =
 		(struct exynos5_gpio_part1 *) samsung_get_base_gpio_part1();
 	struct exynos5260_gpio_part3 *gpio3 =
@@ -37,9 +39,15 @@ static void exynos5_uart_config(int peripheral)
 
 	switch (peripheral) {
 	case PERIPH_ID_UART0:
-		bank = &gpio1->a0;
-		start = 0;
-		count = 4;
+		if(s5p_cpu_id == 0x5412) {
+			bank = &gpio4->a0;
+			start = 0;
+			count = 4;
+		} else {
+			bank = &gpio1->a0;
+			start = 0;
+			count = 4;
+		}
 		break;
 	case PERIPH_ID_UART1:
 		if((s5p_cpu_id == 0x5250) && (s5p_get_cpu_rev() >= 0x1)) {
@@ -49,6 +57,10 @@ static void exynos5_uart_config(int peripheral)
 		} else if(s5p_cpu_id == 0x5260) {
 			bank = &gpio1->a1;
 			start = 0;
+			count = 4;
+		} else if(s5p_cpu_id == 0x5412) {
+			bank = &gpio4->a0;
+			start = 4;
 			count = 4;
 		} else {
 			bank = &gpio1->a0;
@@ -61,6 +73,10 @@ static void exynos5_uart_config(int peripheral)
 			bank = &gpio1->a1;
 			start = 4;
 			count = 2;
+		} else if(s5p_cpu_id == 0x5412) {
+			bank = &gpio4->a1;
+			start = 0;
+			count = 4;
 		} else {
 			bank = &gpio1->a1;
 			start = 0;
@@ -72,6 +88,10 @@ static void exynos5_uart_config(int peripheral)
 			bank = &gpio3->z1;
 			start = 0;
 			count = 4;
+		} else if(s5p_cpu_id == 0x5412) {
+			bank = &gpio4->a1;
+			start = 4;
+			count = 2;
 		}
 		break;
 	}
@@ -164,6 +184,73 @@ static int exynos5_mmc_config(int peripheral, int flags)
 		s5p_gpio_cfg_pin(bank, i, GPIO_FUNC(0x2));
 		s5p_gpio_set_pull(bank, i, GPIO_PULL_UP);
 		s5p_gpio_set_drv(bank, i, GPIO_DRV_4X);
+	}
+	return 0;
+}
+
+static int exynos5412_mmc_config(int peripheral, int flags)
+{
+	struct exynos5412_gpio_part2 *gpio2 =
+		(struct exynos5412_gpio_part2 *) samsung_get_base_gpio_part2();
+	struct s5p_gpio_bank *bank, *bank_data, *bank_ext;
+	int i, bank_bit, bank_data_bit, bank_ext_bit;
+
+	switch (peripheral) {
+	case PERIPH_ID_SDMMC0:
+		bank = &gpio2->c0;
+		bank_data = &gpio2->c0;
+		bank_ext = &gpio2->c3;
+		bank_bit = 0;
+		bank_data_bit = 3;
+		bank_ext_bit = 0;
+		break;
+	case PERIPH_ID_SDMMC1:
+		bank = &gpio2->c1;
+		bank_data = &gpio2->c1;
+		bank_ext = &gpio2->d1;
+		bank_bit = 0;
+		bank_data_bit = 3;
+		bank_ext_bit = 4;
+		break;
+	case PERIPH_ID_SDMMC2:
+		bank = &gpio2->c2;
+		bank_data = &gpio2->c2;
+		bank_ext = NULL;
+		bank_bit = 0;
+		bank_data_bit = 3;
+		bank_ext_bit = 0;
+		break;
+	default:
+		debug("%s: invalid peripheral %d", __func__, peripheral);
+		return -1;
+	}
+	if ((flags & PINMUX_FLAG_8BIT_MODE) && !bank_ext) {
+		debug("SDMMC device %d does not support 8bit mode",
+				peripheral);
+		return -1;
+	}
+
+	s5p_gpio_cfg_pin(bank, 2, GPIO_FUNC(0x1));
+	s5p_gpio_set_pull(bank, 2, GPIO_PULL_UP);
+	s5p_gpio_set_drv(bank, 2, GPIO_DRV_4X);
+	s5p_gpio_set_value(bank, 2, 1);
+
+	for (i = bank_bit; i < bank_bit + 2; i++) {
+		s5p_gpio_cfg_pin(bank, i, GPIO_FUNC(0x2));
+		s5p_gpio_set_pull(bank, i, GPIO_PULL_NONE);
+		s5p_gpio_set_drv(bank, i, GPIO_DRV_4X);
+	}
+	for (i = bank_data_bit; i < bank_data_bit + 4; i++) {
+		s5p_gpio_cfg_pin(bank_data, i, GPIO_FUNC(0x2));
+		s5p_gpio_set_pull(bank_data, i, GPIO_PULL_UP);
+		s5p_gpio_set_drv(bank_data, i, GPIO_DRV_4X);
+	}
+	if (flags & PINMUX_FLAG_8BIT_MODE) {
+		for (i = bank_ext_bit; i < bank_ext_bit + 4; i++) {
+			s5p_gpio_cfg_pin(bank_ext, i, GPIO_FUNC(0x2));
+			s5p_gpio_set_pull(bank_ext, i, GPIO_PULL_UP);
+			s5p_gpio_set_drv(bank_ext, i, GPIO_DRV_4X);
+		}
 	}
 	return 0;
 }
@@ -434,6 +521,8 @@ static int exynos5_pinmux_config(int peripheral, int flags)
 			return exynos5430_mmc_config(peripheral, flags);
 		} else if (s5p_cpu_id == 0x5260) {
 			return exynos5260_mmc_config(peripheral, flags);
+		} else if (s5p_cpu_id == 0x5412) {
+			return exynos5412_mmc_config(peripheral, flags);
 		} else {
 			return exynos5_mmc_config(peripheral, flags);
 		}
