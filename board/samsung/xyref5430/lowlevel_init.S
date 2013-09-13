@@ -160,6 +160,8 @@ pmic_gpio_init:
 	orr	r1, r1, #0x10
 	str	r1, [r0]
 
+	mov	pc, lr
+
 read_om:
 	/* Read booting information */
 	ldr	r0, =(EXYNOS5430_POWER_BASE + OM_STATUS_OFFSET)
