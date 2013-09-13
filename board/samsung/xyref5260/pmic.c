@@ -92,7 +92,7 @@ void IIC0_EAck_write(void)
 	Delay();
 	IIC0_ESCL_Hi;
 	Delay();
-	ack = GPD1DAT;
+	ack = GPIO_DAT;
 	IIC0_ESCL_Hi;
 	Delay();
 	IIC0_ESCL_Hi;
@@ -101,7 +101,7 @@ void IIC0_EAck_write(void)
 	/* Function <- Output (SDA) */
 	IIC0_ESDA_OUTP;
 
-	ack = (ack>>0)&0x1;
+	ack = (ack >> GPIO_DAT_SHIFT) & 0x1;
 
 	IIC0_SCLL_SDAL();
 }
@@ -125,7 +125,7 @@ void IIC0_EAck_read(void)
 void IIC0_ESetport(void)
 {
 	/* Pull Up/Down Disable	SCL, SDA */
-	GPD1PUD &= ~(0xf<<0);
+	DIS_GPIO_PUD;
 
 	IIC0_ESCL_Hi;
 	IIC0_ESDA_Hi;
@@ -246,7 +246,7 @@ void IIC0_ERead(unsigned char ChipId,
 		IIC0_ESCL_Hi;
 		IIC0_ESCL_Hi;
 		Delay();
-		reg = GPD1DAT;
+		reg = GPIO_DAT;
 		IIC0_ESCL_Hi;
 		IIC0_ESCL_Hi;
 		Delay();
@@ -254,7 +254,7 @@ void IIC0_ERead(unsigned char ChipId,
 		IIC0_ESCL_Lo;
 		Delay();
 
-		reg = (reg >> 0) & 0x1;
+		reg = (reg >> GPIO_DAT_SHIFT) & 0x1;
 
 		data |= reg << (i-1);
 	}

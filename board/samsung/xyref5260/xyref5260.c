@@ -207,7 +207,11 @@ int board_eth_init(bd_t *bis)
 #ifdef CONFIG_DISPLAY_BOARDINFO
 int checkboard(void)
 {
+#if defined(CONFIG_MACH_UNIVERSAL5260)
+	printf("\nBoard: UNIVERSAL5260\n");
+#else
 	printf("\nBoard: XYREF5260\n");
+#endif
 
 	return 0;
 }

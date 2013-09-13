@@ -27,6 +27,7 @@
 #include <asm/arch/cpu.h>
 
 #define PSHOLD_CONTROL_OFFSET	0x330C
+#define GPX2PUD_OFFSET		0x0C48
 
 _TEXT_BASE:
 	.word	CONFIG_SYS_TEXT_BASE
@@ -60,25 +61,13 @@ lowlevel_init:
 	ldr	r2, =S5P_CHECK_SLEEP
 	cmp	r1, r2
 	beq	wakeup_reset
-#if 0
-	/* PS-Hold high */
-	ldr	r0, =(EXYNOS5260_POWER_BASE + PSHOLD_CONTROL_OFFSET)
-	ldr	r1, [r0]
-	orr	r1, r1, #0x100
-	str	r1, [r0]
-#else
+
 	/* PS-Hold high */
 	ldr	r0, =(EXYNOS5260_POWER_BASE + PSHOLD_CONTROL_OFFSET)
 	ldr	r1, =0x5300
 	str	r1, [r0]
-	ldr	r0, =0x11600C48
-	ldr	r1, =0x0
-	str	r1, [r0]
-#endif
 
-#ifdef	CONFIG_PM
-	bl	pmic_init
-#endif
+	bl	pmic_gpio_init
 
 	bl	read_om
 
@@ -130,6 +119,14 @@ wakeup_reset:
 exit_wakeup:
 	b       warmboot
 
+pmic_gpio_init:
+	/* Disable EINT GPIO Pull-up/down */
+	ldr	r0, =(EXYNOS5260_GPIO_PART1_BASE + GPX2PUD_OFFSET)
+	mov	r1, #0x0
+	str	r1, [r0]
+
+	mov	pc, lr
+
 read_om:
 	/* Read booting information */
 	ldr	r0, =(EXYNOS5260_POWER_BASE + OM_STATUS_OFFSET)
@@ -146,6 +143,8 @@ read_om:
 
 	/* eMMC 4.4 BOOT */
 	cmp	r2, #0x8
+	moveq	r3, #BOOT_EMMC_4_4
+	cmp	r2, #0x10
 	moveq	r3, #BOOT_EMMC_4_4
 	cmp	r2, #0x28
 	moveq	r3, #BOOT_EMMC_4_4
