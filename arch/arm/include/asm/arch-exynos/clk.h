@@ -30,6 +30,7 @@
 #define KPLL	5
 #define BPLL	6
 #define CPLL	7
+#define SPLL	8
 
 /* EXYNOS5260, EXYNOS5430 PLL */
 #define EGL_PLL		0
