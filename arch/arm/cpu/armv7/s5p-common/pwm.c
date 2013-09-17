@@ -169,6 +169,8 @@ int pwm_init(int pwm_id, int div, int invert)
 
 #ifdef CONFIG_CPU_EXYNOS5410
 	timer_rate_hz = 2500000;
+#elif defined(CONFIG_CPU_EXYNOS5412)
+	timer_rate_hz = 1800000;
 #else
 	timer_rate_hz = get_pwm_clk() / ((prescaler + 1) *
 			(div + 1));
