@@ -207,14 +207,14 @@ _hotplug_addr:
 _c2_addr:
 	.word	0x0			@ REG7: REG_C2_ADDR
 _cpu_state:
-	.word	0x1			@ CPU0_STATE : RESET
-	.word	0x2			@ CPU1_STATE : SECONDARY RESET
-	.word	0x2			@ CPU2_STATE : SECONDARY RESET
-	.word	0x2			@ CPU3_STATE : SECONDARY RESET
-	.word	0x2			@ CPU5_STATE : SECONDARY RESET
-	.word	0x2			@ CPU6_STATE : SECONDARY RESET
+	.word	0x2			@ CLUSTER0_CPU0_STATE : SECONDARY RESET
+	.word	0x2			@ CLUSTER0_CPU1_STATE : SECONDARY RESET
 	.word	0x0			@ RESERVED
 	.word	0x0			@ RESERVED
+	.word	0x1			@ CLUSTER1_CPU0_STATE : RESET
+	.word	0x2			@ CLUSTER1_CPU1_STATE : SECONDARY RESET
+	.word	0x2			@ CLUSTER1_CPU2_STATE : SECONDARY RESET
+	.word	0x2			@ CLUSTER1_CPU3_STATE : SECONDARY RESET
 
 _gic_state:
 	.word	0x0			@ CPU0 - GICD_IGROUPR0
@@ -236,7 +236,9 @@ _gic_state:
 	adr	r0, _cpu_state
 
 	mrc	p15, 0, r7, c0, c0, 5	@ read MPIDR
-	and	r7, r7, #0xf		@ r7 = cpu id
+	ubfx	r8, r7, #8, #4		@ r8 = cluster id
+	ubfx	r7, r7, #0, #4		@ r7 = cpu id
+	add	r7, r7, r8, lsl #2	@ cpuid + (clusterid * 4)
 
 	/* read the current cpu state */
 	ldr	r10, [r0, r7, lsl #2]
