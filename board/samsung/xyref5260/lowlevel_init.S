@@ -29,6 +29,13 @@
 #define PSHOLD_CONTROL_OFFSET	0x330C
 #define GPX2PUD_OFFSET		0x0C48
 
+/* cpu_state flag */
+#define RESET			(1 << 0)
+#define RESERVED		(1 << 1)
+#define HOTPLUG			(1 << 2)
+#define C2_STATE		(1 << 3)
+#define SWITCH			(1 << 4)
+
 _TEXT_BASE:
 	.word	CONFIG_SYS_TEXT_BASE
 
@@ -37,8 +44,6 @@ lowlevel_init:
 	/* use iRAM stack in bl2 */
 	ldr	sp, =CONFIG_IRAM_STACK
 	stmdb	r13!, {ip,lr}
-
-	bl	relocate_code
 
 	/* check warm reset status */
 	bl	check_warm_reset
@@ -84,6 +89,11 @@ lowlevel_init:
 	cmp	r1, r2			/* compare r1, r2 */
 	beq	1f			/* r0 == r1 then skip sdram init */
 
+	bl	set_cpu_state
+
+	/* relocate nscode to non-secure region */
+	bl	relocate_code
+
 #if defined(CONFIG_PM)
 	bl	pmic_init
 #endif
@@ -103,6 +113,11 @@ lowlevel_init:
 
 wakeup_reset:
 	bl	read_om
+
+	bl	set_cpu_state
+
+	/* relocate nscode to non-secure region */
+	bl	relocate_code
 
 	/* If eMMC booting */
 	ldr	r0, =(EXYNOS5260_POWER_BASE + INFORM3_OFFSET)
@@ -151,6 +166,18 @@ read_om:
 
 	ldr	r0, =(EXYNOS5260_POWER_BASE + INFORM3_OFFSET)
 	str	r3, [r0]
+
+	mov	pc, lr
+
+set_cpu_state:
+	/* read boot cluster */
+	adr	r0, _cpu_state
+	mrc	p15, 0, r1, c0, c0, 5	@ read MPIDR
+	ubfx	r1, r1, #8, #4		@ r1 = cluster id
+
+	/* set reset flag at _cpu_state of boot cpu */
+	ldr	r2, =RESET
+	str	r2, [r0, r1, lsl #4]
 
 	mov	pc, lr
 
@@ -207,14 +234,14 @@ _hotplug_addr:
 _c2_addr:
 	.word	0x0			@ REG7: REG_C2_ADDR
 _cpu_state:
-	.word	0x2			@ CLUSTER0_CPU0_STATE : SECONDARY RESET
-	.word	0x2			@ CLUSTER0_CPU1_STATE : SECONDARY RESET
-	.word	0x0			@ RESERVED
-	.word	0x0			@ RESERVED
-	.word	0x1			@ CLUSTER1_CPU0_STATE : RESET
-	.word	0x2			@ CLUSTER1_CPU1_STATE : SECONDARY RESET
-	.word	0x2			@ CLUSTER1_CPU2_STATE : SECONDARY RESET
-	.word	0x2			@ CLUSTER1_CPU3_STATE : SECONDARY RESET
+	.word	HOTPLUG			@ CLUSTER0_CORE0_STATE
+	.word	HOTPLUG			@ CLUSTER0_CORE1_STATE
+	.word	RESERVED		@ CLUSTER0_CORE2_STATE
+	.word	RESERVED		@ CLUSTER0_CORE3_STATE
+	.word	HOTPLUG			@ CLUSTER1_CORE0_STATE
+	.word	HOTPLUG			@ CLUSTER1_CORE1_STATE
+	.word	HOTPLUG			@ CLUSTER1_CORE2_STATE
+	.word	HOTPLUG			@ CLUSTER1_CORE3_STATE
 
 _gic_state:
 	.word	0x0			@ CPU0 - GICD_IGROUPR0
