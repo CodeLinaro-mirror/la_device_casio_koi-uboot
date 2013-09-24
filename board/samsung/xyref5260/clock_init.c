@@ -73,7 +73,7 @@ void system_clock_init()
 	writel(0x960, &clk_egl->egl_dpll_lock);
 
 	/* Step3. set pll enable & pms */
-	ubits = (200 << 9) | (3 << 3) | (1 << 0);
+	ubits = (175 << 9) | (3 << 3) | (1 << 0);
 	writel(ubits, &clk_egl->egl_pll_con0);
 	writel(0x0082fe40, &clk_egl->egl_pll_con1);
 	/* enable pll control */
@@ -81,7 +81,7 @@ void system_clock_init()
 	writel(ubits, &clk_egl->egl_pll_con0);
 	check_pll_unlock(&clk_egl->egl_pll_con0);
 
-	ubits = (100 << 9) | (2 << 3) | (0 << 0);
+	ubits = (75 << 9) | (1 << 3) | (1 << 0);
 	writel(ubits, &clk_egl->egl_dpll_con0);
 	/* enable pll control */
 	ubits |= (1 << 23);
@@ -109,7 +109,7 @@ void system_clock_init()
 	writel(0x960, &clk_kfc->kfc_pll_lock);
 
 	/* Step3. set pll enable & pms */
-	ubits = (300 << 9) | (4 << 3) | (1 << 0);
+	ubits = (400 << 9) | (4 << 3) | (2 << 0);
 	writel(ubits, &clk_kfc->kfc_pll_con0);
 	/* enable pll control */
 	ubits |= (1 << 23);
