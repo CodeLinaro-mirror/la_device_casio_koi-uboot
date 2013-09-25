@@ -527,7 +527,9 @@ static int exynos5_pinmux_config(int peripheral, int flags)
 			return exynos5_mmc_config(peripheral, flags);
 		}
 	case PERIPH_ID_SROMC:
-		exynos5_sromc_config(flags);
+		if (s5p_cpu_id != 0x5260) {
+			exynos5_sromc_config(flags);
+		}
 		break;
 	case PERIPH_ID_INPUT_X0_0:
 	case PERIPH_ID_INPUT_X2_0:
