@@ -271,8 +271,23 @@ void IIC0_ERead(unsigned char ChipId,
 void pmic_init(void)
 {
 	unsigned char pmic_id;
+	unsigned char rtc_ctrl;
+	unsigned char wrstbi_ctrl;
 
 	IIC0_ESetport();
+
+	/* read pmic revision number */
+	IIC0_ERead(S2MPA01_ADDR, PMIC_ID, &pmic_id);
+
+	/* enable low_jitter, CP, AP at RTC_BUF */
+	IIC0_ERead(S2MPA01_ADDR, RTC_BUF, &rtc_ctrl);
+	rtc_ctrl |= (LOW_JITTER_EN | CP_32KHZ_EN | AP_32KHZ_EN);
+	IIC0_EWrite(S2MPA01_ADDR, RTC_BUF, rtc_ctrl);
+
+	/* enable WRSTBI detection */
+	IIC0_ERead(S2MPA01_ADDR, WRSTBI_CTRL, &wrstbi_ctrl);
+	wrstbi_ctrl |= WRSTBI_EN;
+	IIC0_EWrite(S2MPA01_ADDR, WRSTBI_CTRL, wrstbi_ctrl);
 
 	/* power control for touch device */
 	/* BUCK9 = 3.5V */

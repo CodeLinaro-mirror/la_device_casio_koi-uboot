@@ -27,6 +27,8 @@
 #include <asm/arch/cpu.h>
 
 #define PSHOLD_CONTROL_OFFSET	0x330C
+#define GPA2CON_OFFSET		0x0040
+#define GPA2DAT_OFFSET		0x0044
 #define GPX2PUD_OFFSET		0x0C48
 
 /* cpu_state flag */
@@ -138,6 +140,20 @@ pmic_gpio_init:
 	/* Disable EINT GPIO Pull-up/down */
 	ldr	r0, =(EXYNOS5260_GPIO_PART1_BASE + GPX2PUD_OFFSET)
 	mov	r1, #0x0
+	str	r1, [r0]
+
+	/* Set PMIC WRSTBI(GPA2_0) to Output */
+	ldr	r0, =(EXYNOS5260_GPIO_PART1_BASE + GPA2CON_OFFSET)
+	ldr	r1, [r0]
+	bic	r2, r1, #0xF
+	and	r1, r1, r2
+	orr	r1, r1, #0x1
+	str	r1, [r0]
+
+	/* Set PMIC WRSTBI(GPA2_0) to High */
+	ldr	r0, =(EXYNOS5260_GPIO_PART1_BASE + GPA2DAT_OFFSET)
+	ldr	r1, [r0]
+	orr	r1, r1, #0x1
 	str	r1, [r0]
 
 	mov	pc, lr

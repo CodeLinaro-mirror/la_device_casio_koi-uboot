@@ -72,6 +72,8 @@
 
 /* S2MPA01 Register Address */
 #define PMIC_ID		0x00
+#define RTC_BUF		0x0B
+#define WRSTBI_CTRL	0x27
 #define BUCK1_CTRL	0x28
 #define BUCK1_OUT	0x29
 #define BUCK2_CTRL	0x2A
@@ -106,6 +108,18 @@
 #define OUTPUT_PWREN_ON		(1 << 6)
 #define OUTPUT_LOWPWR_MODE	(2 << 6)
 #define OUTPUT_NORMAL_MODE	(3 << 6)
+
+/*
+ * RTC_BUF
+ */
+#define LOW_JITTER_EN		(0x1 << 4)
+#define CP_32KHZ_EN		(0x1 << 1)
+#define AP_32KHZ_EN		(0x1 << 0)
+
+/*
+ * WRSTBI
+ */
+#define WRSTBI_EN		(0x1 << 5)
 
 extern void pmic_init(void);
 extern void IIC0_ERead(unsigned char ChipId,
