@@ -44,37 +44,30 @@ static void mem_clock_init(unsigned int memclk)
 {
 	volatile unsigned int regs;
 
-	regs = (15 << 16) | (15 << 12) | (3 <<  8) | (1 << 4) | (1 << 0);
-	writel(regs, 0x105B0608);
-
 	if (memclk <= 100) {
-		writel(0x01101100, 0x105B0204);
-
-		regs = readl(0x105B0604);
-		regs |= (15 << 4);
-		writel(regs, 0x105B0604);
-		regs = (1 << 0);
-		writel(regs, 0x105B0204);
+		/* DREX_FREQ_CTRL0 */
+		regs = readl(0x105B1000);
+		regs &= ~(0xFFFFF << 12);
+		regs |= (0xF0110 << 12);
+		writel(regs, 0x105B1000);
+		/* CLK_MUX_SEL_MIF2 */
+		writel(0x00000010, 0x105B0208);
+		/* CLK_DIV_MIF2 */
+		writel(0x000BB717, 0x105B0608);
+		/* CLK_DIV_MIF3 */
+		writel(0x00011217, 0x105B060c);
 	} else {
-		regs = readl(0x105B0200);
-		regs &= ~(0x1);
-		writel(regs, 0x105B0200);
-		check_mux_stat(0x105B0400, 0);
-
-		regs = (2 << 16) | (1 << 12) | (1 << 8) | (0 << 4) | (0 << 0);
-		writel(regs, 0x105B0604);
-
-		writel(0x700, 0x105B0000);
-
-		writel(0x01101100, 0x105B0204);
-
-		regs = (7 << 16) | (7 << 12) | (3 << 8) | (1 << 4) | (1 << 0);
-		writel(regs, 0x105B0608);
-
-		regs = readl(0x105B0200);
-		regs |= 0x1;
-		writel(regs, 0x105B0200);
-		check_mux_stat(0x105B0400, 0);
+		/* DREX_FREQ_CTRL0 */
+		regs = readl(0x105B1000);
+		regs &= ~(0xFFFFF << 12);
+		regs |= (0x00110 << 12);
+		writel(regs, 0x105B1000);
+		/* CLK_MUX_SEL_MIF2 */
+		writel(0x00000010, 0x105B0208);
+		/* CLK_DIV_MIF2 */
+		writel(0x00089511, 0x105B0608);
+		/* CLK_DIV_MIF3 */
+		writel(0x00011214, 0x105B060c);
 	}
 }
 static void mem_ctrl_init_lpddr3(u32 initial)
