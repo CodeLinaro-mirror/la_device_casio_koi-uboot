@@ -93,6 +93,8 @@ static void display_pmic_info(void)
 {
 #if defined(CONFIG_PM)
 	unsigned char pmic_id = 0;
+	unsigned char rtc_ctrl = 0;
+	unsigned char wrstbi_ctrl = 0;
 	unsigned char read_vol_mif = 0;
 	unsigned char read_vol_egl = 0;
 	unsigned char read_vol_int = 0;
@@ -101,6 +103,8 @@ static void display_pmic_info(void)
 	unsigned char read_buck9 = 0;
 
 	IIC0_ERead(S2MPA01_ADDR, PMIC_ID, &pmic_id);
+	IIC0_ERead(S2MPA01_ADDR, RTC_BUF, &rtc_ctrl);
+	IIC0_ERead(S2MPA01_ADDR, WRSTBI_CTRL, &wrstbi_ctrl);
 	IIC0_ERead(S2MPA01_ADDR, BUCK1_OUT, &read_vol_mif);
 	IIC0_ERead(S2MPA01_ADDR, BUCK2_OUT, &read_vol_egl);
 	IIC0_ERead(S2MPA01_ADDR, BUCK3_OUT, &read_vol_int);
@@ -114,6 +118,8 @@ static void display_pmic_info(void)
 	printf("INT: %dmV\t", RD_BUCK_VOLT((unsigned int)read_vol_int));
 	printf("G3D: %dmV\t", RD_BUCK_VOLT((unsigned int)read_vol_g3d));
 	printf("KFC: %dmV\t\n", RD_BUCK_VOLT((unsigned int)read_vol_kfc));
+	/* print rtc_buf & wrstbi register value */
+	printf("RTC_BUF: 0x%x, WRSTBI: 0x%x\n", rtc_ctrl, wrstbi_ctrl);
 	printf("BUCK9: 0x%x\n", read_buck9);
 #endif
 }
