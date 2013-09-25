@@ -272,6 +272,7 @@ static unsigned long exynos5430_get_pll_clk(int pllreg)
 					    exynos5430_get_base_clock_cpif();
 	unsigned long r, m, p, s, k = 0, mask, fout;
 	unsigned int pll_ratio = 0;
+	unsigned int bus_pll_sub_sel = 0;
 	unsigned int freq;
 
 	switch (pllreg) {
@@ -289,8 +290,13 @@ static unsigned long exynos5430_get_pll_clk(int pllreg)
 		pll_ratio = (readl(&clk_mif->clk_div_mif0) >> 4) & 0x3;
 		break;
 	case BUS_PLL:
-		r = readl(&clk_mif->bus_pll_con0);
-		pll_ratio = readl(&clk_mif->clk_div_mif0) & 0x3;
+		bus_pll_sub_sel = readl(&clk_mif->clk_mux_sel_mif1);
+		if (bus_pll_sub_sel & 0x1) {
+			r = readl(&clk_mif->bus_pll_con0);
+			pll_ratio = readl(&clk_mif->clk_div_mif0) & 0x3;
+		} else {
+			r = readl(&clk_mif->bus_dpll_con0);
+		}
 		break;
 	case MFC_PLL:
 		r = readl(&clk_mif->mfc_pll_con0);
