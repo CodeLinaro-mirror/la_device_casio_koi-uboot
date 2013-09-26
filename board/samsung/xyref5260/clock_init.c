@@ -64,6 +64,11 @@ void system_clock_init()
 		(struct exynos5260_clock_fsys *) samsung_get_base_clock_fsys();
 	unsigned int ubits = 0;
 
+	/* modify wrong reset value of ARM_EMA_CTRL */
+	ubits = readl(&clk_kfc->arm_ema_ctrl);
+	ubits &= ~((0x3 << 17) | (0x1 << 16) | (0x1 << 14));
+	writel(ubits, &clk_kfc->arm_ema_ctrl);
+
 	/* CMU_EGL clock init. */
 	/* Step1. turn off pll fout */
 	writel(0x0, &clk_egl->clk_mux_sel_egl);
