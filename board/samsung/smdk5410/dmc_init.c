@@ -1199,13 +1199,13 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	// Outp32( DREX_address+0x0030, 0x000000BB); // TimingAref autorefresh counter @24MHz
 	// Outp32( DREX_address+0x0030, 0x0000005E); // TimingAref autorefresh counter @24MHz
 	// 2013.01.14
-	Outp32( DREX_address+0x0030, 0x0000005D); // TimingAref autorefresh counter @24MHz
+	Outp32( DREX_address+0x0030, 0x0000002E); // TimingAref autorefresh counter @24MHz
 
 	// TimingAref autorefresh counter @24MHz
 	// 2012.10.11
 	// Outp32( DREX_address+0x0034, 0x34498611); // TimingRow
 	// 2012.11.08 :: tRC : 0x18(24) ---> 0x1A(26), tRAS : 0x12(18) ---> 0x11(17)
-	Outp32( DREX_address+0x0034, 0x34498691); // TimingRow
+	Outp32( DREX_address+0x0034, 0x345A8692); // TimingRow
 	Outp32( DREX_address+0x0038, 0x3630560C); // TimingData
 	Outp32( DREX_address+0x003C, 0x50380336); // TimingPower
 
