@@ -97,9 +97,6 @@ static void mem_ctrl_init_lpddr3(u32 initial)
 	Outp32( 0x10400000+0x0000, 0xFFF1100 ); 				   //- Set CH0. DMC.PHYCONTROL.io_pd_con=0x0
 	Outp32( 0x10440000+0x0000, 0xFFF1100 ); 				   //- Set CH1. DMC.PHYCONTROL.io_pd_con=0x0
 
-	Outp32( 0x10400000+0x0000, 0xFFF1100 ); 				   //- CH0. aref disabled
-	Outp32( 0x10440000+0x0000, 0xFFF1100 ); 				   //- CH1. aref disabled
-
 	//-- PHY CH0,1 : GNR_CON0 reg, ctrl_upd_mode[31:30]=0x1, ctrl_upd_range[29:28]=0x0, ctrl_dfdqs[26]=0x1, ctrl_ddr_mode[25:24]=0x3, ctrl_fnc_fb[23:21]=0x0
 	//- 						   ctrl_wrlat[20:16]=0x7(WL+1), ctrl_bstlen[12:8]=0x8, ctrl_ckdis[6]=0x0, ctrl_cmosrcv[5]=0x0, ctrl_rdlat[4:0]=0xC
 	Outp32( 0x10420000, 0x4707080C );					 //- PHY0 : GNR_CON0, for 800MHz
@@ -111,11 +108,9 @@ static void mem_ctrl_init_lpddr3(u32 initial)
 	//- Execute ZQ calibration
 	// Note : Don't execute ZQ calibration for PHY0
 	// Note : It needs to execute ZQ calibration for only PHY1
-	Outp32( 0x10420000+0x00C0, 0xE0C7304 );                    //- Set PHY0.ZQ_CON0.zq_mode_dds=0x6
-	Outp32( 0x10420000+0x00C0, 0xE0C7304 );                    //- Set PHY0.ZQ_CON0.zq_manual_mode[3:2]=1
+	Outp32( 0x10420000+0x00C0, 0xE0C7304 );                    //- Set PHY0.ZQ_CON0.zq_mode_dds=0x6, Set PHY0.ZQ_CON0.zq_manual_mode[3:2]=1
 
-	Outp32( 0x10460000+0x00C0, 0xE0C7304 );                    //- Set PHY1.ZQ_CON0.zq_mode_dds=0x6
-	Outp32( 0x10460000+0x00C0, 0xE0C7304 );                    //- Set PHY1.ZQ_CON0.zq_manual_mode[3:2]=1
+	Outp32( 0x10460000+0x00C0, 0xE0C7304 );                    //- Set PHY1.ZQ_CON0.zq_mode_dds=0x6, Set PHY1.ZQ_CON0.zq_manual_mode[3:2]=1
 	Outp32( 0x10460000+0x00C0, 0xE0C7306 );                    //- Set PHY1.ZQ_CON0.zq_manual_str[1]=1
 	while( ( Inp32( 0x10460000+0x00C4 ) & 0x1 ) != 0x1 );	        //- Wait for PHY1.ZQ_CON1.zq_done[0]
 	Outp32( 0x10460000+0x00C0, 0xE0C7304 );                    //- Set PHY1.ZQ_CON0.zq_manual_str[1]=0
@@ -167,11 +162,11 @@ static void mem_ctrl_init_lpddr3(u32 initial)
 	Outp32( 0x10440000+0x0000, 0xFFF1100 ); 				   //- deassert dfi_init_start for CH1
 
 	//- Update DLL Information for CH0
-	Outp32( 0x10420000+0x0050, 0x1000070 ); 				   //- PHY0 ctrl_resync=1
-	Outp32( 0x10420000+0x0050, 0x70 );					  //- PHY0 ctrl_resync=0
+	Outp32( 0x10420000+0x0050, 0x1000000 ); 				   //- PHY0 ctrl_resync=1
+	Outp32( 0x10420000+0x0050, 0x0 );					  //- PHY0 ctrl_resync=0
 	//- Update DLL Information for CH1
-	Outp32( 0x10460000+0x0050, 0x1000070 ); 				   //- PHY1 ctrl_resync=1
-	Outp32( 0x10460000+0x0050, 0x70 );					  //- PHY1 ctrl_resync=0
+	Outp32( 0x10460000+0x0050, 0x1000000 ); 				   //- PHY1 ctrl_resync=1
+	Outp32( 0x10460000+0x0050, 0x0 );					  //- PHY1 ctrl_resync=0
 
 
 	Outp32( 0x10400000+0x0018, 0x5080 );					//- Set Recovery Time From PHY clock Gate for CH0.
@@ -185,27 +180,27 @@ static void mem_ctrl_init_lpddr3(u32 initial)
 
 #if defined(CONFIG_SMC_CMD)
 	reg_arr.set0.addr = 0x10410f10;
-	reg_arr.set0.val = 0x001E2323;
+	reg_arr.set0.val = 0x00462323;
 	reg_arr.set1.addr = 0x10410f14;
-	reg_arr.set1.val = 0x001E2323;
+	reg_arr.set1.val = 0x00462323;
+	reg_arr.set4.addr = 0x10450f10;
+	reg_arr.set4.val = 0x00462323;
+	reg_arr.set5.addr = 0x10450f14;
+	reg_arr.set5.val = 0x00462323;
 	reg_arr.set2.addr = 0x10410f00;
 	reg_arr.set2.val = 0x00010004;
-	reg_arr.set3.addr = 0x10410f20;
-	reg_arr.set3.val = 0x00000001;
-	reg_arr.set4.addr = 0x10450f10;
-	reg_arr.set4.val = 0x001E2323;
-	reg_arr.set5.addr = 0x10450f14;
-	reg_arr.set5.val = 0x001E2323;
 	reg_arr.set6.addr = 0x10450f00;
 	reg_arr.set6.val = 0x00010004;
+	reg_arr.set3.addr = 0x10410f20;
+	reg_arr.set3.val = 0x00000001;
 	reg_arr.set7.addr = 0x10450f20;
 	reg_arr.set7.val = 0x00000001;
 	set_secure_reg((u32)&reg_arr, 8);
 #else
-	Outp32( 0x10410f10, 0x001E2323 );					 //-  CH0/CS0, bank_lsb[22:20]=0x1(column low size=512B), bit_sel[17:16]=0x2(bit position=[24:22] or if rank_inter_en ->[25:22])
-	Outp32( 0x10410f14, 0x001E2323 );					 //-  CH0/CS1, bank_lsb[22:20]=0x1(column low size=512B), bit_sel[17:16]=0x2(bit position=[24:22] or if rank_inter_en ->[25:22])
-	Outp32( 0x10450f10, 0x001E2323 );					 //-  CH1/CS0, bank_lsb[22:20]=0x1(column low size=512B), bit_sel[17:16]=0x2(bit position=[24:22] or if rank_inter_en ->[25:22])
-	Outp32( 0x10450f14, 0x001E2323 );					 //-  CH0/CS1, bank_lsb[22:20]=0x1(column low size=512B), bit_sel[17:16]=0x2(bit position=[24:22] or if rank_inter_en ->[25:22])
+	Outp32( 0x10410f10, 0x00462323 );					 //-  CH0/CS0, bank_lsb[22:20]=0x1(column low size=512B), bit_sel[17:16]=0x2(bit position=[24:22] or if rank_inter_en ->[25:22])
+	Outp32( 0x10410f14, 0x00462323 );					 //-  CH0/CS1, bank_lsb[22:20]=0x1(column low size=512B), bit_sel[17:16]=0x2(bit position=[24:22] or if rank_inter_en ->[25:22])
+	Outp32( 0x10450f10, 0x00462323 );					 //-  CH1/CS0, bank_lsb[22:20]=0x1(column low size=512B), bit_sel[17:16]=0x2(bit position=[24:22] or if rank_inter_en ->[25:22])
+	Outp32( 0x10450f14, 0x00462323 );					 //-  CH0/CS1, bank_lsb[22:20]=0x1(column low size=512B), bit_sel[17:16]=0x2(bit position=[24:22] or if rank_inter_en ->[25:22])
 
 	Outp32( 0x10410f00, 0x00010004 );					 //-  DREX0 chunk_start[23:16]=0x1 means that chunk base is 0x2(0x20000000), chunk_end[7:0]=0x4 means that chunk base is 0x9(0x90000000)
 	Outp32( 0x10450f00, 0x00010004 );					 //-  DREX0 chunk_start[23:16]=0x1 means that chunk base is 0x2(0x20000000), chunk_end[7:0]=0x4 means that chunk base is 0x9(0x90000000)
@@ -226,11 +221,11 @@ static void mem_ctrl_init_lpddr3(u32 initial)
 	Outp32( 0x10400044, 0x00002270 );					 //-  DREX0, ETCTIMING, t_mrr[13:12]=0x2(for LPDDR3), t_srr[11:10]=0x2(for WideIO), t_src[7:4]=0x7(for WideIO)
 	Outp32( 0x10440044, 0x00002270 );					 //-  DREX1, ETCTIMING, t_mrr[13:12]=0x2(for LPDDR3), t_srr[11:10]=0x2(for WideIO), t_src[7:4]=0x7(for WideIO)
 
-	Outp32( 0x1040004C, 0x00000002 );					 //-  DREX0, RDFETCH0(timing parameter set #0)
-	Outp32( 0x1044004C, 0x00000002 );					 //-  DREX1, RDFETCH0(timing parameter set #0)
+	Outp32( 0x1040004C, 0x00000003 );					 //-  DREX0, RDFETCH0(timing parameter set #0)
+	Outp32( 0x1044004C, 0x00000003 );					 //-  DREX1, RDFETCH0(timing parameter set #0)
 
-	Outp32( 0x10400034, 0x34498691 );					 //-  TIMINGROW0 : DREX0, CLK2X=800MHz
-	Outp32( 0x10440034, 0x34498691 );					 //-  TIMINGROW0 : DREX1, CLK2X=800MHz
+	Outp32( 0x10400034, 0x345A96D3 );					 //-  TIMINGROW0 : DREX0, CLK2X=800MHz
+	Outp32( 0x10440034, 0x345A96D3 );					 //-  TIMINGROW0 : DREX1, CLK2X=800MHz
 	Outp32( 0x10400038, 0x3630065C );					 //-  TIMINGDATA0 : DREX0, CLK2X=800MHz
 	Outp32( 0x10440038, 0x3630065C );					 //-  TIMINGDATA0 : DREX1, CLK2X=800MHz
 	Outp32( 0x1040003C, 0x50380336 );					 //-  TIMINGPOWER0 : DREX0, CLK2X=800MHz
@@ -238,10 +233,10 @@ static void mem_ctrl_init_lpddr3(u32 initial)
 	Outp32( 0x10400058, 0x50000000 );					 //-  TermControl0 : DREX0, CLK2X=800MHz
 	Outp32( 0x10440058, 0x50000000 );					 //-  TermControl0 : DREX1, CLK2X=800MHz
 
-	Outp32( 0x10400050, 0x00000002 );					 //-  DREX0, RDFETCH1(timing parameter set #1)
-	Outp32( 0x10440050, 0x00000002 );					 //-  DREX1, RDFETCH1(timing parameter set #1)
-	Outp32( 0x104000E4, 0x34498691 );					 //-  TIMINGROW1 : DREX0, CLK2X=800MHz
-	Outp32( 0x104400E4, 0x34498691 );					 //-  TIMINGROW1 : DREX1, CLK2X=800MHz
+	Outp32( 0x10400050, 0x00000003 );					 //-  DREX0, RDFETCH1(timing parameter set #1)
+	Outp32( 0x10440050, 0x00000003 );					 //-  DREX1, RDFETCH1(timing parameter set #1)
+	Outp32( 0x104000E4, 0x345A96D3 );					 //-  TIMINGROW1 : DREX0, CLK2X=800MHz
+	Outp32( 0x104400E4, 0x345A96D3 );					 //-  TIMINGROW1 : DREX1, CLK2X=800MHz
 	Outp32( 0x104000E8, 0x3630065C );					 //-  TIMINGDATA1 : DREX0, CLK2X=800MHz
 	Outp32( 0x104400E8, 0x3630065C );					 //-  TIMINGDATA1 : DREX1, CLK2X=800MHz
 	Outp32( 0x104000EC, 0x50380336 );					 //-  TIMINGPOWER1 : DREX0, CLK2X=800MHz
@@ -394,9 +389,9 @@ static void mem_ctrl_init_lpddr3(u32 initial)
 		mem_clock_init(800);
 	}
 
-	Outp32( 0x10420000+0x00B0, 0x1010FF90 );					//-  PHY0 : ctrl_dll_on[5] = 0, ctrl_start = 0
-	Outp32( 0x10420000+0x00B0, 0x1010FFB0 );					//-  PHY0 : ctrl_dll_on[5] = 1
-	Outp32( 0x10420000+0x00B0, 0x1010FFF0 );					//-  PHY0 : ctrl_start[6] = 1
+	Outp32( 0x10420000+0x00B0, 0x10100010 );					//-  PHY0 : ctrl_dll_on[5] = 0, ctrl_start = 0
+	Outp32( 0x10420000+0x00B0, 0x10100030 );					//-  PHY0 : ctrl_dll_on[5] = 1
+	Outp32( 0x10420000+0x00B0, 0x10100070 );					//-  PHY0 : ctrl_start[6] = 1
 	while( ( Inp32( 0x10420000+0x00B4 ) & 0x5 ) != 0x5 );			//- Wait until PHY0. DLL is locked!
 	// Open for only EVT0 Silicon, the code below is to force lock value for System Power Mode
 	lock_val = (Inp32(0x10420000+0x00B4) >> 8) & 0x1FF;
@@ -459,6 +454,12 @@ static void mem_ctrl_init_lpddr3(u32 initial)
 
 void mem_ctrl_init()
 {
-	/* init_mif */
-	mem_ctrl_init_lpddr3(1);
+	unsigned int wakeup_stat;
+
+	wakeup_stat = readl(EXYNOS5430_POWER_BASE + INFORM1_OFFSET);
+	if (wakeup_stat == S5P_CHECK_SLEEP) {
+		mem_ctrl_init_lpddr3(0);
+	} else {
+		mem_ctrl_init_lpddr3(1);
+	}
 }
