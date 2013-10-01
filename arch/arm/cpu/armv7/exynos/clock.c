@@ -134,6 +134,8 @@ static unsigned long exynos5_get_pll_clk(int pllreg)
 	case CPLL:
 		r = readl(&clk->cpll_con0);
 		break;
+#endif
+#if defined(CONFIG_CPU_EXYNOS5412)
 	case SPLL:
 		r = readl(&clk->spll_con0);
 		break;
