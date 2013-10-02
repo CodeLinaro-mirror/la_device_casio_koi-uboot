@@ -28,10 +28,10 @@
 #define PART_SIZE_UBOOT		(328 * 1024)
 #define PART_SIZE_KERNEL	(4 * 1024 * 1024)
 #define PART_SIZE_ROOTFS	(26 * 1024 * 1024)
-#if defined(CONFIG_CPU_EXYNOS5410) || defined(CONFIG_CPU_EXYNOS5430)
-#define PART_SIZE_TZSW		(256 * 1024)
-#else
+#if defined(CONFIG_EXYNOS4X12) || defined(CONFIG_CPU_EXYNOS5250)
 #define PART_SIZE_TZSW		(156 * 1024)
+#else
+#define PART_SIZE_TZSW		(256 * 1024)
 #endif
 
 #define MOVI_BL1_BLKCNT	        (PART_SIZE_BL1 / MOVI_BLKSIZE)
