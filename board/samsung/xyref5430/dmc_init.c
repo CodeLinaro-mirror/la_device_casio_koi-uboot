@@ -449,6 +449,13 @@ static void mem_ctrl_init_lpddr3(u32 initial)
 	Outp32( 0x10400000+0x0004, 0x28312722 );					//- Channel0. DMC.MEMCONTROL.clk_stop_en=0x0
 	Outp32( 0x10440000+0x0008, 0x3F );					  //- CH1 Clock Gating Setting!
 	Outp32( 0x10440000+0x0004, 0x28312722 );					//- Channel1. DMC.MEMCONTROL.clk_stop_en=0x0
+
+	//- Gating PHY0,1 clock source for SFR and logic not changing after DRAM initialization
+	//- The function above is possible to reduce dynamic power consumption of PHY0,1
+	//- Actually, Clock Source fof idle logic & SFR during dynamic operation is gated.
+	//- When DRAM operation is idle, CG gating function of DREX operate to reduce MIF Power during idle.
+	Outp32( 0x10420000+0x0018, 0x100F );                    //- PHY0. Wrapper Power Mode Setting : LP_CON0[12] = wrapper_pd = 0x1
+	Outp32( 0x10460000+0x0018, 0x100F );                    //- PHY1. Wrapper Power Mode Setting : LP_CON0[12] = wrapper_pd = 0x1
 	return;
 }
 
