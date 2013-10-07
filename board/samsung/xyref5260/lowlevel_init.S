@@ -29,6 +29,8 @@
 #define PSHOLD_CONTROL_OFFSET	0x330C
 #define GPA2CON_OFFSET		0x0040
 #define GPA2DAT_OFFSET		0x0044
+#define GPF1CON_OFFSET		0x01E0
+#define GPF1DAT_OFFSET		0x01E4
 #define GPX2PUD_OFFSET		0x0C48
 
 /* cpu_state flag */
@@ -142,6 +144,22 @@ pmic_gpio_init:
 	mov	r1, #0x0
 	str	r1, [r0]
 
+#if defined(CONFIG_MACH_UNIVERSAL5260)
+	/* Set PMIC WRSTBI(GPF1_6) to Output */
+	ldr	r0, =(EXYNOS5260_GPIO_PART1_BASE + GPF1CON_OFFSET)
+	ldr	r1, [r0]
+	bic	r2, r1, #(0xF << 24)
+	and	r1, r1, r2
+	orr	r1, r1, #(0x1 << 24)
+	orr	r1, r1, r2
+	str	r1, [r0]
+
+	/* Set PMIC WRSTBI(GPF1_6) to High */
+	ldr	r0, =(EXYNOS5260_GPIO_PART1_BASE + GPF1DAT_OFFSET)
+	ldr	r1, [r0]
+	orr	r1, r1, #0x40
+	str	r1, [r0]
+#else
 	/* Set PMIC WRSTBI(GPA2_0) to Output */
 	ldr	r0, =(EXYNOS5260_GPIO_PART1_BASE + GPA2CON_OFFSET)
 	ldr	r1, [r0]
@@ -155,7 +173,7 @@ pmic_gpio_init:
 	ldr	r1, [r0]
 	orr	r1, r1, #0x1
 	str	r1, [r0]
-
+#endif
 	mov	pc, lr
 
 read_om:
