@@ -136,6 +136,22 @@ wakeup_reset:
 	bl	mem_ctrl_init
 
 exit_wakeup:
+	/* W/A for abnormal MMC interrupt */
+	ldr	r0, =0x1214009c
+	ldr	r1, [r0]
+	orr	r1, r1, #(1 << 11)
+	str	r1, [r0]
+
+	ldr	r0, =0x1215009c
+	ldr	r1, [r0]
+	orr	r1, r1, #(1 << 11)
+	str	r1, [r0]
+
+	ldr	r0, =0x1216009c
+	ldr	r1, [r0]
+	orr	r1, r1, #(1 << 11)
+	str	r1, [r0]
+
 	b       warmboot
 
 pmic_gpio_init:
