@@ -244,39 +244,6 @@ static void mem_ctrl_init_lpddr3(u32 initial)
 	Outp32( 0x1040005C, 0x50000000 );					 //-  TermControl1 : DREX0, CLK2X=800MHz
 	Outp32( 0x1044005C, 0x50000000 );					 //-  TermControl1 : DREX1, CLK2X=800MHz
 
-	Outp32( 0x10400060, 0x00ff4b20 );					 //-  DREX0 : Setting QOSCONTROL0 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400068, 0x00ffc0c0 );					 //-  DREX0 : Setting QOSCONTROL1 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400070, 0x00ff5d10 );					 //-  DREX0 : Setting QOSCONTROL2 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400078, 0x00ffb130 );					 //-  DREX0 : Setting QOSCONTROL3 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400080, 0x00ff61f0 );					 //-  DREX0 : Setting QOSCONTROL4 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400088, 0x00ff0fc0 );					 //-  DREX0 : Setting QOSCONTROL5 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400090, 0x00fff680 );					 //-  DREX0 : Setting QOSCONTROL6 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400098, 0x00ff2160 );					 //-  DREX0 : Setting QOSCONTROL7 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000a0, 0x00ff6dd0 );					 //-  DREX0 : Setting QOSCONTROL8 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000a8, 0x00ff93c0 );					 //-  DREX0 : Setting QOSCONTROL9 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000b0, 0x00ff2330 );					 //-  DREX0 : Setting QOSCONTROL10 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000b8, 0x00fffd60 );					 //-  DREX0 : Setting QOSCONTROL11 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000c0, 0x00ff48f0 );					 //-  DREX0 : Setting QOSCONTROL12 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000c8, 0x00ffd750 );					 //-  DREX0 : Setting QOSCONTROL13 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000d0, 0x00ff4580 );					 //-  DREX0 : Setting QOSCONTROL14 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000d8, 0x000f6920 );					 //-  DREX0 : Setting QOSCONTROL15 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440060, 0x00ff4b20 );					 //-  DREX1 : Setting QOSCONTROL0 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440068, 0x00ffc0c0 );					 //-  DREX1 : Setting QOSCONTROL1 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440070, 0x00ff5d10 );					 //-  DREX1 : Setting QOSCONTROL2 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440078, 0x00ffb130 );					 //-  DREX1 : Setting QOSCONTROL3 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440080, 0x00ff61f0 );					 //-  DREX1 : Setting QOSCONTROL4 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440088, 0x00ff0fc0 );					 //-  DREX1 : Setting QOSCONTROL5 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440090, 0x00fff680 );					 //-  DREX1 : Setting QOSCONTROL6 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440098, 0x00ff2160 );					 //-  DREX1 : Setting QOSCONTROL7 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400a0, 0x00ff6dd0 );					 //-  DREX1 : Setting QOSCONTROL8 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400a8, 0x00ff93c0 );					 //-  DREX1 : Setting QOSCONTROL9 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400b0, 0x00ff2330 );					 //-  DREX1 : Setting QOSCONTROL10 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400b8, 0x00fffd60 );					 //-  DREX1 : Setting QOSCONTROL11 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400c0, 0x00ff48f0 );					 //-  DREX1 : Setting QOSCONTROL12 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400c8, 0x00ffd750 );					 //-  DREX1 : Setting QOSCONTROL13 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400d0, 0x00ff4580 );					 //-  DREX1 : Setting QOSCONTROL14 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400d8, 0x000f6920 );					 //-  DREX1 : Setting QOSCONTROL15 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-
 	Outp32( 0x10400000+0x0100, 0x0 );					 //- CH0 brbrsvcontrol
 	Outp32( 0x10440000+0x0100, 0x0 );					 //- CH1 brbrsvcontrol
 	Outp32( 0x10400000+0x0104, 0x88888888 );					//- CH0 brbrsvconfig
