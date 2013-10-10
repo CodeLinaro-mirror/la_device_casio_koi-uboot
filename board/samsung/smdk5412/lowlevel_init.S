@@ -118,7 +118,8 @@ wakeup_reset:
 	bl	system_clock_init
 
 	/* Memory initialize */
-	bl	dmc_ctrl_init
+	bl	dmc_ctrl_init_resume
+	bl	wdmc_ctrl_init_resume
 
 	/* W/A for abnormal MMC interrupt */
 	ldr	r0, =0x1220009c

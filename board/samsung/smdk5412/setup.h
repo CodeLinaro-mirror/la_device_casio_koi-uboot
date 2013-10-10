@@ -58,6 +58,8 @@
 void sdelay(unsigned long);
 void dmc_ctrl_init(void);
 void wdmc_ctrl_init(void);
+void dmc_ctrl_init_resume(void);
+void wdmc_ctrl_init_resume(void);
 void system_clock_init(void);
 extern unsigned int second_boot_info;
 #endif

@@ -403,6 +403,7 @@ static void DMC_ZqInit(u8 dq, u8 ck, u8 cke, u8 cs, u8 ca)
 #define USED_DYNAMIC_AUTO_CLOCK_GATING 1
 
 #define D25_3GB				0
+#define CONFIG_MEMCLK 			800
 
 
 
@@ -1086,7 +1087,18 @@ void dmc_ctrl_init(void)
 	u32 eBootStat;
 	u32 nMEMCLK;
 
-	nMEMCLK = 800;
+	nMEMCLK = CONFIG_MEMCLK;
+	eBootStat = __REG(EXYNOS5_POWER_BASE + INFORM1_OFFSET);
+
+	DMC_InitForLPDDR3(nMEMCLK, eBootStat);
+}
+
+void dmc_ctrl_init_resume(void)
+{
+	u32 eBootStat;
+	u32 nMEMCLK;
+
+	nMEMCLK = CONFIG_MEMCLK;
 	eBootStat = __REG(EXYNOS5_POWER_BASE + INFORM1_OFFSET);
 
 	DMC_InitForLPDDR3(nMEMCLK, eBootStat);
