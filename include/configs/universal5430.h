@@ -80,7 +80,7 @@
 #define CONFIG_PM_VDD_MIF	        1100
 #define CONFIG_PM_VDD_EGL	        1050
 #define CONFIG_PM_VDD_KFC	        1000
-#define CONFIG_PM_VDD_INT	        1000
+#define CONFIG_PM_VDD_INT	        1100
 #define CONFIG_PM_VDD_G3D	        1000
 
 /* Bootloader Recovery */
