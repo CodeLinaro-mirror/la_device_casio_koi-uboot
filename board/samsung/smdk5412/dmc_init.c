@@ -1062,7 +1062,7 @@ void DMC_InitForLPDDR3_ReInit(u32 nMEMCLK, BOOT_STAT eBootStat)
 	// 2013.04.12 :: Automatic control for ctrl_pd in none read state
 	// 2013.05.08 :: update_mode[3] :: 0x1 = MC initiated update/acknowledge mode
 	// 2013.05.14 :: rd_fetch 3@933MHz
-	Outp32( DREX1_0+0x0000, 0x0FFF21A9); // CONCONTROL aref_en[5]=1
+	Outp32( DREX1_0+0x0000, 0x0FFF21A8); // CONCONTROL aref_en[5]=1
 	#endif
 
 	#if 1

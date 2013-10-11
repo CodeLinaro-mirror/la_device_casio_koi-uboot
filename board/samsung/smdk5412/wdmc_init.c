@@ -215,7 +215,7 @@ static void init_wideIO_sdr(u32 PHY_address, u32 DREX_address, u32 wioFreq, u32 
 	/* CONCONTROL
 		: auto refresh enable
 	*/
-	Outp32(DREX_address+0x0000, 0x0FFF1020);
+	Outp32(DREX_address+0x0000, 0x0FFF1028);
 
 	/* CGCONTROL
 		DREX dynamic clock gating control (added in EVT1 WDREX 2.0.3)
@@ -330,7 +330,10 @@ void wdmc_ctrl_init_resume(void)
 	/* In EVT1, REMAP register is removed.*/
 	//remap_memory(REMAP_CASE_1);
 
-	#if 0 // In this routine, we want to initialize DREX only. DRAM should not be initialized.
+	#if 1
+	/* In this routine, we want to initialize DREX only. DRAM should not be initialized.
+	But, here, we have to assert DRAM reset as well, because Venus DRAM reset control also resets PHY FSM.
+	*/
 	/*  DRAM reset
 		: WideIO SDR reset should be done by WDREX ch1.
 	*/
@@ -340,10 +343,10 @@ void wdmc_ctrl_init_resume(void)
 	/* USEATGATEGEN
 	: automatic gate generation disable by mhjang : for re-initializing
 	*/
-	Outp32(WIDEIO_PHY0+0x00e0, 0x00000000);
-	Outp32(WIDEIO_PHY1+0x00e0, 0x00000000);
-	Outp32(WIDEIO_PHY2+0x00e0, 0x00000000);
-	Outp32(WIDEIO_PHY3+0x00e0, 0x00000000);
+	//Outp32(WIDEIO_PHY0+0x00e0, 0x00000000);
+	//Outp32(WIDEIO_PHY1+0x00e0, 0x00000000);
+	//Outp32(WIDEIO_PHY2+0x00e0, 0x00000000);
+	//Outp32(WIDEIO_PHY3+0x00e0, 0x00000000);
 
 	Outp32(WIDEIO_PHY0+0x0068, 0x00000001);	// PHY wrapper takes over the DRAM control for DRAM/PHY initialization
 	Outp32(WIDEIO_PHY2+0x0068, 0x00000001);
