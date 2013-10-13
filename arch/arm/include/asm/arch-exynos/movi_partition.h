@@ -26,7 +26,11 @@
 
 #define PART_SIZE_BL2		(16 * 1024)
 #define PART_SIZE_UBOOT		(328 * 1024)
+#if defined(CONFIG_CPU_EXYNOS5430)
+#define PART_SIZE_KERNEL	(5 * 1024 * 1024)
+#else
 #define PART_SIZE_KERNEL	(4 * 1024 * 1024)
+#endif
 #define PART_SIZE_ROOTFS	(26 * 1024 * 1024)
 #if defined(CONFIG_EXYNOS4X12) || defined(CONFIG_CPU_EXYNOS5250)
 #define PART_SIZE_TZSW		(156 * 1024)
