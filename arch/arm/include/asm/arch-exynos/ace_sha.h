@@ -31,11 +31,22 @@ extern "C" {
 
 /* Hash Code Length */
 #define SHA1_DIGEST_LEN                 20
+#define SHA1_BLOCK_LEN                  64
 #define SHA256_DIGEST_LEN               32
+#define SHA256_BLOCK_LEN                64
 
 enum {
 	ALG_SHA1,
 	ALG_SHA256,
+};
+
+struct ace_hash_ctx {
+	int alg;
+	size_t buflen;
+	unsigned char buffer[SHA256_BLOCK_LEN];
+	unsigned int state[SHA256_DIGEST_LEN/4];
+	unsigned int prelen_high;
+	unsigned int prelen_low;
 };
 
 /*****************************************************************
@@ -47,6 +58,23 @@ int ace_hash_sha_digest(
 	unsigned int	bufLen,
 	int		alg
 );
+
+int ace_hash_sha_init(
+	struct ace_hash_ctx *ctx,
+	int alg
+);
+
+int ace_hash_sha_update(
+	struct ace_hash_ctx *ctx,
+	unsigned char *pData,
+	unsigned int dataLen
+);
+
+int ace_hash_sha_final(
+	struct ace_hash_ctx *ctx,
+	unsigned char *pOut
+);
+
 #endif
 
 #ifdef __cplusplus
