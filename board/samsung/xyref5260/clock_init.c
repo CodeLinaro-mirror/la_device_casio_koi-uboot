@@ -142,21 +142,21 @@ void system_clock_init()
 	writel(0x960, &clk_mif->media_pll_lock);
 
 	/* Step3. set pll enable & pms */
-	ubits = (311 << 9) | (4 << 3) | (0 << 0);
+	ubits = (311 << 9) | (4 << 3) | (1 << 0);
 	writel(ubits, &clk_mif->mem_pll_con0);
 	/* enable pll control */
 	ubits |= (1 << 23);
 	writel(ubits, &clk_mif->mem_pll_con0);
 	check_pll_unlock(&clk_mif->mem_pll_con0);
 
-	ubits = (200 << 9) | (3 << 3) | (0 << 0);
+	ubits = (200 << 9) | (3 << 3) | (1 << 0);
 	writel(ubits, &clk_mif->bus_pll_con0);
 	/* enable pll control */
 	ubits |= (1 << 23);
 	writel(ubits, &clk_mif->bus_pll_con0);
 	check_pll_unlock(&clk_mif->bus_pll_con0);
 
-	ubits = (222 << 9) | (4 << 3) | (0 << 0);
+	ubits = (667 << 9) | (12 << 3) | (1 << 0);
 	writel(ubits, &clk_mif->media_pll_con0);
 	/* enable pll control */
 	ubits |= (1 << 23);
@@ -171,7 +171,7 @@ void system_clock_init()
 	 * bit[0]:MEDIA_PLL_RATIO
 	 */
 	ubits = (7 << 28) | (3 << 24) | (1 << 20) | (0 << 16) |
-		(0 << 12) | (1 << 8) | (1 << 4) | (1 << 0);
+		(0 << 12) | (0 << 8) | (0 << 4) | (0 << 0);
 	writel(ubits, &clk_mif->clk_div_mif);
 
 	/* CMU_TOP clock init. */
