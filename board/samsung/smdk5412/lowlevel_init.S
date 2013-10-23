@@ -120,6 +120,7 @@ wakeup_reset:
 	/* Memory initialize */
 	bl	dmc_ctrl_init_resume
 	bl	wdmc_ctrl_init_resume
+	bl	pad_retention_release
 
 	/* W/A for abnormal MMC interrupt */
 	ldr	r0, =0x1220009c

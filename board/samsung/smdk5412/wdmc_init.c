@@ -205,12 +205,11 @@ static void init_wideIO_sdr(u32 PHY_address, u32 DREX_address, u32 wioFreq, u32 
 			Outp32(PHY_address+0x0034, 0x00000001);
 			Outp32(PHY_address+0x0034, 0x00000000);
 		}
-
-		/* DRAMCOMMANDSEL
-			: DREX takes over the DRAM control
-		*/
-		Outp32(PHY_address+0x0068, 0x00000000);
 	}
+	/* DRAMCOMMANDSEL
+		: DREX takes over the DRAM control
+	*/
+	Outp32(PHY_address+0x0068, 0x00000000);
 
 	/* CONCONTROL
 		: auto refresh enable
@@ -372,4 +371,10 @@ void wdmc_ctrl_init_resume(void)
 	init_wideIO_sdr(WIDEIO_PHY1, WDREX1, uFreq, 0);
 	init_wideIO_sdr(WIDEIO_PHY2, WDREX2, uFreq, 0);
 	init_wideIO_sdr(WIDEIO_PHY3, WDREX3, uFreq, 0);
+}
+
+void pad_retention_release(void)
+{
+	Outp32(0x100431E8, 0x10000000);
+	while ((Inp32(0x10043004) & (0x1)) == 0);
 }

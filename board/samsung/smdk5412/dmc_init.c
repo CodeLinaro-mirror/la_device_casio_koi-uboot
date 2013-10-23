@@ -1101,5 +1101,5 @@ void dmc_ctrl_init_resume(void)
 	nMEMCLK = CONFIG_MEMCLK;
 	eBootStat = __REG(EXYNOS5_POWER_BASE + INFORM1_OFFSET);
 
-	DMC_InitForLPDDR3(nMEMCLK, eBootStat);
+	DMC_InitForLPDDR3_ReInit(nMEMCLK, eBootStat);
 }
