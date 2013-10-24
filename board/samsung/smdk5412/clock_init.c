@@ -109,10 +109,10 @@ void system_clock_init()
 	writel(0x80C80302, &clk->spll_con0);
 	while(!(readl(&clk->spll_con0) & (0x1 << 29)));
 
-	/* Setting BPLL */
+	/* Setting BPLL(466MHz) */
 	writel(0x00000258, &clk->bpll_lock);
 	writel(0x0020f300, &clk->bpll_con1);
-	writel(0x80c80301, &clk->bpll_con0);
+	writel(0x80E90302, &clk->bpll_con0);
 	while(!(readl(&clk->bpll_con0) & (0x1 << 29)));
 
 	/* Setting XPLL(800MHz) */
@@ -132,22 +132,25 @@ void system_clock_init()
 	writel(0x00000300, &clk->div_cdrex1);
 
 	/* Set CMU_TOP, MUX & DIV */
-	writel(0x10021100, &clk->src_top0);
+	writel(0x11101100, &clk->src_top0);
 	writel(0x00200000, &clk->src_top1);
-	writel(0x11102010, &clk->src_top2);
+	writel(0x1510C030, &clk->src_top2);
 	writel(0x03033300, &clk->src_top9);
 
 	writel(0x22502200, &clk->div_top0);
 	writel(0x13100900, &clk->div_top1);
-	writel(0x12101110, &clk->div_top2);
+	writel(0x12101713, &clk->div_top2);
+	writel(0x00901000, &clk->div_top3);
 
 	writel(0x00010011, &clk->src_top10);
 	writel(0x00000000, &clk->src_top11);
-	writel(0x00000000, &clk->src_top12);
+	writel(0x44040000, &clk->src_top12);
 
 	writel(0x11111111, &clk->src_top3);
 	writel(0x11111111, &clk->src_top4);
-	writel(0x11111111, &clk->src_top5);
+	writel(0x15111011, &clk->src_top5);
+	writel(0x00111111, &clk->src_top6);
+	writel(0x00000001, &clk->src_top8);
 	writel(0x10000000, &clk->src_disp10);
 
 	writel(0x00044400, &clk->src_fsys);
@@ -156,6 +159,7 @@ void system_clock_init()
 
 	writel(0x03033330, &clk->src_peric0);
 	writel(0x90999900, &clk->div_peric0);
+	writel(0x00000030, &clk->div_cci0);
 
 	/* Turn On PLL Mout */
 	writel(0x00000001, &clk->src_cpu);
