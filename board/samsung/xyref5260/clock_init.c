@@ -142,7 +142,7 @@ void system_clock_init()
 	writel(0x960, &clk_mif->media_pll_lock);
 
 	/* Step3. set pll enable & pms */
-	ubits = (311 << 9) | (4 << 3) | (1 << 0);
+	ubits = (725 << 9) | (12 << 3) | (1 << 0);
 	writel(ubits, &clk_mif->mem_pll_con0);
 	/* enable pll control */
 	ubits |= (1 << 23);
@@ -241,8 +241,8 @@ void system_clock_init()
 	check_mux_stat(&clk_kfc->clk_mux_stat_kfc0, 0x00000002);
 
 	/* CMU_MIF */
-	writel(0x00101111, &clk_mif->clk_mux_sel_mif);
-	check_mux_stat(&clk_mif->clk_mux_stat_mif, 0x01212222);
+	writel(0x01111111, &clk_mif->clk_mux_sel_mif);
+	check_mux_stat(&clk_mif->clk_mux_stat_mif, 0x02222222);
 
 	/* CMU_TOP */
 	writel(0x00001111, &clk_top->clk_mux_sel_top_pll0);

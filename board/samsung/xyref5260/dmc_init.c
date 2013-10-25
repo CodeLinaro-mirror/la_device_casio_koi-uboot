@@ -515,6 +515,12 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 		Outp32( DREX_address+0x0038, 0x3630065C); // TimingData
 		Outp32( DREX_address+0x003C, 0x50380336); // TimingPower
 	}
+	else if(nMEMCLK==667)
+	{
+		Outp32( DREX_address+0x0034, 0x2C48758F); // TimingRow
+		Outp32( DREX_address+0x0038, 0x3630165A); // TimingData
+		Outp32( DREX_address+0x003C, 0x442F0335); // TimingPower
+	}
 	else
 	{
 		Outp32( DREX_address+0x0034, 0x3D5A9794); // TimingRow
@@ -787,5 +793,5 @@ static void mem_ctrl_init_lpddr3(u32 nMEMCLK)
 void mem_ctrl_init()
 {
 	/* init_mif */
-	mem_ctrl_init_lpddr3(800);
+	mem_ctrl_init_lpddr3(667);
 }
