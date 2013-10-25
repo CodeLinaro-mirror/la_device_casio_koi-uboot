@@ -186,10 +186,13 @@ void system_clock_init()
 	check_mux_stat(&clk_top->clk_mux_stat_top_peri1, 0x00111111);
 
 	/* Step2. set pll locktime */
-	writel(2400, &clk_top->disp_pll_lock);
+	writel(600, &clk_top->disp_pll_lock);
 
 	/* Step3. set pll enable & pms */
-	ubits = ((0x190 << 9) | (0x4 << 3) | (0x2 << 0) | (0x1<<23));
+	ubits = ((266 << 9) | (3 << 3) | (2 << 0));
+	writel(ubits, &clk_top->disp_pll_con0);
+	/* enable pll control */
+	ubits |= (1 << 23);
 	writel(ubits, &clk_top->disp_pll_con0);
 	check_pll_unlock(&clk_top->disp_pll_con0);
 
