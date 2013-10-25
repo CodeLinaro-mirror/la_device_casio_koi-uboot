@@ -132,7 +132,7 @@ void system_clock_init()
 	writel(0x00000300, &clk->div_cdrex1);
 
 	/* Set CMU_TOP, MUX & DIV */
-	writel(0x11101100, &clk->src_top0);
+	writel(0x11101102, &clk->src_top0);
 	writel(0x00200000, &clk->src_top1);
 	writel(0x1510C030, &clk->src_top2);
 	writel(0x03033300, &clk->src_top9);
