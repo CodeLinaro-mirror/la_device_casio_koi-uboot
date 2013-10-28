@@ -215,6 +215,9 @@ static inline unsigned int s5p_get_cpu_id(void)
 	case 0x220:
 		/* Exynos4212 */
 		return 0x4212;
+	case 0x415:
+		/* Exynos4415 */
+		return 0x4415;
 	case 0x260:
 		/* Exynos5260 */
 		return 0x5260;
