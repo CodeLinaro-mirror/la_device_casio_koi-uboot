@@ -83,10 +83,15 @@ static unsigned long exynos4_get_pll_clk(int pllreg)
 		/* FOUT = (MDIV + K / 1024) * FIN / (PDIV * 2^SDIV) */
 		fout = (m + k / 1024) * (freq / (p * (1 << s)));
 	} else {
-		if (s < 1)
-			s = 1;
-		/* FOUT = MDIV * FIN / (PDIV * 2^(SDIV - 1)) */
-		fout = m * (freq / (p * (1 << (s - 1))));
+		if (s5p_cpu_id == 0x4415) {
+			/* FOUT = MDIV * FIN / (PDIV * 2^(SDIV)) */
+			fout = m * (freq / (p * (1 << s)));
+		} else {
+			if (s < 1)
+				s = 1;
+			/* FOUT = MDIV * FIN / (PDIV * 2^(SDIV - 1)) */
+			fout = m * (freq / (p * (1 << (s - 1))));
+		}
 	}
 
 	return fout;
@@ -431,6 +436,9 @@ static unsigned long exynos4_get_pwm_clk(void)
 	unsigned long pclk, sclk;
 	unsigned int sel;
 	unsigned int ratio;
+
+	if (s5p_cpu_id == 0x4415)
+		return 100000000;
 
 	if (s5p_get_cpu_rev() == 0) {
 		/*
