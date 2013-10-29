@@ -285,6 +285,8 @@ _cpu_state:
 	.word	HOTPLUG			@ CLUSTER1_CORE1_STATE
 	.word	HOTPLUG			@ CLUSTER1_CORE2_STATE
 	.word	HOTPLUG			@ CLUSTER1_CORE3_STATE
+	.word	0x0			@ CLUSTER0_STATE
+	.word	0x0			@ CLUSTER1_STATE
 
 1:
 	adr	r0, _cpu_state
