@@ -305,3 +305,20 @@ void pmic_init(void)
 	IIC0_EWrite(S2MPA01_ADDR, BUCK6_OUT,
 			WR_BUCK_VOLT(CONFIG_PM_VDD_KFC));
 }
+
+void pmic_enable_peric_dev(void)
+{
+	unsigned char ldo_ctrl;
+
+	IIC0_ESetport();
+
+	/* enable LDO24 : VCC_2.8V_PERI */
+	IIC0_ERead(S2MPA01_ADDR, LDO24_CTRL, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPA01_ADDR, LDO24_CTRL, ldo_ctrl);
+
+	/* enable LDO25 : VCC_1.8V_PERI */
+	IIC0_ERead(S2MPA01_ADDR, LDO25_CTRL, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPA01_ADDR, LDO25_CTRL, ldo_ctrl);
+}

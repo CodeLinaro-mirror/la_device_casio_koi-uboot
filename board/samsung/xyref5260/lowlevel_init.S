@@ -78,6 +78,10 @@ lowlevel_init:
 
 	bl	pmic_gpio_init
 
+#if defined(CONFIG_PM)
+	bl	pmic_enable_peric_dev
+#endif
+
 	bl	read_om
 
 	/*

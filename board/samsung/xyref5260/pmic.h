@@ -101,6 +101,9 @@
 
 #define BUCK9_VDD_3_5V	0xD4
 
+#define LDO24_CTRL	0x57
+#define LDO25_CTRL	0x58
+
 /* LDO CTRL bit */
 #define OFF			(0x0)
 #define ON			(0x1)
