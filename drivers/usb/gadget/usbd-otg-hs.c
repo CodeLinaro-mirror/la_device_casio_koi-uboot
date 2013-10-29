@@ -367,7 +367,7 @@ void s3c_usb_init_phy(void)
 #if defined(CONFIG_S5PC110)
 	writel(0xa0, S5P_OTG_PHYPWR);
 	writel(0x3, S5P_OTG_PHYCLK);
-#elif defined(CONFIG_EXYNOS4X12)
+#elif defined(CONFIG_EXYNOS4X12) || defined(CONFIG_CPU_EXYNOS4415)
 	writel(0x0, USB_CFG_REG);
 	writel(0x7f80, S5P_OTG_PHYPWR);
 	writel(0x5, S5P_OTG_PHYCLK);
