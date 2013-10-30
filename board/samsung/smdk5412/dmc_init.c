@@ -1023,7 +1023,7 @@ void DMC_InitForLPDDR3_ReInit(u32 nMEMCLK, BOOT_STAT eBootStat)
 
 	/* CORE_MISC */
 	// Outp32(0x10CE0050, 0x00000001);
-	Outp32(0x10CE0050, 0x00000100);
+	// Outp32(0x10CE0050, 0x00000100);
 
 	/****************************************/
 	/*****	                    CA SWAP                   *****/
