@@ -69,6 +69,8 @@ int print_cpuinfo(void)
 	printf("APLL = %ldMHz, KPLL = %ldMHz\n", apll/1000000, kpll/1000000);
 	printf("MPLL = %ldMHz, BPLL = %ldMHz\n", mpll/1000000, bpll/1000000);
 #elif defined(CONFIG_CPU_EXYNOS5260) || defined(CONFIG_CPU_EXYNOS5430)
+	if (s5p_cpu_rev == 1)
+		return 0;
 	unsigned int egl_pll = get_pll_clk(EGL_PLL);
 	unsigned int kfc_pll = get_pll_clk(KFC_PLL);
 	unsigned int mem_pll = get_pll_clk(MEM_PLL);
