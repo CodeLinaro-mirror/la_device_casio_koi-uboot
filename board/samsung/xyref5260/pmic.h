@@ -21,22 +21,7 @@
 #define GPB4DAT		*(volatile unsigned long *)(0x116000E4)
 #define GPB4PUD		*(volatile unsigned long *)(0x116000E8)
 
-#if defined(CONFIG_MACH_UNIVERSAL5260)
-#define IIC0_ESCL_Hi	GPB4DAT |= (0x1<<3)
-#define IIC0_ESCL_Lo	GPB4DAT &= ~(0x1<<3)
-#define IIC0_ESDA_Hi	GPB4DAT |= (0x1<<2)
-#define IIC0_ESDA_Lo	GPB4DAT &= ~(0x1<<2)
-
-#define IIC0_ESCL_INP	GPB4CON &= ~(0xf<<12)
-#define IIC0_ESCL_OUTP	GPB4CON = (GPB4CON & ~(0xf<<12))|(0x1<<12)
-
-#define IIC0_ESDA_INP	GPB4CON &= ~(0xf<<8)
-#define IIC0_ESDA_OUTP	GPB4CON = (GPB4CON & ~(0xf<<8))|(0x1<<8)
-
-#define GPIO_DAT	GPB4DAT
-#define GPIO_DAT_SHIFT	(2)
-#define DIS_GPIO_PUD	GPB4PUD &= ~(0xf<<4)
-#else
+#if defined(CONFIG_MACH_UNIVERSAL5260_REV1) || defined(CONFIG_MACH_XYREF5260)
 #define IIC0_ESCL_Hi	GPB3DAT |= (0x1<<1)
 #define IIC0_ESCL_Lo	GPB3DAT &= ~(0x1<<1)
 #define IIC0_ESDA_Hi	GPB3DAT |= (0x1<<0)
@@ -51,6 +36,21 @@
 #define GPIO_DAT	GPB3DAT
 #define GPIO_DAT_SHIFT	(0)
 #define DIS_GPIO_PUD	GPB3PUD &= ~(0xf<<0)
+#else
+#define IIC0_ESCL_Hi	GPB4DAT |= (0x1<<3)
+#define IIC0_ESCL_Lo	GPB4DAT &= ~(0x1<<3)
+#define IIC0_ESDA_Hi	GPB4DAT |= (0x1<<2)
+#define IIC0_ESDA_Lo	GPB4DAT &= ~(0x1<<2)
+
+#define IIC0_ESCL_INP	GPB4CON &= ~(0xf<<12)
+#define IIC0_ESCL_OUTP	GPB4CON = (GPB4CON & ~(0xf<<12))|(0x1<<12)
+
+#define IIC0_ESDA_INP	GPB4CON &= ~(0xf<<8)
+#define IIC0_ESDA_OUTP	GPB4CON = (GPB4CON & ~(0xf<<8))|(0x1<<8)
+
+#define GPIO_DAT	GPB4DAT
+#define GPIO_DAT_SHIFT	(2)
+#define DIS_GPIO_PUD	GPB4PUD &= ~(0xf<<4)
 #endif
 
 #define DELAY		100

@@ -366,10 +366,25 @@ int board_late_init(void)
 
 unsigned int get_board_rev(void)
 {
-	struct exynos5260_power *pmu = (struct exynos5260_power *)EXYNOS5260_POWER_BASE;
 	unsigned int rev = 0;
-	int adc_val = 0;
-	unsigned int timeout, con;
+#if defined(CONFIG_MACH_UNIVERSAL5260)
+	struct exynos5260_gpio_part1 *gpio1 =
+		(struct exynos5260_gpio_part1 *) samsung_get_base_gpio_part1();
 
-	return (rev | pmic);
+	/* set gpd0,1,2,3 for input */
+	s5p_gpio_direction_input(&gpio1->d0, 0x0);
+	s5p_gpio_direction_input(&gpio1->d0, 0x1);
+	s5p_gpio_direction_input(&gpio1->d0, 0x2);
+	s5p_gpio_direction_input(&gpio1->d0, 0x3);
+
+	/* read board revision information */
+	rev = s5p_gpio_get_value(&gpio1->d0, 0);
+	rev |= s5p_gpio_get_value(&gpio1->d0, 1) << 1;
+	rev |= s5p_gpio_get_value(&gpio1->d0, 2) << 2;
+	rev |= s5p_gpio_get_value(&gpio1->d0, 3) << 3;
+
+	if (rev == 0x3)
+	    rev = 0x0;
+#endif
+	return rev;
 }

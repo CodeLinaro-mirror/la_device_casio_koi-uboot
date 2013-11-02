@@ -32,6 +32,7 @@
 #define CONFIG_ARCH_EXYNOS5	        /* which is in a Exynos5 Family */
 #define CONFIG_CPU_EXYNOS5260		/* which is in a Exynos5260 */
 #define CONFIG_MACH_UNIVERSAL5260	/* which is in a UNIVERSAL5260 */
+#define CONFIG_MACH_UNIVERSAL5260_REV1	/* which is in a UNIVERSAL5260_REV0.1 */
 
 #include <asm/arch/cpu.h>		/* get chip and board defs */
 
@@ -127,7 +128,11 @@
 
 /* select serial console configuration */
 #define CONFIG_SERIAL_MULTI
+#if defined(CONFIG_MACH_UNIVERSAL5260_REV1)
+#define CONFIG_SERIAL1			/* use SERIAL 1 */
+#else
 #define CONFIG_SERIAL2			/* use SERIAL 2 */
+#endif
 #define CONFIG_BAUDRATE			115200
 
 #define TZPC_BASE_OFFSET		0x10000
