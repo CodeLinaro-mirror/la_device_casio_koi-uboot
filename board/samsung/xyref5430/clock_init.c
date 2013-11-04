@@ -555,83 +555,12 @@ void InitCmuForWakeup(u32 uMphyClk) // 1066 933 800
 void InitMemClk(u32 uMemclk)
 {
 	blOutp32(0x105b0614, 0);
-	if (uMemclk == 1066) {
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0x00000);
-//		blOutp32(0x105b1000, 0x00000110);
-		blOutp32(0x105b0208, 0x00000100);
-		blOutp32(0x105b0608, 0x00055311);
-		blOutp32(0x105b060c, 0x00011213);
-	}
-	else if (uMemclk == 933 || uMemclk == 921) {
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0x00100);
-//		blOutp32(0x105b1000, 0x00100110);
-		blOutp32(0x105b0208, 0x00000100);
-		blOutp32(0x105b0608, 0x00077411);
-		blOutp32(0x105b060c, 0x00011213);
-	}
-	else if (uMemclk == 800 || uMemclk == 825) {
+	if (uMemclk == 800 || uMemclk == 825) {
 		blSetBits(0x105b1000, 12, 0xFFFFF, 0x00110);
 //		blOutp32(0x105b1000, 0x00110110);
 		blOutp32(0x105b0208, 0x00000101);
 		blOutp32(0x105b0608, 0x00089511);
 		blOutp32(0x105b060c, 0x00011214);
-	}
-	else if (uMemclk == 667 || uMemclk == 666 || uMemclk == 633) {
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0x00111);
-//		blOutp32(0x105b1000, 0x00111110);
-		blOutp32(0x105b0208, 0x00000101);
-		blOutp32(0x105b0608, 0x0008b511);
-		blOutp32(0x105b060c, 0x00011214);
-	}
-	else if (uMemclk == 533 || uMemclk == 543) {
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0x10000);
-//		blOutp32(0x105b1000, 0x10000110);
-		blOutp32(0x105b0208, 0x00000100);
-		blOutp32(0x105b0608, 0x0008b512);
-		blOutp32(0x105b060c, 0x00011215);
-	}
-	else if (uMemclk == 400) {
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0x10110);
-//		blOutp32(0x105b1000, 0x10110110);
-		blOutp32(0x105b0208, 0x00000101);
-		blOutp32(0x105b0608, 0x0008b513);
-		blOutp32(0x105b060c, 0x00011217);
-	}
-	else if (uMemclk == 266) {
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0x20110);
-//		blOutp32(0x105b1000, 0x20110110);
-		blOutp32(0x105b0208, 0x00000101);
-		blOutp32(0x105b0608, 0x000bb714);
-		blOutp32(0x105b060c, 0x00011217);
-	}
-	else if (uMemclk == 200) {
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0x30110);
-//		blOutp32(0x105b1000, 0x30110110);
-		blOutp32(0x105b0208, 0x00000101);
-		blOutp32(0x105b0608, 0x000bb714);
-		blOutp32(0x105b060c, 0x00011217);
-	}
-	else if (uMemclk == 166) {
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0x40110);
-//		blOutp32(0x105b1000, 0x40110110);
-		blOutp32(0x105b0208, 0x00000101);
-		blOutp32(0x105b0608, 0x000bb715);
-		blOutp32(0x105b060c, 0x00011217);
-	}
-	else if (uMemclk == 133) {
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0x50110);
-//		blOutp32(0x105b1000, 0x50110110);
-		blOutp32(0x105b0208, 0x00000101);
-		blOutp32(0x105b0608, 0x000bb715);
-		blOutp32(0x105b060c, 0x00011217);
-	}
-	else if (uMemclk == 100)
-	{
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0x70110);
-//		blOutp32(0x105b1000, 0x70110110);
-		blOutp32(0x105b0208, 0x00000101);
-		blOutp32(0x105b0608, 0x000bb717);
-		blOutp32(0x105b060c, 0x00011217);
 	}
 	else // 50~100Mhz for DREX Initital
 	{
@@ -642,73 +571,6 @@ void InitMemClk(u32 uMemclk)
 		blOutp32(0x105b060c, 0x00011217);
 		blOutp32(0x105b0614, 1);
 	}
-}
-
-void EnablePPROForBL(void)
-{
-	Outp32(0x13B80500, 0x0);
-	Outp32(0x13CB0500, 0x0);
-}
-
-void EnableRCGForBL(void)
-{
-	Outp32(0x105e0204, 0x00000003);
-	Outp32(0x105e0208, 0x00000003);
-	Outp32(0x105e020c, 0x00001fff);
-	Outp32(0x11050204, 0x00000003);
-	Outp32(0x11050208, 0xffffffff);
-	Outp32(0x1105020c, 0x00000001);
-	Outp32(0x156f0204, 0x00000003);
-	Outp32(0x156f0208, 0x00000007);
-	Outp32(0x11460204, 0x00000001);
-	Outp32(0x13b80204, 0x00000007);
-	Outp32(0x13b80208, 0x0000003f);
-//	Outp32(0x13b8020c, 0x00000001);
-	Outp32(0x124c0204, 0x00000001);
-	Outp32(0x124c0208, 0x00000001);
-	Outp32(0x124c020c, 0x00000001);
-	Outp32(0x13cb0204, 0x00000001);
-	Outp32(0x14fa0204, 0x00000001);
-	Outp32(0x152a0204, 0x00000001);
-	Outp32(0x153a0204, 0x00000001);
-	Outp32(0x150e0204, 0x00000001);
-	Outp32(0x10fd0204, 0x00000003);
-	Outp32(0x10fd0208, 0x00000003);
-	Outp32(0x146f0204, 0x00000003);
-	Outp32(0x146f0208, 0x00000007);
-	Outp32(0x146f020c, 0x0000007f);
-	Outp32(0x120f0204, 0x00000003);
-	Outp32(0x120f0208, 0x00000007);
-	Outp32(0x120f020c, 0x0000003f);
-	Outp32(0x145f0204, 0x00000003);
-	Outp32(0x145f0208, 0x00000007);
-	Outp32(0x145f020c, 0x0000007f);
-
-/*
-	Outp32(0x10210200, 0x00000001);
-	Outp32(0x10310200, 0x00000001);
-	Outp32(0x105e0200, 0x00000037);
-	Outp32(0x14830200, 0x0000001f);
-	Outp32(0x13430200, 0x00000007);
-	Outp32(0x11050200, 0x00000001);
-	Outp32(0x14c60200, 0x00000001);
-	Outp32(0x10050200, 0x00000001);
-	Outp32(0x156f0200, 0x00000003);
-	Outp32(0x14a90200, 0x00000003);
-	Outp32(0x11460200, 0x00000003);
-	Outp32(0x13b80200, 0x00000007);
-	Outp32(0x124c0200, 0x00000003);
-	Outp32(0x13cb0200, 0x00000007);
-	Outp32(0x14fa0200, 0x00000003);
-	Outp32(0x152a0200, 0x00000003);
-	Outp32(0x153a0200, 0x00000003);
-	Outp32(0x150e0200, 0x00000003);
-	Outp32(0x10fd0200, 0x0000000f);
-	Outp32(0x146f0200, 0x00000001);
-	Outp32(0x120f0200, 0x00000003);
-	Outp32(0x145f0200, 0x00000003);
-*/
-
 }
 
 void InitCmuForBl(int initial, u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk)
@@ -762,7 +624,7 @@ void InitCmuForBl(int initial, u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk)
 		blOutp32(0x145d0200, 0x00000000);
 
 //		EnablePPROForBL();
-		EnableRCGForBL();
+//		EnableRCGForBL();
 	}
 
 	InitCmuForWakeup(uMphyClk);
@@ -900,108 +762,6 @@ void InitCmuForBl(int initial, u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk)
 		blOutp32(0x15380600, 0x00000003);
 		blOutp32(0x15380200, 0x00000001);
 		WaitUntilStatus(0x15380400, 0, 7, 4);
-		//ISP
-		blOutp32(0x146d0200, 0x00000000);
-		blOutp32(0x146d0200, 0x00000000);
-		WaitUntilStatus(0x146d0400, 0, 7, 4);
-		WaitUntilStatus(0x146d0400, 4, 7, 4);
-
-		blOutp32(0x146d0600, 0x00001411);
-		blOutp32(0x146d0200, 0x00000001);
-		blOutp32(0x146d0200, 0x00000011);
-		WaitUntilStatus(0x146d0400, 0, 7, 4);
-		WaitUntilStatus(0x146d0400, 4, 7, 4);
-
-		//CAM1
-		blOutp32(0x145d0200, 0x00000000);
-		WaitUntilStatus(0x145d0400, 0, 7, 4);
-
-		blOutp32(0x145d0600, 0x00003131);
-		blOutp32(0x145d0604, 0x00001010);
-
-		blOutp32(0x145d0208, 0x00110111);
-		blOutp32(0x145d0200, 0x00000111);
-		WaitUntilStatus(0x145d0408, 0, 7, 4);
-		WaitUntilStatus(0x145d0408, 4, 7, 4);
-		WaitUntilStatus(0x145d0408, 8, 7, 4);
-		WaitUntilStatus(0x145d0408, 12, 7, 4);
-		WaitUntilStatus(0x145d0408, 16, 7, 4);
-		WaitUntilStatus(0x145d0408, 20, 7, 4);
-		WaitUntilStatus(0x145d0400, 0, 7, 4);
-		WaitUntilStatus(0x145d0400, 4, 7, 4);
-		WaitUntilStatus(0x145d0400, 8, 7, 4);
-
-		//CAM0
-		blOutp32(0x120d0200, 0x00000000);
-		WaitUntilStatus(0x120d0400, 0, 7, 4);
-		WaitUntilStatus(0x120d0400, 4, 7, 4);
-		WaitUntilStatus(0x120d0400, 8, 7, 4);
-
-		blOutp32(0x120d0600, 0x00000310);
-		blOutp32(0x120d0604, 0x00101010);
-		blOutp32(0x120d0608, 0x00001010);
-		blOutp32(0x120d060c, 0x00000010);
-
-		blOutp32(0x120d0208, 0x00000000);
-		blOutp32(0x120d020c, 0x00000000);
-		blOutp32(0x120d0210, 0x00001000);
-		WaitUntilStatus(0x120d0408, 4, 7, 4);
-		WaitUntilStatus(0x120d0408, 12, 7, 4);
-		WaitUntilStatus(0x120d0408, 20, 7, 4);
-		WaitUntilStatus(0x120d0408, 8, 7, 4);
-		WaitUntilStatus(0x120d0408, 16, 7, 4);
-		WaitUntilStatus(0x120d0408, 24, 7, 4);
-		WaitUntilStatus(0x120d0410, 8, 7, 4);
-		WaitUntilStatus(0x120d0410, 12, 7, 4);
-		WaitUntilStatus(0x120d0410, 4, 7, 4);
-		WaitUntilStatus(0x120d0410, 0, 7, 4);
-		WaitUntilStatus(0x120d0408, 0, 7, 4);
-
-		blOutp32(0x120d0200, 0x00000111);
-		WaitUntilStatus(0x120d0400, 0, 7, 4);
-		WaitUntilStatus(0x120d0400, 4, 7, 4);
-		WaitUntilStatus(0x120d0400, 8, 7, 4);
-
-		//DISP
-		blOutp32(0x13b90200, 0x00000000);
-		blOutp32(0x13b90204, 0x00000000);
-		blOutp32(0x13b9020c, 0x00000000);
-
-		blOutp32(0x13b90600, 0x00000002);
-
-		blOutp32(0x13b9020c, 0x00001111);
-		blOutp32(0x13b90204, 0x00011111);
-		WaitUntilStatus(0x13b90400, 0, 7, 4);
-		WaitUntilStatus(0x13b9040c, 0, 7, 4);
-		WaitUntilStatus(0x13b9040c, 4, 7, 4);
-		WaitUntilStatus(0x13b90404, 16, 7, 4);
-		WaitUntilStatus(0x13b90404, 4, 7, 4);
-		WaitUntilStatus(0x13b90404, 8, 7, 4);
-		WaitUntilStatus(0x13b90404, 0, 7, 4);
-		WaitUntilStatus(0x13b90404, 12, 7, 4);
-		WaitUntilStatus(0x13b9040c, 0, 7, 4);
-		WaitUntilStatus(0x13b9040c, 4, 7, 4);
-		WaitUntilStatus(0x13b90404, 16, 7, 4);
-
-		blOutp32(0x13b90000, 0x000003e9);
-		blOutp32(0x13b90100, 0x81f40502);
-		WaitUntilStatus(0x13b90100, 29, 1, 0);
-		blOutp32(0x13b90200, 0x00000001);
-		WaitUntilStatus(0x13b90400, 0, 7, 4);
-
-		//CPIF
-		blOutp32(0x10fc0200, 0x00000000);
-		blOutp32(0x10fc0208, 0x00000000);
-		WaitUntilStatus(0x10fc0400, 0, 7, 4);
-		WaitUntilStatus(0x10fc0408, 0, 7, 4);
-		blOutp32(0x10fc0600, 0x00000016);
-
-		blOutp32(0x10fc0000, 0x000004b1);
-		blOutp32(0x10fc0100, 0x82560602);
-		WaitUntilStatus(0x10fc0100, 29, 1, 0);
-		blOutp32(0x10fc0200, 0x00000001);
-		WaitUntilStatus(0x10fc0400, 0, 7, 4);
-
 	}
 
 //	OpenConsole();
