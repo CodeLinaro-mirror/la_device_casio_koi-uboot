@@ -607,7 +607,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 	// dsref_en[5]=Dynamic Self Refresh. 0x1 = Enable.
 	// dpwrdn_en[1]=Dynamic Power Down. 0x1 = Enable
 	// clk_stop_en[0]=Dynamic Clock Control. 0x1 = Stops during idle periods.
-	Outp32( DREX_address+0x0004, 0x00312723); // MemControl bl[22:20]=8, mem_type[11:8]=7, two chip selection
+	Outp32( DREX_address+0x0004, 0x00312722); // MemControl bl[22:20]=8, mem_type[11:8]=7, two chip selection
 
 
 	if(nMEMCLK==100)
@@ -783,8 +783,11 @@ static void mem_ctrl_init_lpddr3(u32 nMEMCLK)
 	// Clock Gating Control Register..!
 	Outp32( DREX1_0+0x0018, 0x00004000); //to resolve Phy Gating Problem.
 	Outp32( DREX1_1+0x0018, 0x00004000);
-	Outp32( DREX1_0+0x0008, 0x00000010); //Only Support Phy CLK Gating
-	Outp32( DREX1_1+0x0008, 0x00000010);
+	Outp32( DREX1_0+0x0008, 0x0000003F); //- CH0 : CG Control : tz_cg_en[5], phy_cg_en[4], memif_cg_en[3],
+					     //	       scg_cg_en[2], busif_wr_cg_en[1], busif_rd_cg_en[0]
+	Outp32( DREX1_1+0x0008, 0x0000003F); //- CH1 : CG Control : tz_cg_en[5], phy_cg_en[4], memif_cg_en[3],
+					     //        scg_cg_en[2], busif_wr_cg_en[1], busif_rd_cg_en[0]
+
 	#endif
 
 	return;
