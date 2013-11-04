@@ -518,7 +518,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 	else if(nMEMCLK==667)
 	{
 		Outp32( DREX_address+0x0034, 0x2C48758F); // TimingRow
-		Outp32( DREX_address+0x0038, 0x3630165A); // TimingData
+		Outp32( DREX_address+0x0038, 0x3630165C); // TimingData
 		Outp32( DREX_address+0x003C, 0x442F0335); // TimingPower
 	}
 	else
