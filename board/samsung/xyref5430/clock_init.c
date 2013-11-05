@@ -770,10 +770,17 @@ void InitCmuForBl(int initial, u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk)
 
 void system_clock_init (void)
 {
+	unsigned int wakeup_stat;
 	unsigned int rev_num = (readl(EXYNOS5_PRO_ID) & 0x000000F0) >> 4;
 
-	if (rev_num == 1)
-		InitCmuForBl(1, 800, 800, 800);
-	else
+	wakeup_stat = readl(EXYNOS5430_POWER_BASE + INFORM1_OFFSET);
+
+	if (rev_num == 1) {
+		if (wakeup_stat == S5P_CHECK_SLEEP)
+			InitCmuForBl(0, 800, 800, 800);
+		else
+			InitCmuForBl(1, 800, 800, 800);
+	} else {
 		system_clock_init_evt0();
+	}
 }
