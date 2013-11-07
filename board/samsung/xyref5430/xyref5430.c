@@ -322,7 +322,8 @@ int board_late_init(void)
 
 	/* check reset status for ramdump */
 	rst_stat = readl(&pmu->rst_stat);
-	if (rst_stat & (WRESET | CORTEXA7_WDTRESET | CORTEXA15_WDTRESET)) {
+	if ((rst_stat & (WRESET | CORTEXA7_WDTRESET | CORTEXA15_WDTRESET))
+		|| (readl(&pmu->sysip_dat0) == CONFIG_RAMDUMP_MODE)) {
 		/* run fastboot */
 		run_command("fastboot", 0);
 		printf("rst_stat : 0x%x\n", rst_stat);
