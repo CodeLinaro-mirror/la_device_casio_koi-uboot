@@ -26,6 +26,10 @@
 #include <version.h>
 #include <asm/arch/cpu.h>
 
+/* Multi Core Timer */
+#define G_TCON_OFFSET		0x0240
+#define GLOBAL_FRC_ENABLE	0x100
+
 #define PSHOLD_CONTROL_OFFSET	0x330C
 #define GPA2CON_OFFSET		0x0040
 #define GPA2DAT_OFFSET		0x0044
@@ -120,6 +124,8 @@ lowlevel_init:
 	ldmia	r13!, {ip,pc}
 
 wakeup_reset:
+	bl	start_mct_frc
+
 	bl	read_om
 
 	bl	set_cpu_state
@@ -247,6 +253,15 @@ check_warm_reset:
 	streq	r1, [r0]
 
 	mov	pc, lr
+
+start_mct_frc:
+	ldr	r0, =(EXYNOS5260_MCT_BASE + G_TCON_OFFSET)
+	ldr	r1, [r0]
+	orr	r1, r1, #GLOBAL_FRC_ENABLE
+	str	r1, [r0]
+
+	mov	pc, lr
+
 
 /*
  * Relocate code
