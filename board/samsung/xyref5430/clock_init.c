@@ -390,7 +390,7 @@ void system_clock_init_evt0()
 #include "cmu_evt0.c"
 #else
 // MUX 변경으로 수정
-void InitCmuForWakeup(u32 uMphyClk) // 1066 933 800
+void InitCmuForWakeup(u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk) // 1066 933 800
 {
 	blOutp32(0x1003060C, 0x777777);
 
@@ -550,6 +550,58 @@ void InitCmuForWakeup(u32 uMphyClk) // 1066 933 800
 	WaitUntilStatus(0x10030404, 4, 7, 4);
 	WaitUntilStatus(0x10030404, 8, 7, 4);
 	WaitUntilStatus(0x10030400, 0, 7, 4);
+
+	//EGL
+#if 1
+	blOutp32(0x11800600, 0x00000003);
+	blOutp32(0x11800200, 0x00000000);
+	blOutp32(0x11800208, 0x00000000);
+	blOutp32(0x11800208, 0x00000000);
+	blOutp32(0x11800204, 0x00000001);
+	WaitUntilStatus(0x11800400, 0, 7, 4);
+	WaitUntilStatus(0x11800408, 0, 7, 4);
+	WaitUntilStatus(0x11800404, 0, 7, 4);
+
+	blOutp32(0x11800000, 0x000004b1);
+	if (uEglClkMhz <= 500)
+		blOutp32(0x11800100, 0x80000602|uEglClkMhz<<16);
+	else if (uKfcClkMhz <= 1000)
+		blOutp32(0x11800100, 0x80000601|(uEglClkMhz/2)<<16);
+	else
+		blOutp32(0x11800100, 0x80000600|(uEglClkMhz/4)<<16);
+	WaitUntilStatus(0x11800100, 29, 1, 0);
+
+	blOutp32(0x11800600, 0x00777200);
+	blOutp32(0x11800604, 0x00000071);
+
+	blOutp32(0x11800200, 0x00000001);
+	WaitUntilStatus(0x11800400, 0, 7, 4);
+#endif
+	//KFC
+	blOutp32(0x11900600, 0x03333103);
+
+	blOutp32(0x11900200, 0x00000000);
+	blOutp32(0x11900208, 0x00000000);
+	blOutp32(0x11900204, 0x00000001);
+	WaitUntilStatus(0x11900400, 0, 7, 4);
+	WaitUntilStatus(0x11900408, 0, 7, 4);
+	WaitUntilStatus(0x11900404, 0, 7, 4);
+
+	blOutp32(0x11900000, 0x000004b1);
+	if (uKfcClkMhz <= 500)
+		blOutp32(0x11900100, 0x80000602|uKfcClkMhz<<16);
+	else if (uKfcClkMhz <= 1000)
+		blOutp32(0x11900100, 0x80000601|(uKfcClkMhz/2)<<16);
+	else
+		blOutp32(0x11900100, 0x80000600|(uKfcClkMhz/4)<<16);
+
+	WaitUntilStatus(0x11900100, 29, 1, 0);
+
+	blOutp32(0x11900600, 0x03777100);
+	blOutp32(0x11900604, 0x00000071);
+
+	blOutp32(0x11900200, 0x00000001);
+	WaitUntilStatus(0x11900400, 0, 7, 4);
 }
 
 void InitMemClk(u32 uMemclk)
@@ -627,62 +679,10 @@ void InitCmuForBl(int initial, u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk)
 //		EnableRCGForBL();
 	}
 
-	InitCmuForWakeup(uMphyClk);
+	InitCmuForWakeup(uEglClkMhz, uKfcClkMhz, uMphyClk);
 
 	if (initial==1)
 	{
-		//EGL
-#if 1
-		blOutp32(0x11800600, 0x00000003);
-		blOutp32(0x11800200, 0x00000000);
-		blOutp32(0x11800208, 0x00000000);
-		blOutp32(0x11800208, 0x00000000);
-		blOutp32(0x11800204, 0x00000001);
-		WaitUntilStatus(0x11800400, 0, 7, 4);
-		WaitUntilStatus(0x11800408, 0, 7, 4);
-		WaitUntilStatus(0x11800404, 0, 7, 4);
-
-		blOutp32(0x11800000, 0x000004b1);
-		if (uEglClkMhz <= 500)
-			blOutp32(0x11800100, 0x80000602|uEglClkMhz<<16);
-		else if (uKfcClkMhz <= 1000)
-			blOutp32(0x11800100, 0x80000601|(uEglClkMhz/2)<<16);
-		else
-			blOutp32(0x11800100, 0x80000600|(uEglClkMhz/4)<<16);
-		WaitUntilStatus(0x11800100, 29, 1, 0);
-
-		blOutp32(0x11800600, 0x00777200);
-		blOutp32(0x11800604, 0x00000071);
-
-		blOutp32(0x11800200, 0x00000001);
-		WaitUntilStatus(0x11800400, 0, 7, 4);
-#endif
-		//KFC
-		blOutp32(0x11900600, 0x03333103);
-
-		blOutp32(0x11900200, 0x00000000);
-		blOutp32(0x11900208, 0x00000000);
-		blOutp32(0x11900204, 0x00000001);
-		WaitUntilStatus(0x11900400, 0, 7, 4);
-		WaitUntilStatus(0x11900408, 0, 7, 4);
-		WaitUntilStatus(0x11900404, 0, 7, 4);
-
-		blOutp32(0x11900000, 0x000004b1);
-		if (uKfcClkMhz <= 500)
-			blOutp32(0x11900100, 0x80000602|uKfcClkMhz<<16);
-		else if (uKfcClkMhz <= 1000)
-			blOutp32(0x11900100, 0x80000601|(uKfcClkMhz/2)<<16);
-		else
-			blOutp32(0x11900100, 0x80000600|(uKfcClkMhz/4)<<16);
-
-		WaitUntilStatus(0x11900100, 29, 1, 0);
-
-		blOutp32(0x11900600, 0x03777100);
-		blOutp32(0x11900604, 0x00000071);
-
-		blOutp32(0x11900200, 0x00000001);
-		WaitUntilStatus(0x11900400, 0, 7, 4);
-
 		//AUD
 		blOutp32(0x10030200, 0x00000001);
 		blOutp32(0x10030200, 0x00000001);
