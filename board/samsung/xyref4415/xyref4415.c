@@ -78,6 +78,7 @@ static void display_bl1_version(void)
 static void display_pmic_info(void)
 {
 	unsigned char pmic_id = 0;
+	unsigned char read_0x54 = 0;
 	unsigned char read_0x5A = 0;
 	unsigned char read_0x62 = 0;
 	unsigned char read_0x34 = 0;
@@ -85,6 +86,7 @@ static void display_pmic_info(void)
 	unsigned char read_0x0A = 0;
 
 	IIC0_ERead(S5M8767_RD_ADDR, PMIC_ID, &pmic_id);
+	IIC0_ERead(S5M8767_RD_ADDR, 0x54, &read_0x54);
 	IIC0_ERead(S5M8767_RD_ADDR, 0x5A, &read_0x5A);
 	IIC0_ERead(S5M8767_RD_ADDR, 0x62, &read_0x62);
 	IIC0_ERead(S5M8767_RD_ADDR, 0x34, &read_0x34);
@@ -92,6 +94,7 @@ static void display_pmic_info(void)
 	IIC0_ERead(S5M8767_RD_ADDR, 0x0A, &read_0x0A);
 
 	printf("\nPMIC: S5M8767(REV%x)\n", pmic_id);
+	printf("0x54: %X\t", read_0x54);
 	printf("0x5A: %X\t", read_0x5A);
 	printf("0x62: %X\t", read_0x62);
 	printf("0x34: %X\t", read_0x34);

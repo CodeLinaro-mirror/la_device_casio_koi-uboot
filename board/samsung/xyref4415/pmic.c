@@ -267,11 +267,28 @@ void IIC0_ERead(unsigned char ChipId,
 	*IicData = data;
 }
 
+void PMIC_Delay(int t)
+{
+	volatile u32 i;
+	for(;t > 0; t--)
+		for(i=0; i<1000; i++) ;
+}
+
 void pmic_init(void)
 {
-	unsigned char reg;
+	unsigned char reg, tmp;
 
 	IIC0_ESetport();
+
+	/* 0x54[7:6] = 01   eMMC Buck6 Mode '01' */
+	IIC0_ERead(S5M8767_RD_ADDR, 0x54, &reg);
+	tmp = reg;
+	reg &= ~0xC0;
+	reg |= 0x40 & 0xC0;
+	IIC0_EWrite(S5M8767_WR_ADDR, 0x54, reg);
+	if((tmp & 0xC0) == 0) {
+		PMIC_Delay(0x300);
+	}
 
 	/* 0x5A[7:6] = 01   eMMC Buck9 Mode '01' */
 	IIC0_ERead(S5M8767_RD_ADDR, 0x5A, &reg);
