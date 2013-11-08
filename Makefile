@@ -503,7 +503,7 @@ $(obj)u-boot:	depend \
 ifeq ($(SOC),exynos)
 ifeq ($(CONFIG_SECURE_BOOT),y)
 ifeq ($(CONFIG_CPU_EXYNOS5430), y)
-		cp $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v24.txt $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v24.a
+		cp $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v24_sss_v6.txt $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v24.a
 else ifeq ($(CONFIG_CPU_EXYNOS5412), y)
 		cp $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v24_sss_v5.txt $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v24.a
 else ifeq ($(CONFIG_SMDK5410), y)
