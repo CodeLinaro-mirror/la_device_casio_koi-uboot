@@ -343,7 +343,7 @@ PLATFORM_LIBS += $(PLATFORM_LIBGCC)
 PLATFORM_SPL_LIBS += $(PLATFORM_LIBGCC)
 ifeq ($(SOC),exynos)
 ifdef CONFIG_SECURE_BOOT
-ifeq ($(CONFIG_CPU_EXYNOS5430), y)
+ifneq ($(CONFIG_CPU_EXYNOS5430)$(CONFIG_CPU_EXYNOS5412),)
 PLATFORM_LIBS += -L $(CPUDIR)/$(SOC)/ -lsecureboot_u-boot_v24
 else ifeq ($(CONFIG_SMDK5410), y)
 PLATFORM_LIBS += -L $(CPUDIR)/$(SOC)/ -lsecureboot_u-boot_v23
@@ -504,6 +504,8 @@ ifeq ($(SOC),exynos)
 ifeq ($(CONFIG_SECURE_BOOT),y)
 ifeq ($(CONFIG_CPU_EXYNOS5430), y)
 		cp $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v24.txt $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v24.a
+else ifeq ($(CONFIG_CPU_EXYNOS5412), y)
+		cp $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v24_sss_v5.txt $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v24.a
 else ifeq ($(CONFIG_SMDK5410), y)
 		cp $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v23.txt $(CPUDIR)/$(SOC)/libsecureboot_u-boot_v23.a
 else
