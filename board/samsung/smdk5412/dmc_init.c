@@ -1065,7 +1065,7 @@ void DMC_InitForLPDDR3_ReInit(u32 nMEMCLK, BOOT_STAT eBootStat)
 	Outp32( DREX1_0+0x0000, 0x0FFF21A8); // CONCONTROL aref_en[5]=1
 	#endif
 
-	#if 1
+	#if 0
 	// BRB Space Reservation Setting..!
 	Outp32( DREX1_0+0x0100, 0x00000033);	// BRBRSVCONTROL
 	Outp32( DREX1_0+0x0104, 0x88588858); 	// BRBRSVCONFIG
