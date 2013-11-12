@@ -36,6 +36,7 @@
 #define UBOOT			0x1
 #define TZSW			0x2
 #define SIGNATURE_CHECK_FAIL	-1
+#define SIGNATURE_CHECK_SUCCESS	(0)
 
 /* find boot device for secondary booting */
 static int find_second_boot_dev(void)
@@ -89,7 +90,7 @@ static int ld_image_from_2nd_dev(int image)
 		break;
 	}
 
-	if (ret == SIGNATURE_CHECK_FAIL)
+	if (ret != SIGNATURE_CHECK_SUCCESS)
 		while(1);
 
 	return boot_dev;
@@ -110,12 +111,12 @@ void jump_to_uboot(void)
 
 	/* Load u-boot image to ram */
 	ret = load_uboot_image(device(boot_dev));
-	if (ret == SIGNATURE_CHECK_FAIL)
+	if (ret != SIGNATURE_CHECK_SUCCESS)
 		boot_dev = ld_image_from_2nd_dev(UBOOT);
 
 	/* Load tzsw image & U-Boot boot */
 	ret = coldboot(device(boot_dev));
-	if (ret == SIGNATURE_CHECK_FAIL)
+	if (ret != SIGNATURE_CHECK_SUCCESS)
 		ld_image_from_2nd_dev(TZSW);
 
 }
