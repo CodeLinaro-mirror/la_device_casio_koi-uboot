@@ -403,7 +403,7 @@ static void DMC_ZqInit(u8 dq, u8 ck, u8 cke, u8 cs, u8 ca)
 #define USED_DYNAMIC_AUTO_CLOCK_GATING 1
 
 #define D25_3GB				0
-#define CONFIG_MEMCLK 			800
+#define CONFIG_MEMCLK 			825
 
 
 
@@ -749,9 +749,17 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 	Outp32( DREX_address+0x0030, 0x0000005D); // TimingAref autorefresh counter @24MHz
 
 	// TimingAref autorefresh counter @24MHz
-	Outp32( DREX_address+0x0034, 0x345A96D3); // TimingRow
-	Outp32( DREX_address+0x0038, 0x3630065C); // TimingData
-	Outp32( DREX_address+0x003C, 0x50380336); // TimingPower
+	if (nMEMCLK == 800) {
+		Outp32( DREX_address+0x0034, 0x345A96D3); // TimingRow
+		Outp32( DREX_address+0x0038, 0x3630065C); // TimingData
+		Outp32( DREX_address+0x003C, 0x50380336); // TimingPower
+	} else if (nMEMCLK == 825) {
+		Outp32( DREX_address+0x0034, 0x36598692); // TimingRow
+		Outp32( DREX_address+0x0038, 0x4640065C); // TimingData
+		Outp32( DREX_address+0x003C, 0x543A0446); // TimingPower
+	} else {
+		;
+	}
 
 	// If QoS scheme is required, set the QosControl10~15 and QosConfig0~15 registers.
 
@@ -827,6 +835,16 @@ void DMC_Low_Freqeuncy_Setting(u32 nMEMCLK)
 		// ENABLE(1), MDIV(200), PDIV(3), SDIV(1)
 		// uBits = (1 << 31) | (200 << 16) | (3 << 8) | (1 << 0);
 		Outp32( CMU_MEMPART+0x0110, 0x80C80301);	// rBPLL_CON0	BPLL=800MHz(3:200:1)
+	}
+	else if (nMEMCLK==825)
+	{
+		// //LOCKTIME(P*200(P=4))
+		// uBits = 800;
+		Outp32(0x10030010, 0x00000320);		// rXPLL_LOCK
+
+		// //ENABLE(1), MDIV(275), PDIV(4), SDIV(1)
+		// uBits = (1 << 31) | (275 << 16) | (4 << 8) | (1 << 0);
+		Outp32(0x10030110, 0x81130401);		// rXPLL_CON0	XPLL=825MHz(4:275:1)
 	}
 	else if(nMEMCLK==933)
 	{
@@ -919,6 +937,10 @@ void DMC_High_Freqeuncy_Setting(u32 nMEMCLK)
 		DMC_Delay(100);
 	}
 	else if (nMEMCLK==800)
+	{
+		// used previous setting
+	}
+	else if (nMEMCLK==825)
 	{
 		// used previous setting
 	}

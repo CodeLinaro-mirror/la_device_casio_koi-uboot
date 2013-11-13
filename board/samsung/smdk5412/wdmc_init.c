@@ -113,6 +113,11 @@ static void init_wideIO_sdr(u32 PHY_address, u32 DREX_address, u32 wioFreq, u32 
 	*/
 	Outp32(DREX_address+0x0018, 0x00000004);
 
+	/*  TIMINGAREF
+		Need to set tREFI for hot temp. compensation - 1/2 tREFI (0x5D = 3.9us x 24MHz so, 1/2 * 0x5D = 0x2E)
+	*/
+	Outp32( DREX_address+0x0030, 0x0000002E);
+
 	/* TIMING
 		For WDREX clk 266MHz (1tCLK=3.75ns)
 		TIMINGROW: t_rfc = 210 ns, t_rrd = 10 ns, t_rp = 18 ns, t_rcd = 18ns, t_rc = 60 ns, t_ras = 42 ns
