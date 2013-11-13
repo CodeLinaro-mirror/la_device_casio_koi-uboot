@@ -259,9 +259,9 @@
 
 #ifdef CONFIG_SECURE_BOOT
 #define CONFIG_BOOTCOMMAND	"emmc open 0;movi r z f 0 20000000;emmc close 0;"       \
-                                "movi read kernel 0 20008000;movi read rootfs 0 21000000 100000;bootz 20008000 21000000"
+                                "movi read kernel 0 20008000;movi read rootfs 0 22000000 100000;bootz 20008000 22000000"
 #else
-#define CONFIG_BOOTCOMMAND	"movi read kernel 0 20008000;movi read rootfs 0 21000000 100000;bootz 20008000 21000000"
+#define CONFIG_BOOTCOMMAND	"movi read kernel 0 20008000;movi read rootfs 0 22000000 100000;bootz 20008000 22000000"
 #endif
 
 #define CONFIG_RECOVERYCOMMAND	\
@@ -278,8 +278,8 @@
 #define CONFIG_FACTORY_RESET_BOOTCOMMAND        \
                 "ext3format mmc 0:3;ext3format mmc 0:4;"		\
                 "movi read kernel 0 20008000;"                          \
-                "movi read rootfs 0 21000000 100000;"                   \
-                "bootz 20008000 21000000"
+                "movi read rootfs 0 22000000 100000;"                   \
+                "bootz 20008000 22000000"
 
 /* Miscellaneous configurable options */
 #define CONFIG_SYS_LONGHELP		/* undef to save memory */
