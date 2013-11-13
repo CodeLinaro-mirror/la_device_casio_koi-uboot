@@ -115,10 +115,10 @@ void system_clock_init()
 	writel(0x80E90302, &clk->bpll_con0);
 	while(!(readl(&clk->bpll_con0) & (0x1 << 29)));
 
-	/* Setting XPLL(800MHz) */
-	writel(0x00000258, &clk->xpll_lock);
+	/* Setting XPLL(825MHz) */
+	writel(0x00000320, &clk->xpll_lock);
 	writel(0x0020f300, &clk->xpll_con1);
-	writel(0x80c80301, &clk->xpll_con0);
+	writel(0x81130401, &clk->xpll_con0);
 	while(!(readl(&clk->xpll_con0) & (0x1 << 29)));
 
 	/* Setting TPLL(532MHz) */
