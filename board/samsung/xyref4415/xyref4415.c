@@ -401,6 +401,7 @@ int board_late_init(void)
 	motor_ctrl(OFF);
 #endif
 #else
+#if 0
 	while (s5p_gpio_get_value(&gpio2->x0, 0x0) == 0x0) {
 		/* wait for 2s */
 		if (gpio_debounce_cnt < 5) {
@@ -411,6 +412,7 @@ int board_late_init(void)
 			break;
 		}
 	}
+#endif
 #endif
 	if (second_boot_info == 1) {
 		printf("###Recovery Boot Mode###\n");
