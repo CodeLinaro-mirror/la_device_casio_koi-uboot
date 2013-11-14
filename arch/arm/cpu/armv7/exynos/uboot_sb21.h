@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-#if defined(CONFIG_CPU_EXYNOS5430) || defined(CONFIG_CPU_EXYNOS5412)
+#if defined(CONFIG_CPU_EXYNOS5430) || defined(CONFIG_CPU_EXYNOS5412) || defined(CONFIG_CPU_EXYNOS5260)
 #define CONFIG_SECURE_BOOT_V24
 #elif defined(CONFIG_SMDK5410)
 #define CONFIG_SECURE_BOOT_V23
