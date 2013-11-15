@@ -126,7 +126,7 @@ void DMC_SetClockForDREX(void)
 #define CMU_TOPPART			0x10020000
 #define CMU_MEMPART			0x10030000
 
-void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
+void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 {
 	u32 data;
 	u32 *dram_pad_con;
@@ -273,12 +273,21 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 		Outp32( DREX_address+0x0010, 0x00010BFC); // 0x0 = MRS/EMRS (mode register setting), MR10_Calibration, FFH: Calibration command after initialization
 		// 13. Wait for minimum 1us (tZQINIT).
 		DMC_Delay(267);	// MIN 1us
-		// 13. DRAM parameter settings
-		Outp32( DREX_address+0x0010, 0x0000050C); // 0x0 = MRS/EMRS (mode register setting), MR1_Device Feature, 011B: BL8, 010B: nWR=12
 
-		// 2012.10.11
-		// Outp32( DREX_address+0x0010, 0x00000828); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
-		Outp32( DREX_address+0x0010, 0x00000868); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+		// 13. DRAM parameter settings
+		if(nMEMCLK==667)
+		{
+			Outp32( DREX_address+0x0010, 0x00000860);
+			Outp32( DREX_address+0x0010, 0x0000040C);
+		}
+		else
+		{
+			Outp32( DREX_address+0x0010, 0x0000050C); // 0x0 = MRS/EMRS (mode register setting), MR1_Device Feature, 011B: BL8, 010B: nWR=12
+
+			// 2012.10.11
+			// Outp32( DREX_address+0x0010, 0x00000828); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+			Outp32( DREX_address+0x0010, 0x00000868); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+		}
 
 		// Add 20120501..!
 		// 14. I/O Configuration :: Drive Strength
@@ -320,11 +329,19 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address)
 			DMC_Delay(267);	// MIN 1us
 
 			// 13. DRAM parameter settings
-			Outp32( DREX_address+0x0010, 0x0010050C); // 0x0 = MRS/EMRS (mode register setting), MR1_Device Feature, 011B: BL8, 010B: nWR=12
+			if(nMEMCLK==667)
+			{
+				Outp32( DREX_address+0x0010, 0x00100860);
+				Outp32( DREX_address+0x0010, 0x0010040C);
+			}
+			else
+			{
+				Outp32( DREX_address+0x0010, 0x0010050C); // 0x0 = MRS/EMRS (mode register setting), MR1_Device Feature, 011B: BL8, 010B: nWR=12
 
-			// 2012.10.11
-			//	Outp32( DREX_address+0x0010, 0x00100828); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
-			Outp32( DREX_address+0x0010, 0x00100868); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+				// 2012.10.11
+				//	Outp32( DREX_address+0x0010, 0x00100828); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+				Outp32( DREX_address+0x0010, 0x00100868); // 0x0 = MRS/EMRS (mode register setting), MR2_Device Feature, 1B : Enable nWR programming > 9,Write Leveling(0)
+			}
 
 			// Add 20120501..!
 			// 14. I/O Configuration :: Drive Strength
@@ -415,9 +432,16 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 	data = data_temp|0x00040304;
 	Outp32( PHY_address+0x0040, data); // PHY_CON16 zq_mode_dds[26:24], zq_mode_term[23:21], zq_manual_start[1]=0
 
-	// 1. Set DRAM burst length and READ latency
-	Outp32( PHY_address+0x00AC, 0x0000080C); // PHY_CON42 ctrl_bstlen(Burst Length(BL))[12:8]=8, ctrl_rdlat(Read Latency(RL))[4:0]=12
-
+	if(nMEMCLK==667)
+	{
+		// 1. Set DRAM burst length and READ latency
+		Outp32( PHY_address+0x00AC, 0x0000080A);
+	}
+	else
+	{
+		// 1. Set DRAM burst length and READ latency
+		Outp32( PHY_address+0x00AC, 0x0000080C); // PHY_CON42 ctrl_bstlen(Burst Length(BL))[12:8]=8, ctrl_rdlat(Read Latency(RL))[4:0]=12
+	}
 	// 2. Set DRAM write latency
 	Outp32( PHY_address+0x006C, 0x0007000F); // PHY_CON26 T_wrdata_en[20:16]=WL for DDR3
 
@@ -518,7 +542,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 	else if(nMEMCLK==667)
 	{
 		Outp32( DREX_address+0x0034, 0x2C48758F); // TimingRow
-		Outp32( DREX_address+0x0038, 0x3630165C); // TimingData
+		Outp32( DREX_address+0x0038, 0x3630165A); // TimingData
 		Outp32( DREX_address+0x003C, 0x442F0335); // TimingPower
 	}
 	else
@@ -705,9 +729,9 @@ static void mem_ctrl_init_lpddr3(u32 nMEMCLK)
 	/*****	     LOW FREQUENCY            *****/
 	/****************************************/
 	// PHY0+DREX1_0
-	Low_frequency_init_lpddr3(PHY0_BASE, DREX1_0);
+	Low_frequency_init_lpddr3(PHY0_BASE, DREX1_0, nMEMCLK);
 	// PHY1+DREX1_1
-	Low_frequency_init_lpddr3(PHY1_BASE, DREX1_1);
+	Low_frequency_init_lpddr3(PHY1_BASE, DREX1_1, nMEMCLK);
 
 	/****************************************/
 	/*****	  CLOCK SETTTING              *****/
