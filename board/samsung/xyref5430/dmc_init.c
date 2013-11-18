@@ -917,8 +917,8 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce)
 	Outp32( 0x10400020, 0x00001919 );                    //-  DREX0 : ACLK/CCLK=400MHz, CLK2X=825MHz(on SILICON), t_rfcpb1[13:8]=60ns/2.5ns=24(0x18)(for timing set #1), t_rfcpb0[5:0]=60ns/2.5ns=24(0x18)(for timing set #0)
 	Outp32( 0x10440020, 0x00001919 );                    //-  DREX1 : ACLK/CCLK=400MHz, CLK2X=825MHz(on SILICON), t_rfcpb1[13:8]=60ns/2.5ns=24(0x18)(for timing set #1), t_rfcpb0[5:0]=60ns/2.5ns=24(0x18)(for timing set #0)
 
-	Outp32( 0x10400030, 0x000B005D );					 //-  DREX0 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
-	Outp32( 0x10440030, 0x000B005D );					 //-  DREX1 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
+	Outp32( 0x10400030, 0x0005002E );					 //-  DREX0 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
+	Outp32( 0x10440030, 0x0005002E );					 //-  DREX1 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
 
 	Outp32( 0x10400044, 0x00002270 );					 //-  DREX0, ETCTIMING, t_mrr[13:12]=0x2(for LPDDR3), t_srr[11:10]=0x2(for WideIO), t_src[7:4]=0x7(for WideIO)
 	Outp32( 0x10440044, 0x00002270 );					 //-  DREX1, ETCTIMING, t_mrr[13:12]=0x2(for LPDDR3), t_srr[11:10]=0x2(for WideIO), t_src[7:4]=0x7(for WideIO)
