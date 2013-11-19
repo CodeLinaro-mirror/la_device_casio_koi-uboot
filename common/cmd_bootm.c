@@ -1628,7 +1628,7 @@ int do_bootz(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 	fixup_silent_linux();
 #endif
 	arch_preboot_os();
-#if defined(CONFIG_SECURE_BOOT) && defined(CONFIG_MACH_SMDK5412)
+#if defined(CONFIG_SECURE_BOOT) && (defined(CONFIG_MACH_SMDK5412) || defined(CONFIG_CPU_EXYNOS4415))
 	memset(CONFIG_SECURE_ROOTFS_BASE + CONFIG_SECURE_ROOTFS_SIZE - 256 , 0, 256);
 #endif
 	do_bootm_linux(0, argc, argv, &images);
