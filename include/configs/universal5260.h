@@ -82,7 +82,7 @@
 #define CONFIG_RECOVERY_MODE
 
 /* RAMDUMP MODE */
-#undef CONFIG_RAMDUMP_MODE
+#undef CONFIG_RAMDUMP_MODE		0xD
 
 /* Keep L2 Cache Disabled */
 #define CONFIG_SYS_DCACHE_OFF
