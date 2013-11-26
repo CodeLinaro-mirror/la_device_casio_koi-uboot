@@ -316,28 +316,7 @@ int board_late_init(void)
 {
 	struct exynos5260_power *pmu = (struct exynos5260_power *)EXYNOS5260_POWER_BASE;
 #ifdef CONFIG_RAMDUMP_MODE
-	struct exynos5260_gpio_part1 *gpio1 =
-		(struct exynos5260_gpio_part1 *) samsung_get_base_gpio_part1();
-	unsigned int gpio_debounce_cnt = 0;
 	unsigned int rst_stat = 0;
-	int err;
-
-	err = exynos_pinmux_config(PERIPH_ID_INPUT_X2_0, PINMUX_FLAG_NONE);
-	if (err) {
-		debug("GPX2_0 INPUT not configured\n");
-		return err;
-	}
-	while (s5p_gpio_get_value(&gpio1->x2, 0) == 0) {
-		/* wait for 50ms */
-		if (gpio_debounce_cnt < 5) {
-			udelay(DEBOUNCE_DELAY);
-			gpio_debounce_cnt++;
-		} else {
-			/* run fastboot */
-			run_command("fastboot", 0);
-			break;
-		}
-	}
 
 	/* check reset status for ramdump */
 	rst_stat = readl(&pmu->rst_stat);
