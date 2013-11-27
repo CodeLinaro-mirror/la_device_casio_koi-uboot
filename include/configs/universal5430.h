@@ -98,7 +98,7 @@
 #else
 #define CONFIG_SYS_TEXT_BASE		0x9FF80000
 #endif
-#define CONFIG_SPL_TEXT_BASE		0x02025000
+#define CONFIG_SPL_TEXT_BASE		0x02026000
 
 /* input clock of PLL: SMDK5430 has 24MHz input clock */
 #define CONFIG_SYS_CLK_FREQ		24000000
