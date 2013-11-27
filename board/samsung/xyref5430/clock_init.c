@@ -514,7 +514,7 @@ void InitCmuForWakeup(u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk) // 1066 933 
 	blOutp32(0x1003020c, 0x00000000);
 	blOutp32(0x10030220, 0x00000001);
 	blOutp32(0x10030230, 0x01010001);
-	blOutp32(0x10030234, 0x00000101);
+	blOutp32(0x10030234, 0x00000001);
 
 	WaitUntilStatus(0x1003040c, 12, 7, 4);
 	WaitUntilStatus(0x1003040c, 8, 7, 4);
@@ -665,7 +665,7 @@ void InitCmuForBl(int initial, u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk)
 		blOutp32(0x13b90204, 0x00000000);
 		blOutp32(0x156e0200, 0x00000000);
 		// For ufs, 24th bit should be 1.
-		blOutp32(0x156e0204, 0x01000000);
+		blOutp32(0x156e0204, 0x00000000);
 		blOutp32(0x13cf0200, 0x00000000);
 		blOutp32(0x150d0200, 0x00000000);
 		blOutp32(0x12460200, 0x00000000);
@@ -721,7 +721,7 @@ void InitCmuForBl(int initial, u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk)
 		//FSYS
 		blOutp32(0x156e0200, 0x00000001);
 		// For ufs, 24th bit should be 1.
-		blOutp32(0x156e0204, 0x01111000);
+		blOutp32(0x156e0204, 0x00111000);
 		WaitUntilStatus(0x156e0404, 16, 7, 4);
 		WaitUntilStatus(0x156e0404, 12, 7, 4);
 		WaitUntilStatus(0x156e0404, 24, 7, 4);
