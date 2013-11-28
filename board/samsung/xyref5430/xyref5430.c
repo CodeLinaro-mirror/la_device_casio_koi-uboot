@@ -320,10 +320,11 @@ int board_late_init(void)
 {
 	struct exynos5430_power *pmu = (struct exynos5430_power *)EXYNOS5430_POWER_BASE;
 #ifdef CONFIG_RAMDUMP_MODE
+	unsigned int rst_stat = 0;
+#ifndef CONFIG_MACH_UNIVERSAL5430
 	struct exynos5430_gpio_alive *gpio_alive =
 		(struct exynos5430_gpio_alive *) exynos5430_get_base_gpio_alive();
 	unsigned int gpio_debounce_cnt = 0;
-	unsigned int rst_stat = 0;
 	int err;
 
 	err = exynos_pinmux_config(PERIPH_ID_INPUT_X2_0, PINMUX_FLAG_NONE);
@@ -342,7 +343,7 @@ int board_late_init(void)
 			break;
 		}
 	}
-
+#endif
 	/* check reset status for ramdump */
 	rst_stat = readl(&pmu->rst_stat);
 	if ((rst_stat & (WRESET | CORTEXA7_WDTRESET | CORTEXA15_WDTRESET))
