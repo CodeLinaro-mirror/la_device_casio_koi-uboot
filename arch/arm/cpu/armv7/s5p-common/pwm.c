@@ -114,9 +114,6 @@ int pwm_config(int pwm_id, int duty_ns, int period_ns)
 	if (tcmp == tcnt)
 		tcmp--;
 
-	if (tcmp < 0)
-		tcmp = 0;
-
 	/* Update the PWM register block. */
 	offset = pwm_id * 3;
 	if (pwm_id < 4) {
