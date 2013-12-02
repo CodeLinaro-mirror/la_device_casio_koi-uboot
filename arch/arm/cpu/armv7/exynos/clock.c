@@ -1124,8 +1124,6 @@ static unsigned long exynos5260_get_mmc_clk(int dev_index)
 {
 	struct exynos5260_clock_top *clk =
 		(struct exynos5260_clock_top *)samsung_get_base_clock_top();
-	struct exynos5260_clock_mif *clk_mif =
-		(struct exynos5260_clock_mif *)samsung_get_base_clock_mif();
 	unsigned int sel, sel_a, sel_b;
 	unsigned int ratio, ratio_a, ratio_b;
 	unsigned long sclk;
@@ -1183,8 +1181,6 @@ static unsigned long exynos5430_get_mmc_clk(int dev_index)
 {
 	struct exynos5430_clock_top *clk =
 		(struct exynos5430_clock_top *)exynos5430_get_base_clock_top();
-	struct exynos5430_clock_mif *clk_mif =
-		(struct exynos5430_clock_mif *)exynos5430_get_base_clock_mif();
 	unsigned int sel, sel_mmc;
 	unsigned int ratio, ratio_a, ratio_b;
 	unsigned long sclk;
