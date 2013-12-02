@@ -164,6 +164,10 @@ read_om:
 	moveq	r3, #BOOT_EMMC_4_4
 	cmp	r2, #0x28
 	moveq	r3, #BOOT_EMMC_4_4
+#if defined(CONFIG_MACH_UNIVERSAL5412)
+	cmp	r2, #0x22
+	moveq	r3, #BOOT_EMMC_4_4
+#endif
 
 	ldr	r0, =(EXYNOS5_POWER_BASE + INFORM3_OFFSET)
 	str	r3, [r0]
