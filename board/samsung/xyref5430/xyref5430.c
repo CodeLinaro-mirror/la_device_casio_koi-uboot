@@ -33,6 +33,9 @@
 #include <asm/arch/sromc.h>
 #include <asm/arch/sysreg.h>
 #include "pmic.h"
+#ifndef CONFIG_MACH_UNIVERSAL5430
+#include "pmic_lm3560.h"
+#endif
 #include "setup.h"
 
 #define DEBOUNCE_DELAY	10000
@@ -76,6 +79,9 @@ static void display_pmic_info(void)
 	unsigned char ldo6 = 0, ldo7 = 0;
 	unsigned char ldo19 = 0, ldo20 = 0;
 	unsigned char ldo27 = 0, ldo28 = 0;
+#ifndef CONFIG_MACH_UNIVERSAL5430
+	unsigned char enable_reg = 0;
+#endif
 
 	/* Read PMIC register value */
 	IIC0_ERead(S2MPS13_ADDR, PMIC_ID, &pmic_id);
@@ -113,6 +119,23 @@ static void display_pmic_info(void)
 	printf("LDO6: 0x%x, LDO7: 0x%x\n", ldo6, ldo7);
 	printf("LDO19: 0x%x, LDO20: 0x%x\n", ldo19, ldo20);
 	printf("LDO27: 0x%x, LDO28: 0x%x\n", ldo27, ldo28);
+
+#ifndef CONFIG_MACH_UNIVERSAL5430
+	/* setup PMIC lm3560 */
+	IIC2_ESetport();
+	/* set GPC0[2], GPC0[3] output low */
+	*(unsigned int *)0x14CC0040 &= ~0xFF00;
+	*(unsigned int *)0x14CC0040 |= 0x1100;
+	*(unsigned int *)0x14CC0044 &= ~0xC;
+	/* set GPF0[1] output high */
+	*(unsigned int *)0x14CC01E0 &= ~0xF0;
+	*(unsigned int *)0x14CC01E0 |= 0x10;
+	*(unsigned int *)0x14CC01E4 |= 0x2;
+
+	IIC2_EWrite(LM3560_ADDR, 0xE0, 0xEF);
+	IIC2_EWrite(LM3560_ADDR, 0xC0, 0xFF);
+	IIC2_EWrite(LM3560_ADDR, 0x11, 0x78);
+#endif
 #endif
 }
 

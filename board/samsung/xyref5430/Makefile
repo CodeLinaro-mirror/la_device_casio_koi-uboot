@@ -41,6 +41,9 @@ endif
 
 ifndef CONFIG_SPL_BUILD
 COBJS	+= xyref5430.o
+ifndef CONFIG_MACH_UNIVERSAL5430
+COBJS	+= pmic_lm3560.o
+endif
 endif
 
 ifdef CONFIG_SPL_BUILD
