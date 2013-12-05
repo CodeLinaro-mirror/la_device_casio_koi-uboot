@@ -602,6 +602,19 @@ void InitCmuForWakeup(u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk) // 1066 933 
 
 	blOutp32(0x11900200, 0x00000001);
 	WaitUntilStatus(0x11900400, 0, 7, 4);
+
+	//CPIF
+	blOutp32(0x10fc0200, 0x00000000);
+	blOutp32(0x10fc0208, 0x00000000);
+	WaitUntilStatus(0x10fc0400, 0, 7, 4);
+	WaitUntilStatus(0x10fc0408, 0, 7, 4);
+	blOutp32(0x10fc0600, 0x00000016);
+
+	blOutp32(0x10fc0000, 0x000004b1);
+	blOutp32(0x10fc0100, 0x82560602);
+	WaitUntilStatus(0x10fc0100, 29, 1, 0);
+	blOutp32(0x10fc0200, 0x00000001);
+	WaitUntilStatus(0x10fc0400, 0, 7, 4);
 }
 
 void InitMemClk(u32 uMemclk)
@@ -762,19 +775,6 @@ void InitCmuForBl(int initial, u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk)
 		blOutp32(0x15380600, 0x00000003);
 		blOutp32(0x15380200, 0x00000001);
 		WaitUntilStatus(0x15380400, 0, 7, 4);
-
-		//CPIF
-		blOutp32(0x10fc0200, 0x00000000);
-		blOutp32(0x10fc0208, 0x00000000);
-		WaitUntilStatus(0x10fc0400, 0, 7, 4);
-		WaitUntilStatus(0x10fc0408, 0, 7, 4);
-		blOutp32(0x10fc0600, 0x00000016);
-
-		blOutp32(0x10fc0000, 0x000004b1);
-		blOutp32(0x10fc0100, 0x82560602);
-		WaitUntilStatus(0x10fc0100, 29, 1, 0);
-		blOutp32(0x10fc0200, 0x00000001);
-		WaitUntilStatus(0x10fc0400, 0, 7, 4);
 
 		EnableDynamicClkGate();
 	}
