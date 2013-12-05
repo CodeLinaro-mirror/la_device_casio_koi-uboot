@@ -989,7 +989,7 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce)
 	//-----------------------------------------------------------------------
 	//--- PHASE 2 : Issuing DIRECTCMD, for LPDDR3 @ 0x800			                 ---
 	//-----------------------------------------------------------------------
-	if(initial == 1)			// if sleep & wakeup is not
+	if(initial == 1)			// That means that sleep & wakeup is not , or This is for all reset state
 	{
 		//*** Setting Memory Driver Strength & ODT Termination ***
 		//---------------------------------------------------------------
@@ -1094,6 +1094,12 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce)
 		DMC_Delay(0x10000); //- wait 100ms
 		#endif
 	}
+	else{				//- Sleep & Wakeup
+		Outp32( (0x10400000+0x0010), 0x08000000 ); 				   //- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
+		Outp32( (0x10400000+0x0010), 0x08100000 ); 				   //- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
+		Outp32( (0x10440000+0x0010), 0x08000000 ); 				   //- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
+		Outp32( (0x10440000+0x0010), 0x08100000 ); 				   //- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
+	}
 
 	Outp32( 0x10420020, 0x0 );					  //-  PHY0 : OFFSETR_CON0 : offsetr3=0x08,offsetr2=0x08,offsetr1=0x08,offsetr0=0x08
 	Outp32( 0x10420030, 0x0 );					  //-  PHY0 : OFFSETW_CON0 : offsetw3=0x08,offsetw2=0x08,offsetw1=0x08,offsetw0=0x08
@@ -1128,9 +1134,9 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce)
 	if (nEnableForce == 1)
 	{
 		//¡Ú¡Ú¡Ú Open for only EVT0 Silicon, the code below is to force lock value for System Power Mode
+		Outp32(0x10420000+0x00B0, Inp32(0x10420000+0x00B0)&~(0x1<<5));							//- PHY0 : ctrl_dll_on=0
 		lock_val=(Inp32(0x10420000+0x00B4)>>8)&0x1FF;
 		Outp32(0x10420000+0x00B0, (Inp32(0x10420000+0x00B0)&~(0x1FF<<7))|(lock_val<<7));		//- PHY0 : forcing lock value
-		Outp32(0x10420000+0x00B0, Inp32(0x10420000+0x00B0)&~(0x1<<5));							//- PHY0 : ctrl_dll_on=0
 	}
 
 	Outp32( 0x10460000+0x00B0, 0x10100010 );                    //-  PHY1 : ctrl_dll_on[5] = 0, ctrl_start = 0
@@ -1141,9 +1147,9 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce)
 	if (nEnableForce == 1)
 	{
 		//¡Ú¡Ú¡Ú Open for only EVT0 Silicon, the code below is to force lock value for System Power Mode
+		Outp32(0x10460000+0x00B0, Inp32(0x10460000+0x00B0)&~(0x1<<5));							//- PHY1 : ctrl_dll_on=0
 		lock_val=(Inp32(0x10460000+0x00B4)>>8)&0x1FF;
 		Outp32(0x10460000+0x00B0, (Inp32(0x10460000+0x00B0)&~(0x1FF<<7))|(lock_val<<7));		//- PHY1 : forcing lock value
-		Outp32(0x10460000+0x00B0, Inp32(0x10460000+0x00B0)&~(0x1<<5));							//- PHY1 : ctrl_dll_on=0
 	}
 
 	//- Update DLL Information for CH0
