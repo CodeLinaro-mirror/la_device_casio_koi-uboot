@@ -49,6 +49,14 @@ static unsigned long exynos4_get_pll_clk(int pllreg)
 		r = readl(&clk->vpll_con0);
 		k = readl(&clk->vpll_con1);
 		break;
+#ifdef CONFIG_CPU_EXYNOS3250
+	case BPLL:
+		r = readl(&clk->bpll_con0);
+		break;
+	case UPLL:
+		r = readl(&clk->upll_con0);
+		break;
+#endif
 	default:
 		printf("Unsupported PLL (%d)\n", pllreg);
 		return 0;
@@ -86,6 +94,9 @@ static unsigned long exynos4_get_pll_clk(int pllreg)
 		if (s5p_cpu_id == 0x4415) {
 			/* FOUT = MDIV * FIN / (PDIV * 2^(SDIV)) */
 			fout = m * (freq / (p * (1 << s)));
+		} else if (s5p_cpu_id == 0x3250) {
+			/* FOUT = MDIV * FIN / (PDIV * 2^(SDIV)) */
+			fout = m * (freq / (p * (1 << s)))/2;
 		} else {
 			if (s < 1)
 				s = 1;
@@ -437,7 +448,7 @@ static unsigned long exynos4_get_pwm_clk(void)
 	unsigned int sel;
 	unsigned int ratio;
 
-	if (s5p_cpu_id == 0x4415)
+	if ((s5p_cpu_id == 0x4415) || (s5p_cpu_id == 0x3250))
 		return 100000000;
 
 	if (s5p_get_cpu_rev() == 0) {
@@ -567,6 +578,8 @@ static unsigned long exynos4_get_uart_clk(int dev_index)
 		sclk = get_pll_clk(EPLL);
 	else if (sel == 0x8)
 		sclk = get_pll_clk(VPLL);
+	else if ((sel == 0x0) ||(sel == 0x1))
+		sclk = CONFIG_SYS_CLK_FREQ;
 	else
 		return 0;
 
