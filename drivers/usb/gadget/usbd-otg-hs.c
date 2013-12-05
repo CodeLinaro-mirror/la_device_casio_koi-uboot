@@ -377,6 +377,10 @@ void s3c_usb_init_phy(void)
 #elif defined(CONFIG_S5P6450)
 	writel(0xa0, S5P_OTG_PHYPWR);
 	writel(0x21, S5P_OTG_PHYCLK);
+#elif defined(CONFIG_CPU_EXYNOS3250)
+	writel(0x0, USB_CFG_REG);
+	writel(0x7f80, S5P_OTG_PHYPWR);
+	writel(0x215, S5P_OTG_PHYCLK);
 #endif
 	writel(0x1, S5P_OTG_RSTCON);
 	udelay(10);
