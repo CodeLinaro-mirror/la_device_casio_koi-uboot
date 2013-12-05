@@ -240,6 +240,9 @@ static inline unsigned int s5p_get_cpu_id(void)
 	case 0x430:
 		/* Exynos5430 */
 		return 0x5430;
+	case 0x472:
+		/* Exynos3250 */
+		return 0x3250;
 	}
 }
 
@@ -274,7 +277,12 @@ static inline int cpu_is_##type(void)			\
 }
 #endif
 
+#ifdef CONFIG_CPU_EXYNOS3250
+IS_SAMSUNG_TYPE(exynos4, 0x3)
+#else
 IS_SAMSUNG_TYPE(exynos4, 0x4)
+#endif
+
 IS_SAMSUNG_TYPE(exynos5, 0x5)
 
 #define IS_SAMSUNG_PKG_TYPE(type, inform)			\
