@@ -101,6 +101,14 @@ static void display_pmic_info(void)
 	unsigned char read_vol_g3d = 0;
 	unsigned char read_vol_kfc = 0;
 	unsigned char read_buck9 = 0;
+	unsigned char read_int1 = 0;
+	unsigned char read_int2 = 0;
+	unsigned char read_int3 = 0;
+	unsigned char read_status1 = 0;
+	unsigned char read_status2 = 0;
+	unsigned char read_pwronsrc = 0;
+	unsigned char read_offsrc = 0;
+	unsigned char read_wtsr_smpl = 0;
 
 	IIC0_ERead(S2MPA01_ADDR, PMIC_ID, &pmic_id);
 	IIC0_ERead(S2MPA01_ADDR, RTC_BUF, &rtc_ctrl);
@@ -111,6 +119,17 @@ static void display_pmic_info(void)
 	IIC0_ERead(S2MPA01_ADDR, BUCK4_OUT, &read_vol_g3d);
 	IIC0_ERead(S2MPA01_ADDR, BUCK6_OUT, &read_vol_kfc);
 	IIC0_ERead(S2MPA01_ADDR, BUCK9_OUT, &read_buck9);
+	IIC0_ERead(S2MPA01_ADDR, BUCK9_OUT, &read_buck9);
+
+	IIC0_ERead(S2MPA01_ADDR, S2MPA01_INT1, &read_int1);
+	IIC0_ERead(S2MPA01_ADDR, S2MPA01_INT2, &read_int2);
+	IIC0_ERead(S2MPA01_ADDR, S2MPA01_INT3, &read_int3);
+	IIC0_ERead(S2MPA01_ADDR, S2MPA01_STATUS1, &read_status1);
+	IIC0_ERead(S2MPA01_ADDR, S2MPA01_STATUS2, &read_status2);
+	IIC0_ERead(S2MPA01_ADDR, PWRONSRC, &read_pwronsrc);
+	IIC0_ERead(S2MPA01_ADDR, OFFSRC, &read_offsrc);
+	IIC0_EWrite(S2MPA01_ADDR, OFFSRC, 0xff); // to clear OFFSRC
+	IIC0_ERead(S2MPA01_RTC, RTC_WTSR_SMPL, &read_wtsr_smpl);
 
 	printf("\nPMIC: S2MPA01(REV%x)\n", pmic_id);
 	printf("MIF: %dmV\t", RD_BUCK_VOLT((unsigned int)read_vol_mif));
@@ -121,6 +140,27 @@ static void display_pmic_info(void)
 	/* print rtc_buf & wrstbi register value */
 	printf("RTC_BUF: 0x%x, WRSTBI: 0x%x\n", rtc_ctrl, wrstbi_ctrl);
 	printf("BUCK9: 0x%x\n", read_buck9);
+
+	printf("S2MPA01_INT1: 0x%x\n", read_int1);
+	printf("S2MPA01_INT2: 0x%x\n", read_int2);
+	printf("S2MPA01_INT3: 0x%x\n", read_int3);
+	printf("S2MPA01_STATUS1: 0x%x\n", read_status1);
+	printf("S2MPA01_STATUS2: 0x%x\n", read_status2);
+	printf("PWRONSRC: 0x%x\n", read_pwronsrc);
+	printf("OFFSRC: 0x%x\n", read_offsrc);
+	printf("S2MPA01_RTC: 0x%x\n", read_wtsr_smpl);
+
+	if (((read_pwronsrc & 0x80) >> 7)  && ((read_int2 & 0x20) >> 5) &&
+		((read_int1 & 0x80) >> 7))
+		printf("Warning: WTSR detected!!!!\n");
+	else
+		printf("WTSR not detected\n");
+
+	if (((read_pwronsrc & 0x40) >> 6)  && ((read_int3 & 0x08) >> 3) &&
+		((read_wtsr_smpl & 0x80) >> 7))
+		printf("Warning: SMPL detected!!!!\n");
+	else
+		printf("SMPL not detected\n");
 #endif
 }
 

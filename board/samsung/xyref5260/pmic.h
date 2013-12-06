@@ -57,6 +57,7 @@
 
 /* S2MPA01 slave address */
 #define S2MPA01_ADDR	0xCC
+#define S2MPA01_RTC	0x0C
 
 #define VDD_BASE_VOLT	60000
 #define VDD_VOLT_STEP	625
@@ -72,6 +73,13 @@
 
 /* S2MPA01 Register Address */
 #define PMIC_ID		0x00
+#define S2MPA01_INT1	0x01
+#define S2MPA01_INT2	0x02
+#define S2MPA01_INT3	0x03
+#define S2MPA01_STATUS1	0x07
+#define S2MPA01_STATUS2	0x08
+#define PWRONSRC	0x09
+#define OFFSRC		0x0A
 #define RTC_BUF		0x0B
 #define WRSTBI_CTRL	0x27
 #define BUCK1_CTRL	0x28
@@ -103,6 +111,9 @@
 
 #define LDO24_CTRL	0x57
 #define LDO25_CTRL	0x58
+
+/* S2MPA01 RTC Register Address */
+#define RTC_WTSR_SMPL	0x01
 
 /* LDO CTRL bit */
 #define OFF			(0x0)
