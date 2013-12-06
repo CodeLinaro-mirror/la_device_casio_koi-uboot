@@ -57,53 +57,10 @@
 #define WR_BUCK_VOLT(x)	((x < MIN_VOLT) ? 0 : \
 			((((x) * 100) - VDD_BASE_VOLT) / VDD_VOLT_STEP))
 
-#define BUCK1_CTRL1		0x32
-#define BUCK1_CTRL2		0x33
-#define BUCK2_CTRL		0x34
-#define BUCK2_DVS		0x35
-#define BUCK3_CTRL		0x3D
-#define BUCK3_DVS		0x3E
-#define BUCK4_CTRL		0x46
-#define BUCK4_DVS		0x47
-#define BUCK5_CTRL1		0x4F
-#define BUCK5_DVS		0x50
-#define BUCK6_CTRL1		0x54
-#define BUCK6_CTRL2		0x55
-#define BUCK7_CTRL1		0x56
-#define BUCK7_CTRL2		0x57
-#define BUCK8_CTRL1		0x58
-#define BUCK8_CTRL2		0x59
-#define BUCK9_CTRL1		0x5A
-#define BUCK9_CTRL2		0x5B
-
-#define LDO1_CTRL		0x5C
-#define LDO2_CTRL1		0x5D
-#define LDO3_CTRL		0x61
-#define LDO4_CTRL		0x62
-#define LDO5_CTRL		0x63
-#define LDO6_CTRL		0x64
-#define LDO7_CTRL		0x65
-#define LDO8_CTRL		0x66
-#define LDO9_CTRL		0x67
-#define LDO10_CTRL		0x68
-#define LDO11_CTRL		0x69
-#define LDO12_CTRL		0x6A
-#define LDO13_CTRL		0x6B
-#define LDO14_CTRL		0x6C
-#define LDO15_CTRL		0x6D
-#define LDO16_CTRL		0x6E
-#define LDO17_CTRL		0x6F
-#define LDO18_CTRL		0x60
-#define LDO19_CTRL		0x61
-#define LDO20_CTRL		0x62
-#define LDO21_CTRL		0x63
-#define LDO22_CTRL		0x64
-#define LDO23_CTRL		0x65
-#define LDO24_CTRL		0x66
-#define LDO25_CTRL		0x67
-#define LDO26_CTRL		0x68
-#define LDO27_CTRL		0x69
-#define LDO28_CTRL		0x6A
+#define RTC_BUF			0x0C
+#define WRSTBI			0x18
+#define LDO18_CTRL		0x34
+#define LDO23_CTRL		0x39
 
 /* LDO CTRL bit */
 #define OFF			(0x0)

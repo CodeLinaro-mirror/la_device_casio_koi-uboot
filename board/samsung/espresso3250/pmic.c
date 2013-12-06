@@ -11,11 +11,7 @@
  */
 
 #include <common.h>
-#include <asm/arch/pmic.h>
-
-#define GPG0CON 0x13400220
-#define GPG0DAT 0x13400224
-#define GPG0PUD 0x13400228
+#include "pmic.h"
 
 void Delay(void)
 {
@@ -262,14 +258,14 @@ void IIC0_ERead (unsigned char ChipId, unsigned char IicAddr, unsigned char *Iic
 
 void pmic_init(void)
 {
-	float vdd_arm, vdd_mif;
-	float vdd_int, vdd_g3d;
-	unsigned char chk_ver;
-	unsigned int reg;
+	unsigned char rtc_ctrl;
+	unsigned char wrstbi_ctrl;
 
 	IIC0_ESetport();
-	IIC0_EWrite(0xCC, 0x18,0x20);
-	IIC0_EWrite(0xCC, 0x0C,0x17);
+
+	/* enable low_jitter, CP, AP at RTC_BUF */
+	IIC0_EWrite(S2MPS14_WR_ADDR, WRSTBI, 0x20);
+	IIC0_EWrite(S2MPS14_WR_ADDR, RTC_BUF, 0x17);
 }
 
 void pmic_enable_peric_dev(void)
@@ -279,12 +275,12 @@ void pmic_enable_peric_dev(void)
 	IIC0_ESetport();
 
 	/* enable LDO18 : VCC_2.8V_PERI */
-	IIC0_ERead(0xCC, 0x34, &ldo_ctrl);
+	IIC0_ERead(S2MPS14_WR_ADDR, 0x34, &ldo_ctrl);
 	ldo_ctrl |= (1 << 6);
-	IIC0_EWrite(0xCC, 0x34, ldo_ctrl);
+	IIC0_EWrite(S2MPS14_WR_ADDR, 0x34, ldo_ctrl);
 
 	/* enable LDO23 : VCC_1.8V_PERI */
-	IIC0_ERead(0xCC, 0x39, &ldo_ctrl);
+	IIC0_ERead(S2MPS14_WR_ADDR, 0x39, &ldo_ctrl);
 	ldo_ctrl |= (1 << 6);
-	IIC0_EWrite(0xCC, 0x39, ldo_ctrl);
+	IIC0_EWrite(S2MPS14_WR_ADDR, 0x39, ldo_ctrl);
 }
