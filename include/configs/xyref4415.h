@@ -50,7 +50,7 @@
 #ifdef CONFIG_TRUSTZONE_ENABLE
 #undef CONFIG_TZPC
 #define CONFIG_SMC_CMD
-#define CONFIG_TRUSTZONE_RESERVED_DRAM  0x100000
+#define CONFIG_TRUSTZONE_RESERVED_DRAM  0x400000
 #endif
 
 /* Configuration of secure boot */
