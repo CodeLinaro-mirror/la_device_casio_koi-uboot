@@ -92,12 +92,25 @@ static int fixup_memory_node(void *blob)
 }
 #endif
 
+#ifdef CONFIG_PREP_BOARDCONFIG_FOR_KERNEL
+void __prep_boardconfig_for_kernel(void)
+{
+
+}
+
+void prep_boardconfig_for_kernel(void)
+	__attribute__((weak, alias("__prep_boardconfig_for_kernel")));
+#endif
+
 static void announce_and_cleanup(void)
 {
 	printf("\nStarting kernel ...\n\n");
 	bootstage_mark_name(BOOTSTAGE_ID_BOOTM_HANDOFF, "start_kernel");
 #ifdef CONFIG_BOOTSTAGE_REPORT
 	bootstage_report();
+#endif
+#ifdef CONFIG_PREP_BOARDCONFIG_FOR_KERNEL
+	prep_boardconfig_for_kernel();
 #endif
 
 #ifdef CONFIG_USB_DEVICE
