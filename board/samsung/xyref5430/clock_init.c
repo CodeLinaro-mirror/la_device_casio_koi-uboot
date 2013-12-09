@@ -75,12 +75,11 @@ void InitCmuForWakeup(u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk) // 1066 933 
 	Outp32(0x105b0130, 0x80de0401); // 667
 #else
 	Outp32(0x105b0100, 0x816a0401);  // 1086
-	Outp32(0x105b0110, 0x81330401); // 921
+	Outp32(0x105b0110, 0x01330401); // 921
 	Outp32(0x105b0120, 0x81130401); // 825
 	Outp32(0x105b0130, 0x80d30401); // 633
 #endif
 	WaitUntilStatus(0x105b0100, 29, 1, 0);
-	WaitUntilStatus(0x105b0110, 29, 1, 0);
 	WaitUntilStatus(0x105b0120, 29, 1, 0);
 	WaitUntilStatus(0x105b0130, 29, 1, 0);
 
@@ -121,7 +120,7 @@ void InitCmuForWakeup(u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk) // 1066 933 
 
 	blOutp32(0x105b0214, 0x00000001);
 	blOutp32(0x105b0210, 0x01000001);
-	blOutp32(0x105b0200, 0x00001111);
+	blOutp32(0x105b0200, 0x00001101);
 	WaitUntilStatus(0x105b0414, 0, 7, 4);
 	WaitUntilStatus(0x105b0414, 4, 7, 4);
 	WaitUntilStatus(0x105b0414, 8, 7, 4);
@@ -271,8 +270,8 @@ void InitCmuForWakeup(u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk) // 1066 933 
 	WaitUntilStatus(0x10fc0408, 0, 7, 4);
 	blOutp32(0x10fc0600, 0x00000016);
 
-	blOutp32(0x10fc0000, 0x000004b1);
-	blOutp32(0x10fc0100, 0x82560602);
+	blOutp32(0x10fc0000, 0x00000384);
+	blOutp32(0x10fc0100, 0x81F40602);
 	WaitUntilStatus(0x10fc0100, 29, 1, 0);
 	blOutp32(0x10fc0200, 0x00000001);
 	WaitUntilStatus(0x10fc0400, 0, 7, 4);
