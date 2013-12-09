@@ -30,6 +30,7 @@
 #include <asm/arch/gpio.h>
 #include <asm/arch/mmc.h>
 #include <asm/arch/pinmux.h>
+#include <asm/arch/pmu.h>
 #include <asm/arch/sromc.h>
 #include <asm/arch/sysreg.h>
 #include "pmic.h"
@@ -312,6 +313,14 @@ static int board_uart_init(void)
 #ifdef CONFIG_BOARD_EARLY_INIT_F
 int board_early_init_f(void)
 {
+#ifdef CONFIG_PREP_BOARDCONFIG_FOR_KERNEL
+	/* power off domain */
+	writel(0x00000000, EXYNOS5430_POWER_G3D_CONFIGURATION);
+	writel(0x00000000, EXYNOS5430_POWER_MFC0_CONFIGURATION);
+	writel(0x00000000, EXYNOS5430_POWER_MFC1_CONFIGURATION);
+	writel(0x00000000, EXYNOS5430_POWER_HEVC_CONFIGURATION);
+#endif
+
 	return board_uart_init();
 }
 #endif
@@ -369,6 +378,17 @@ int board_late_init(void)
 	}
 	return 0;
 }
+
+#ifdef CONFIG_PREP_BOARDCONFIG_FOR_KERNEL
+void prep_boardconfig_for_kernel(void)
+{
+	/* power on domain */
+	writel(0x0000000f, EXYNOS5430_POWER_G3D_CONFIGURATION);
+	writel(0x0000000f, EXYNOS5430_POWER_MFC0_CONFIGURATION);
+	writel(0x0000000f, EXYNOS5430_POWER_MFC1_CONFIGURATION);
+	writel(0x0000000f, EXYNOS5430_POWER_HEVC_CONFIGURATION);
+}
+#endif
 
 unsigned int get_board_rev(void)
 {
