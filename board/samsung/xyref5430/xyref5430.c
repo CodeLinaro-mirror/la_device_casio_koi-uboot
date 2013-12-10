@@ -41,6 +41,11 @@
 
 #define DEBOUNCE_DELAY	10000
 
+#define Inp32(addr) (*(volatile u32 *)(addr))
+#define GetBits(uAddr, uBaseBit, uMaskValue) \
+    ((Inp32(uAddr)>>(uBaseBit))&(uMaskValue))
+#define GetPOPType() (GetBits(0x10000004, 4, 0x3))
+
 DECLARE_GLOBAL_DATA_PTR;
 unsigned int pmic;
 
@@ -180,11 +185,13 @@ int dram_init(void)
 	gd->ram_size	= get_ram_size((long *)PHYS_SDRAM_1, PHYS_SDRAM_1_SIZE)
 			+ get_ram_size((long *)PHYS_SDRAM_2, PHYS_SDRAM_2_SIZE)
 			+ get_ram_size((long *)PHYS_SDRAM_3, PHYS_SDRAM_3_SIZE)
-			+ get_ram_size((long *)PHYS_SDRAM_4, PHYS_SDRAM_4_SIZE)
-			+ get_ram_size((long *)PHYS_SDRAM_5, PHYS_SDRAM_5_SIZE)
-			+ get_ram_size((long *)PHYS_SDRAM_6, PHYS_SDRAM_6_SIZE)
-			+ get_ram_size((long *)PHYS_SDRAM_7, PHYS_SDRAM_7_SIZE)
-			+ get_ram_size((long *)PHYS_SDRAM_8, PHYS_SDRAM_8_SIZE);
+			+ get_ram_size((long *)PHYS_SDRAM_4, PHYS_SDRAM_5_SIZE)
+			+ get_ram_size((long *)PHYS_SDRAM_5, PHYS_SDRAM_4_SIZE)
+			+ get_ram_size((long *)PHYS_SDRAM_6, PHYS_SDRAM_5_SIZE)
+			+ get_ram_size((long *)PHYS_SDRAM_7, PHYS_SDRAM_6_SIZE);
+
+	gd->ram_size += get_ram_size((long *)PHYS_SDRAM_8, PHYS_SDRAM_8_END_SIZE);
+
 	return 0;
 }
 
@@ -211,9 +218,22 @@ void dram_init_banksize(void)
 	gd->bd->bi_dram[6].start = PHYS_SDRAM_7;
 	gd->bd->bi_dram[6].size = get_ram_size((long *)PHYS_SDRAM_7,
 							PHYS_SDRAM_7_SIZE);
-	gd->bd->bi_dram[7].start = PHYS_SDRAM_8;
-	gd->bd->bi_dram[7].size = get_ram_size((long *)PHYS_SDRAM_8,
-			PHYS_SDRAM_8_SIZE - CONFIG_UBOOT_ATAG_RESERVED_DRAM);
+	if (GetPOPType() == 0) {
+		gd->bd->bi_dram[7].start = PHYS_SDRAM_8;
+		gd->bd->bi_dram[7].size = get_ram_size((long *)PHYS_SDRAM_8,
+			PHYS_SDRAM_8_END_SIZE - CONFIG_UBOOT_ATAG_RESERVED_DRAM);
+	} else if (GetPOPType() == 1) {
+		gd->bd->bi_dram[7].start = PHYS_SDRAM_8;
+		gd->bd->bi_dram[7].size = PHYS_SDRAM_8_SIZE;
+		gd->bd->bi_dram[8].start = PHYS_SDRAM_9;
+		gd->bd->bi_dram[8].size = PHYS_SDRAM_9_SIZE;
+		gd->bd->bi_dram[9].start = PHYS_SDRAM_10;
+		gd->bd->bi_dram[9].size = PHYS_SDRAM_10_SIZE;
+		gd->bd->bi_dram[10].start = PHYS_SDRAM_11;
+		gd->bd->bi_dram[10].size = PHYS_SDRAM_11_SIZE;
+		gd->bd->bi_dram[11].start = PHYS_SDRAM_12;
+		gd->bd->bi_dram[11].size = PHYS_SDRAM_12_SIZE - CONFIG_UBOOT_ATAG_RESERVED_DRAM;
+	}
 }
 
 int board_eth_init(bd_t *bis)
