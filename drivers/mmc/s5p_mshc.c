@@ -425,6 +425,10 @@ s5p_mshc_send_command(struct mmc *mmc, struct mmc_cmd *cmd,
 		printf("[ERROR] response error : %08x cmd %d\n",
 			mask, cmd->cmdidx);
 		return -1;
+	} else if (mask & INTMSK_RCRC) {
+		printf("[ERROR] response CRC error : %08x cmd %d\n",
+			mask, cmd->cmdidx);
+		return -1;
 	}
 
 	if (cmd->resp_type & MMC_RSP_PRESENT) {
