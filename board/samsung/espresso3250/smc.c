@@ -1,95 +1,18 @@
 /*
- * Copyright (c) 2011 Samsung Electronics Co., Ltd.
+ * Copyright (c) 2013 Samsung Electronics Co., Ltd.
  *
- * BL3 SMC CMD
+ * "SMC CALL COMMAND"
+ *
+ * See file CREDITS for list of people who contributed to this
+ * project.
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License version 2 as
+ * published by the Free Software Foundation.
+ *
  */
 
-#include <common.h>
-#include <asm/arch/movi_partition.h>
-#include <asm/arch/cpu.h>
-
-typedef struct sdmmc_dev {
-	/* for SDMMC */
-	u32	image_pos;
-	u32	blkcnt;
-	u32	base_addr;
-} sdmmc_t;
-
-typedef struct emmc_dev {
-	/* for eMMC */
-	u32	blkcnt;
-	u32	base_addr;
-} emmc_t;
-
-typedef struct sata_dev {
-	/* for SATA */
-	u64	read_sector_of_hdd;
-	u32	trans_byte;
-	u32	*read_buffer;
-	u32	position_of_mem;
-} sata_t;
-
-typedef struct sfmc_dev {
-	/* for SFMC */
-	u32	cs;
-	u32	byte_offset;
-	u32	byte_size;
-	void	*dest_addr;
-} sfmc_t;
-
-typedef struct spi_sf_dev {
-	/* for SPI SERIAL FLASH */
-	u32	flash_read_addr;
-	u32	read_size;
-	u8	*read_buff;
-} spi_sf_t;
-
-/* boot device */
-typedef union boot_device_u {
-	sdmmc_t 	sdmmc;
-	emmc_t		emmc;
-	sata_t		sata;
-	sfmc_t		sfmc;
-	spi_sf_t	spi_sf;
-} boot_device_t;
-
-typedef struct ld_image_info {
-	/* for Signature */
-	u32	image_base_addr;
-	u32	size;
-	u32	secure_context_base;
-	u32	signature_size;
-	boot_device_t bootdev;
-
-} image_info;
-
-#define CONFIG_PHY_SDRAM_BASE		(0x40000000)
-#define CONFIG_PHY_IRAM_BASE		(0x02020000)
-
-#define SMC_SECURE_CONTEXT_BASE		(CONFIG_PHY_IRAM_BASE + 0x4c00)
-#define CONFIG_PHY_TZSW_BASE		(CONFIG_PHY_IRAM_BASE + 0xA000)
-#ifndef GCC_VERSION
-#define GCC_VERSION (__GNUC__ * 1000 + __GNUC_MINOR__)
-#endif /* GCC_VERSION */
-#define VALUE_TO_STRING(x) #x
-#define VALUE(x) VALUE_TO_STRING(x)
-#define VAR_NAME_VALUE(var) #var "=" VALUE(var)
-#pragma message(VAR_NAME_VALUE(GCC_VERSION))
-
-#define SMC_CMD_LOAD_UBOOT		(-230)
-#define SMC_CMD_COLDBOOT		(-231)
-#define SMC_CMD_WARMBOOT		(-232)
-#define SMC_CMD_CHECK_SECOND_BOOT	(-233)
-#define SMC_CMD_EMMC_ENDBOOTOP		(-234)
-#define SMC_CMD_SDMMC_ENUMERATE		(-235)
-
-#ifdef CONFIG_SECURE_BOOT
-#define SMC_SIGNATURE_SIZE		256
-#else
-#define SMC_SIGNATURE_SIZE		0
-#endif
-
-#define CONFIG_IMAGE_INFO_BASE	(CONFIG_PHY_SDRAM_BASE)
+#include <asm/arch/smc.h>
 
 static inline u32 exynos_smc(u32 cmd, u32 arg1, u32 arg2, u32 arg3)
 {
@@ -133,17 +56,18 @@ unsigned int load_uboot_image(u32 boot_device)
 
 		info_image->bootdev.sdmmc.image_pos = MOVI_UBOOT_POS;
 		info_image->bootdev.sdmmc.blkcnt =  MOVI_UBOOT_BLKCNT;
-		info_image->bootdev.sdmmc.base_addr = CONFIG_SYS_TEXT_BASE;
+		info_image->bootdev.sdmmc.base_addr = CONFIG_PHY_UBOOT_BASE;
 
 	} else if (boot_device == EMMC) {
 
 		info_image->bootdev.emmc.blkcnt =  MOVI_UBOOT_BLKCNT;
-		info_image->bootdev.emmc.base_addr = CONFIG_SYS_TEXT_BASE;
+		info_image->bootdev.emmc.base_addr = CONFIG_PHY_UBOOT_BASE;
 
 	}
 
 	info_image->image_base_addr = CONFIG_PHY_UBOOT_BASE;
 	info_image->size = (MOVI_UBOOT_BLKCNT * MOVI_BLKSIZE);
+	info_image->secure_context_base = SMC_SECURE_CONTEXT_BASE;
 	info_image->signature_size = SMC_UBOOT_SIGNATURE_SIZE;
 
 	return exynos_smc(SMC_CMD_LOAD_UBOOT,
@@ -160,7 +84,7 @@ unsigned int load_uboot_image(u32 boot_device)
 	} else if (boot_device == EMMC) {
 
 		u32 (*copy_uboot)(u32, u32) = (void *)
-				*(u32 *)(IROM_FNPTR_BASE + EMMC_DEV_OFFSET);
+				*(u32 *)(IROM_FNPTR_BASE + EMMC_DEV_OFFSET );
 
 		copy_uboot(MOVI_UBOOT_BLKCNT, CONFIG_SYS_TEXT_BASE);
 
@@ -189,8 +113,13 @@ unsigned int coldboot(u32 boot_device)
 
 	}
 
-	return exynos_smc(SMC_CMD_COLDBOOT, boot_device,
-			CONFIG_IMAGE_INFO_BASE, CONFIG_PHY_IRAM_NS_BASE);
+	info_image->image_base_addr = CONFIG_PHY_TZSW_BASE;
+	info_image->size = (MOVI_TZSW_BLKCNT * MOVI_BLKSIZE);
+	info_image->secure_context_base = SMC_SECURE_CONTEXT_BASE;
+	info_image->signature_size = SMC_TZSW_SIGNATURE_SIZE;
+
+	return exynos_smc(SMC_CMD_COLDBOOT,
+			boot_device, (u32)info_image, CONFIG_PHY_IRAM_NS_BASE);
 #else
 	__attribute__((noreturn)) void (*uboot)(void);
 
@@ -209,13 +138,13 @@ void warmboot(void)
 	__attribute__((noreturn)) void (*wakeup_kernel)(void);
 
 	/* Jump to kernel for wakeup */
-	wakeup_kernel = (void *)readl(EXYNOS5_POWER_BASE + INFORM0_OFFSET);
+	wakeup_kernel = (void *)readl(EXYNOS4_POWER_BASE + INFORM0_OFFSET);
 	(*wakeup_kernel)();
 	/* Never returns Here */
 #endif
 }
 
-u32 find_second_boot(void)
+unsigned int find_second_boot(void)
 {
 #if defined(CONFIG_SMC_CMD)
 	return exynos_smc_read(SMC_CMD_CHECK_SECOND_BOOT);

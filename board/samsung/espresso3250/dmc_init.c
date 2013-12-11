@@ -29,6 +29,7 @@
 #include <asm/arch/clock.h>
 #include <asm/arch/power.h>
 #include <asm/arch/cpu.h>
+#include <asm/arch/smc.h>
 #include "setup.h"
 
 #define LPDDR3	0
@@ -214,8 +215,11 @@ void phy_set_bl_rl_wl(u32 mem, u32 clk)  //mem:0=LPDDR3, 1=DDR3, 2 =LPDDR2
 	Outp32(PHY_BASE+0X006c, temp);
 }
 
-void dram_init_cm1(void)   //  accroding to wang ziwei S5P3472_EVT0_silicon
+void dram_init_cm1(void)
 {
+#if defined(CONFIG_SMC_CMD)
+	reg_arr_t reg_arr;
+#endif
 	u32 temp, uBits;
 	u32 i,j;
 	u32 mem_var,bl_var,pzq_val;
@@ -319,7 +323,14 @@ void dram_init_cm1(void)   //  accroding to wang ziwei S5P3472_EVT0_silicon
 	temp = 0;
 	temp=temp|(i<<16);
 	temp=temp|j;
+#if defined(CONFIG_SMC_CMD)
+	reg_arr.set0.addr = TZASC_BASE+0x0F00;
+	reg_arr.set0.val = temp;
+
+	set_secure_reg((u32)&reg_arr, 1);
+#else
 	Outp32(TZASC_BASE+0X0F00, temp);
+#endif
 
 ////////////////////////////////20131106 	DMC_Delay(IROM_ARM_CLK, 1000); // wait 1m////////////////////////////////////added by WangCL 2013.11.01
 
@@ -331,7 +342,14 @@ void dram_init_cm1(void)   //  accroding to wang ziwei S5P3472_EVT0_silicon
 	temp = 0;
 	temp=temp|(i<<16);
 	temp=temp|j;
+#if defined(CONFIG_SMC_CMD)
+	reg_arr.set0.addr = TZASC_BASE+0x0F04;
+	reg_arr.set0.val = temp;
+
+	set_secure_reg((u32)&reg_arr, 1);
+#else
 	Outp32(TZASC_BASE+0X0F04, temp);
+#endif
 
 ////////////////////////////////20131106 	DMC_Delay(IROM_ARM_CLK, 1000); // wait 1m////////////////////////////////////added by WangCL 2013.11.01
 
@@ -387,8 +405,17 @@ void dram_init_cm1(void)   //  accroding to wang ziwei S5P3472_EVT0_silicon
 	temp=temp|(0x3<<8);
 	temp=temp|(0x2<<4);
 	temp=temp|(0x3);
+#if defined(CONFIG_SMC_CMD)
+	reg_arr.set0.addr = TZASC_BASE+0x0F10;
+	reg_arr.set0.val = temp;
+	reg_arr.set1.addr = TZASC_BASE+0x0F14;
+	reg_arr.set1.val = temp;
+
+	set_secure_reg((u32)&reg_arr, 2);
+#else
 	Outp32(TZASC_BASE+0X0F10, temp);
 	Outp32(TZASC_BASE+0X0F14, temp);
+#endif
 
 ////////////////////////////////20131106 	DMC_Delay(IROM_ARM_CLK, 1000); // wait 1m////////////////////////////////////added by WangCL 2013.11.01
 
@@ -402,21 +429,43 @@ void dram_init_cm1(void)   //  accroding to wang ziwei S5P3472_EVT0_silicon
 	//&bit_sel_en=0x1			;;Enable Bit Selection for Randomized Interleaved Address enable
 	//&bit_sel=0x2			;;0x0: bit position = [14:12] (if rank_inter_en is enabled, [15:12]),
 	//ENTRY  &bank_lsb &rank_inter_en &bit_sel_en &bit_sel
+#if defined(CONFIG_SMC_CMD)
+	temp = read_secure_reg(TZASC_BASE+0X0F10) & 0xFF80FFFF;
+#else
 	temp = Inp32(TZASC_BASE+0X0F10)&0xFF80FFFF;
+#endif
 	temp=temp|(0X4<<20);
 	temp=temp|(0<<19);
 	temp=temp|(0X1<<18);
 	temp=temp|(0X2<<16);
+#if defined(CONFIG_SMC_CMD)
+	reg_arr.set0.addr = TZASC_BASE+0x0F10;
+	reg_arr.set0.val = temp;
+
+	set_secure_reg((u32)&reg_arr, 1);
+#else
 	Outp32(TZASC_BASE+0X0F10, temp);
+#endif
 
 	//DMC_Delay(IROM_ARM_CLK, 1000); // wait 1m////////////////////////////////////added by WangCL 2013.11.01
 
+#if defined(CONFIG_SMC_CMD)
+	temp = read_secure_reg(TZASC_BASE+0X0F14) & 0xFF80FFFF;
+#else
 	temp = Inp32(TZASC_BASE+0X0F14)&0xFF80FFFF;
+#endif
 	temp=temp|(0X4<<20);
 	temp=temp|(0<<19);
 	temp=temp|(0X1<<18);
 	temp=temp|(0X2<<16);
+#if defined(CONFIG_SMC_CMD)
+	reg_arr.set0.addr = TZASC_BASE+0x0F14;
+	reg_arr.set0.val = temp;
+
+	set_secure_reg((u32)&reg_arr, 1);
+#else
 	Outp32(TZASC_BASE+0X0F14, temp);
+#endif
 
 //no need by weicong@2013.11.4	DMC_Delay(IROM_ARM_CLK, 1000); // wait 1m////////////////////////////////////added by WangCL 2013.11.01
 
@@ -933,6 +982,9 @@ void dram_init_cm1(void)   //  accroding to wang ziwei S5P3472_EVT0_silicon
 
 void dram_init_w1(u32 nMEMCLK)
 {
+#if defined(CONFIG_SMC_CMD)
+	reg_arr_t reg_arr;
+#endif
 	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;
 	u32 temp, uBits;
 	u32 i,j;
@@ -1019,7 +1071,14 @@ void dram_init_w1(u32 nMEMCLK)
 	temp = 0;
 	temp=temp|(i<<16);
 	temp=temp|j;
+#if defined(CONFIG_SMC_CMD)
+	reg_arr.set0.addr = TZASC_BASE+0x0F00;
+	reg_arr.set0.val = temp;
+
+	set_secure_reg((u32)&reg_arr, 1);
+#else
 	Outp32(TZASC_BASE+0X0F00, temp);
+#endif
 
 	//;---------------------------------------------------------------------------------
 	//;- Set the memory control register
@@ -1063,18 +1122,36 @@ void dram_init_w1(u32 nMEMCLK)
 	temp=temp|(0x3<<8);   //chip_col, 0x3 = 10bits
 	temp=temp|(0x2<<4);   //chip_row, 0x2 = 14bits
 	temp=temp|(0x3);      //chip_bank, 0x3 = 8banks
+#if defined(CONFIG_SMC_CMD)
+	reg_arr.set0.addr = TZASC_BASE+0x0F10;
+	reg_arr.set0.val = temp;
+
+	set_secure_reg((u32)&reg_arr, 1);
+#else
 	Outp32(TZASC_BASE+0X0F10, temp);
+#endif
 	//Outp32(TZASC_BASE+0X0F14, temp);
 
 	//;---------------------------------------------------------------------------------
 	//;- Address mapping method setting
 	//;----------------------------------------------------------------------------
+#if defined(CONFIG_SMC_CMD)
+	temp = read_secure_reg(TZASC_BASE+0X0F10) & 0xFF80FFFF;
+#else
 	temp = Inp32(TZASC_BASE+0X0F10)&0xFF80FFFF;
+#endif
 	temp=temp|(0X4<<20);   //bank_lsb, 0x4 = bit position [12](column low size = 4KB)
 	temp=temp|(0<<19);     //rank_inter_en,
 	temp=temp|(0X1<<18);   //bit_sel_en
 	temp=temp|(0X2<<16);   //bit_sel, 0x2 = bit postion = [23:22](if rank_inter_en is enabled, [24:22])
+#if defined(CONFIG_SMC_CMD)
+	reg_arr.set0.addr = TZASC_BASE+0x0F10;
+	reg_arr.set0.val = temp;
+
+	set_secure_reg((u32)&reg_arr, 1);
+#else
 	Outp32(TZASC_BASE+0X0F10, temp);
+#endif
 
 	//;---------------------------------------------------------------------------------
 	//;- Set auto refresh interval
