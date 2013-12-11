@@ -76,11 +76,11 @@
 
 /* Power Management is enabled */
 #define CONFIG_PM
-#define CONFIG_PM_VDD_MIF	        1100
-#define CONFIG_PM_VDD_EGL	        1050
-#define CONFIG_PM_VDD_KFC	        1000
-#define CONFIG_PM_VDD_INT	        1100
-#define CONFIG_PM_VDD_G3D	        1000
+#define CONFIG_PM_VDD_MIF	        1025
+#define CONFIG_PM_VDD_EGL	        900
+#define CONFIG_PM_VDD_KFC	        950
+#define CONFIG_PM_VDD_INT	        1050
+#define CONFIG_PM_VDD_G3D	        875
 
 /* Bootloader Recovery */
 #define CONFIG_RECOVERY_MODE

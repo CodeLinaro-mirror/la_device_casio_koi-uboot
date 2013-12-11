@@ -517,5 +517,5 @@ void system_clock_init (void)
 	if (wakeup_stat == S5P_CHECK_SLEEP)
 		InitCmuForBl(0, 800, 800, 800);
 	else
-		InitCmuForBl(1, 800, 800, 800);
+		InitCmuForBl(1, 400, 800, 800);
 }
