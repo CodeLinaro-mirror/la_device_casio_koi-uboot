@@ -250,3 +250,18 @@ void set_secure_reg(u32 reg_val, u32 num)
 
 #endif
 }
+
+unsigned int read_secure_reg(u32 addr)
+{
+#if defined(CONFIG_SMC_CMD)
+	u32 value;
+
+	if (exynos_smc(SMC_CMD_READ_SECURE_REG, addr, &value, 0))
+		return -1;
+
+	return value;
+#else
+	/* Do nothing */
+	return 0;
+#endif
+}

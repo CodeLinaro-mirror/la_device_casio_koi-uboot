@@ -24,6 +24,7 @@
 #define SMC_CMD_EMMC_ENDBOOTOP          (-234)
 #define SMC_CMD_SDMMC_ENUMERATE         (-235)
 #define SMC_CMD_SET_SECURE_REG		(-236)
+#define SMC_CMD_READ_SECURE_REG		(-237)
 
 #ifdef CONFIG_UBOOT_SECURE_BOOT
 #define SMC_UBOOT_SIGNATURE_SIZE	256
@@ -127,5 +128,6 @@ void warmboot(void);
 unsigned int find_second_boot(void);
 void emmc_endbootop(void);
 void set_secure_reg(u32 reg_val, u32 num);
+unsigned int read_secure_reg(u32 addr);
 
 
