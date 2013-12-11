@@ -77,11 +77,12 @@
 
 /* Power Management is enabled */
 #define CONFIG_PM
-#define CONFIG_PM_VDD_MIF	        1100
-#define CONFIG_PM_VDD_EGL	        1050
-#define CONFIG_PM_VDD_KFC	        1000
-#define CONFIG_PM_VDD_INT	        1100
-#define CONFIG_PM_VDD_G3D	        1000
+#define CONFIG_PM_VDD_MIF              1025
+#define CONFIG_PM_VDD_EGL              900
+#define CONFIG_PM_VDD_KFC              950
+#define CONFIG_PM_VDD_INT              1050
+#define CONFIG_PM_VDD_G3D              875
+
 
 /* Bootloader Recovery */
 #define CONFIG_RECOVERY_MODE
@@ -318,7 +319,7 @@
 /* Stack sizes */
 #define CONFIG_STACKSIZE		(256 << 10)	/* 256KB */
 
-#define CONFIG_NR_DRAM_BANKS	8
+#define CONFIG_NR_DRAM_BANKS	12
 #define SDRAM_BANK_SIZE		(256UL << 20UL)	/* 256 MB */
 #define PHYS_SDRAM_1		CONFIG_SYS_SDRAM_BASE
 #define PHYS_SDRAM_1_SIZE	SDRAM_BANK_SIZE
@@ -335,7 +336,18 @@
 #define PHYS_SDRAM_7		(CONFIG_SYS_SDRAM_BASE + (6 * SDRAM_BANK_SIZE))
 #define PHYS_SDRAM_7_SIZE	SDRAM_BANK_SIZE
 #define PHYS_SDRAM_8		(CONFIG_SYS_SDRAM_BASE + (7 * SDRAM_BANK_SIZE))
-#define PHYS_SDRAM_8_SIZE       (SDRAM_BANK_SIZE -                            \
+#define PHYS_SDRAM_8_SIZE	SDRAM_BANK_SIZE
+#define PHYS_SDRAM_8_END_SIZE	(SDRAM_BANK_SIZE -                            \
+                                               (CONFIG_TRUSTZONE_RESERVED_DRAM + \
+						CONFIG_UBOOT_RESERVED_DRAM))
+#define PHYS_SDRAM_9		(CONFIG_SYS_SDRAM_BASE + (8 * SDRAM_BANK_SIZE))
+#define PHYS_SDRAM_9_SIZE	SDRAM_BANK_SIZE
+#define PHYS_SDRAM_10		(CONFIG_SYS_SDRAM_BASE + (9 * SDRAM_BANK_SIZE))
+#define PHYS_SDRAM_10_SIZE	SDRAM_BANK_SIZE
+#define PHYS_SDRAM_11		(CONFIG_SYS_SDRAM_BASE + (10 * SDRAM_BANK_SIZE))
+#define PHYS_SDRAM_11_SIZE	SDRAM_BANK_SIZE
+#define PHYS_SDRAM_12		(CONFIG_SYS_SDRAM_BASE + (11 * SDRAM_BANK_SIZE))
+#define PHYS_SDRAM_12_SIZE	(SDRAM_BANK_SIZE -                            \
                                                (CONFIG_TRUSTZONE_RESERVED_DRAM + \
 						CONFIG_UBOOT_RESERVED_DRAM))
 
