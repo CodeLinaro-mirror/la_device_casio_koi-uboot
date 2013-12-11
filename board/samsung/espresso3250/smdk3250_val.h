@@ -1,5 +1,5 @@
-#ifndef _VAL_SMDK3472_H
-#define _VAL_SMDK3472_H
+#ifndef _VAL_SMDK3250_H
+#define _VAL_SMDK3250_H
 
 #include <config.h>
 #include <version.h>
@@ -460,7 +460,7 @@
 
 
 /* CLK_SRC_PERIL0	*/
-#ifdef CONFIG_SMDK3472_FPGA_DEBUG
+#ifdef CONFIG_SMDK3250_FPGA_DEBUG
 #define UART4_SEL	0
 #define UART3_SEL	0
 #define UART2_SEL	0
@@ -491,7 +491,7 @@
 
 
 /* CLK_DIV_PERIL0	*/
-#ifdef CONFIG_SMDK3472_FPGA_DEBUG
+#ifdef CONFIG_SMDK3250_FPGA_DEBUG
 #define UART4_RATIO	0
 #define UART3_RATIO	0
 #define UART2_RATIO	0
@@ -528,18 +528,18 @@
 #define UART2_OFFSET			0x20000
 #define UART3_OFFSET			0x30000
 
-#define EXYNOS3472_UART_BASE       	0x13800000
+#define EXYNOS3250_UART_BASE       	0x13800000
 
 #if defined(CONFIG_SERIAL0)
-#define UART_CONSOLE_BASE (EXYNOS3472_UART_BASE + UART0_OFFSET)
+#define UART_CONSOLE_BASE (EXYNOS3250_UART_BASE + UART0_OFFSET)
 #elif defined(CONFIG_SERIAL1)
-#define UART_CONSOLE_BASE (EXYNOS3472_UART_BASE + UART1_OFFSET)
+#define UART_CONSOLE_BASE (EXYNOS3250_UART_BASE + UART1_OFFSET)
 #elif defined(CONFIG_SERIAL2)
-#define UART_CONSOLE_BASE (EXYNOS3472_UART_BASE + UART2_OFFSET)
+#define UART_CONSOLE_BASE (EXYNOS3250_UART_BASE + UART2_OFFSET)
 #elif defined(CONFIG_SERIAL3)
-#define UART_CONSOLE_BASE (EXYNOS3472_UART_BASE + UART3_OFFSET)
+#define UART_CONSOLE_BASE (EXYNOS3250_UART_BASE + UART3_OFFSET)
 #else
-#define UART_CONSOLE_BASE (EXYNOS3472_UART_BASE + UART0_OFFSET)
+#define UART_CONSOLE_BASE (EXYNOS3250_UART_BASE + UART0_OFFSET)
 #endif
 
 #define ULCON_OFFSET			0x00
@@ -564,7 +564,7 @@
 #define MPLL_DEC (MPLL_MDIV * FIN / (MPLL_PDIV * 2^(MPLL_SDIV)))
 #define SCLK_UART               MPLL_DEC/ (UART1_RATIO+1)
 
-#if defined(CONFIG_SMDK3472_FPGA_DEBUG)
+#if defined(CONFIG_SMDK3250_FPGA_DEBUG)
 /* (SCLK_UART/(115200*16) -1) */
 #define UART_UBRDIV_VAL			0x5		/*115200 @ SCLK_UART = 12MHz*/
 /*((((SCLK_UART*10/(115200*16) -10))%10)*16/10)*/
@@ -592,7 +592,7 @@
 
 
 /*******************************************************************************
- * End of smdk3472_val.h
+ * End of smdk3250_val.h
  ******************************************************************************/
 #endif
 

@@ -31,7 +31,7 @@
 #include <asm/arch/gpio.h>
 #include "setup.h"
 
-#include "smdk3472_val.h"
+#include "smdk3250_val.h"
 
 
 #define ASS_CLK_SRC		(0x03810000)
@@ -40,9 +40,6 @@
 #define DIV_DMCP_OFFSET		(16)
 #define MUX_G2D_ACP_SEL_OFFSET	(28)
 #define PLL_ENABLE		(31)
-
-
-#ifndef CONFIG_SMDK3472_FPGA_DEBUG
 
 void system_clock_init(void)
 {
@@ -144,5 +141,3 @@ void system_clock_init(void)
 	while(((readl(&clk->mux_stat_top1)) & (1 << 14)) != 0);	//clk->mux_stat_top1.bit14: MPLL
 	while(((readl(&clk->mux_stat_top1)) & (1 << 30)) != 0);	//clk->mux_stat_top1.bit30: UPLL
 }
-#endif
-

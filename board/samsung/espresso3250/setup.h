@@ -22,8 +22,8 @@
  * MA 02111-1307 USA
  */
 
-#ifndef _SMDK3472_SETUP_H
-#define _SMDK3472_SETUP_H
+#ifndef _SMDK3250_SETUP_H
+#define _SMDK3250_SETUP_H
 
 #include <config.h>
 #include <version.h>

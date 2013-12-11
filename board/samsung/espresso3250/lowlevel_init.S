@@ -23,7 +23,7 @@
 #include <config.h>
 #include <version.h>
 #include <asm/arch/cpu.h>
-#include "smdk3472_val.h"
+#include "smdk3250_val.h"
 
 _TEXT_BASE:
 	.word	CONFIG_SYS_TEXT_BASE
