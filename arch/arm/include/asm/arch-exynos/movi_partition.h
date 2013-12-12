@@ -34,7 +34,7 @@
 #define PART_SIZE_KERNEL	(4 * 1024 * 1024)
 #endif
 #define PART_SIZE_ROOTFS	(26 * 1024 * 1024)
-#if defined(CONFIG_EXYNOS4X12) || defined(CONFIG_CPU_EXYNOS5250)
+#if defined(CONFIG_EXYNOS4X12) || defined(CONFIG_CPU_EXYNOS5250) || defined(CONFIG_CPU_EXYNOS3250)
 #define PART_SIZE_TZSW		(156 * 1024)
 #else
 #define PART_SIZE_TZSW		(256 * 1024)
