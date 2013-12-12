@@ -30,14 +30,15 @@ static inline u32 exynos_smc(u32 cmd, u32 arg1, u32 arg2, u32 arg3)
 	return reg0;
 }
 
-static inline u32 exynos_smc_read(u32 cmd)
+static inline u32 exynos_smc_read(u32 cmd, u32 arg)
 {
 	register u32 reg0 __asm__("r0") = cmd;
 	register u32 reg1 __asm__("r1") = 0;
+	register u32 reg2 __asm__("r2") = arg;
 
 	__asm__ volatile (
 		"smc	0\n"
-		: "+r"(reg0), "+r"(reg1)
+		: "+r"(reg0), "+r"(reg1), "+r"(reg2)
 
 	);
 
@@ -147,7 +148,7 @@ void warmboot(void)
 unsigned int find_second_boot(void)
 {
 #if defined(CONFIG_SMC_CMD)
-	return exynos_smc_read(SMC_CMD_CHECK_SECOND_BOOT);
+	return exynos_smc_read(SMC_CMD_CHECK_SECOND_BOOT, 0);
 #else
 	return readl(IROM_FNPTR_BASE + SECCOND_BOOT_INFORM_OFFSET);
 #endif
@@ -183,12 +184,7 @@ void set_secure_reg(u32 reg_val, u32 num)
 unsigned int read_secure_reg(u32 addr)
 {
 #if defined(CONFIG_SMC_CMD)
-	u32 value;
-
-	if (exynos_smc(SMC_CMD_READ_SECURE_REG, addr, &value, 0))
-		return -1;
-
-	return value;
+	return exynos_smc_read(SMC_CMD_READ_SECURE_REG, addr);
 #else
 	/* Do nothing */
 	return 0;
