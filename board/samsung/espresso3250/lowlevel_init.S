@@ -83,26 +83,17 @@ lowlevel_init:
 	cmp	r1, r2			/* compare r1, r2 */
 	beq	after_copy		/* r0 == r1 then skip sdram init */
 
+#if defined(CONFIG_PM)
+	bl	pmic_init
+#endif
+
 	/* init system clock */
 	bl	system_clock_init
 
 	/* Memory initialize */
 	bl	mem_ctrl_init
 
-	/* Change clocks for eMMC and SDMMC */
-	@bl	emmc_devider_change
-	@bl	sdmmc_devider_change
-
-	ldmia	r13!, {ip,pc}
-
 after_copy:
-
-#ifndef CONFIG_SPL_BUILD
-#ifdef CONFIG_PM
-	@bl	pmic_late_init
-#endif
-#endif
-
 	ldmia	r13!, {ip,pc}
 
 wakeup_reset:
@@ -148,9 +139,8 @@ pmic_gpio_init:
 read_om:
 	/* Read booting information */
 	ldr	r0, =EXYNOS4_POWER_BASE
-	mov r3, #0x0
 	ldr	r1, [r0]
-	bic	r2, r1, #0xffffffc1				@need to be modified accroding to CM1 Spec
+	bic	r2, r1, #0xffffffc1
 
 	/* SD/MMC BOOT */
 	cmp     r2, #0x4
@@ -189,46 +179,6 @@ read_om:
 
 	mov	pc, lr
 
-/*
- * MPLL is Changed from 400MHz to 800MHz.
- * So, eMMC devider need to change.
- */
-emmc_devider_change:
-#if 0
-#if defined(USE_MMC4)
-	ldr	r0, =EXYNOS5_CLOCK_BASE
-	ldr	r2, =CLK_DIV_FSYS3_OFFSET
-	ldr	r1, [r0, r2]
-	bic	r1, r1, #(0xFF << 8)
-	bic	r1, r1, #(0xF)
-	orr 	r1, r1, #(0x1<< 8)
-	orr 	r1, r1, #0x9
-	str 	r1, [r0, r2]
-#elif defined(USE_MMC0)
-	ldr	r0, =EXYNOS5_CLOCK_BASE
-	ldr	r2, =CLK_DIV_FSYS1_OFFSET
-	ldr	r1, [r0, r2]
-	bic	r1, r1, #(0xFF << 8)
-	bic	r1, r1, #(0xF)
-	orr 	r1, r1, #(0x7 << 8)
-	orr	r1, r1, #2
-	str 	r1, [r0, r2]
-#endif
-#endif
-	mov	pc, lr
-
-sdmmc_devider_change:
-#if 0
-	ldr	r0, =EXYNOS5_CLOCK_BASE
-	ldr	r2, =CLK_DIV_FSYS2_OFFSET
-	ldr	r1, [r0, r2]
-	bic	r1, r1, #(0xFF << 8)
-	bic	r1, r1, #(0xF)
-	orr	r1, r1, #(0x7<< 8)
-	orr	r1, r1, #0x2
-	str	r1, [r0, r2]
-#endif
-	mov	pc, lr
 
 /*
  * Relocate code
