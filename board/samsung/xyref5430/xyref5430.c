@@ -357,8 +357,11 @@ int board_early_init_f(void)
 int board_late_init(void)
 {
 	struct exynos5430_power *pmu = (struct exynos5430_power *)EXYNOS5430_POWER_BASE;
-#ifdef CONFIG_RAMDUMP_MODE
 	unsigned int rst_stat = 0;
+
+	rst_stat = readl(&pmu->rst_stat);
+	printf("rst_stat : 0x%x\n", rst_stat);
+#ifdef CONFIG_RAMDUMP_MODE
 #ifndef CONFIG_MACH_UNIVERSAL5430
 	struct exynos5430_gpio_alive *gpio_alive =
 		(struct exynos5430_gpio_alive *) exynos5430_get_base_gpio_alive();
@@ -383,12 +386,10 @@ int board_late_init(void)
 	}
 #endif
 	/* check reset status for ramdump */
-	rst_stat = readl(&pmu->rst_stat);
 	if ((rst_stat & (WRESET | CORTEXA7_WDTRESET | CORTEXA15_WDTRESET))
 		|| (readl(&pmu->sysip_dat0) == CONFIG_RAMDUMP_MODE)) {
 		/* run fastboot */
 		run_command("fastboot", 0);
-		printf("rst_stat : 0x%x\n", rst_stat);
 	}
 #endif
 #ifdef CONFIG_RECOVERY_MODE
