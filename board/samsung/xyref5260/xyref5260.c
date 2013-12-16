@@ -355,16 +355,17 @@ int board_early_init_f(void)
 int board_late_init(void)
 {
 	struct exynos5260_power *pmu = (struct exynos5260_power *)EXYNOS5260_POWER_BASE;
-#ifdef CONFIG_RAMDUMP_MODE
 	unsigned int rst_stat = 0;
 
-	/* check reset status for ramdump */
 	rst_stat = readl(&pmu->rst_stat);
+	printf("rst_stat : 0x%x\n", rst_stat);
+
+#ifdef CONFIG_RAMDUMP_MODE
+	/* check reset status for ramdump */
 	if ((rst_stat & (WRESET | CORTEXA7_WDTRESET | CORTEXA15_WDTRESET))
 		|| (readl(&pmu->sysip_dat0) == CONFIG_RAMDUMP_MODE)) {
 		/* run fastboot */
 		run_command("fastboot", 0);
-		printf("rst_stat : 0x%x\n", rst_stat);
 	}
 #endif
 #ifdef CONFIG_RECOVERY_MODE
