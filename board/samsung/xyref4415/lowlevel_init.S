@@ -26,6 +26,10 @@
 #include <version.h>
 #include <asm/arch/cpu.h>
 
+/* Multi Core Timer */
+#define G_TCON_OFFSET		0x0240
+#define GLOBAL_FRC_ENABLE	0x100
+
 #define PSHOLD_CONTROL_OFFSET	0x330C
 
 _TEXT_BASE:
@@ -115,6 +119,8 @@ lowlevel_init:
 	ldmia	r13!, {ip,pc}
 
 wakeup_reset:
+	bl	start_mct_frc
+
 	bl	read_om
 
 	/* If eMMC booting */
@@ -167,6 +173,14 @@ check_warm_reset:
 	ldreq	r0, =(EXYNOS4_POWER_BASE + INFORM1_OFFSET)
 	moveq	r1, #0x0
 	streq	r1, [r0]
+
+	mov	pc, lr
+
+start_mct_frc:
+	ldr	r0, =(EXYNOS4_MCT_BASE + G_TCON_OFFSET)
+	ldr	r1, [r0]
+	orr	r1, r1, #GLOBAL_FRC_ENABLE
+	str	r1, [r0]
 
 	mov	pc, lr
 
