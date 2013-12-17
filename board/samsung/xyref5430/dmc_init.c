@@ -349,8 +349,11 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 #if defined(CONFIG_SMC_CMD)
        reg_arr_t reg_arr;
 #endif
+	u32 sw_n_warm_reset;
 
-//	Assert(uPopOption<=1);									//- MCP Size : 0 --> 2GB,                  1 --> : 3GB
+//	Assert(uPopOption<=1);										//- MCP Size : 0 --> 2GB,                  1 --> : 3GB
+
+	sw_n_warm_reset=(Inp32(0x105C0404)>>28)&0x3;				//- RESETSTATE(0x105C_0404) : [29]=SWRST,  [28]=WRESET
 
 	if(initial == true)
 	{
@@ -360,74 +363,74 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	//-----------------------------------------------------------------------
 	//--- PHASE 1 : Initializing DREX                                  			                 ---
 	//-----------------------------------------------------------------------
-	Outp32( 0x10400310, 0x00000021 );					 	//- DREX CH0 : ¡ÚPIPELINE_CONFIG reg, dq_pipeline[6:4]=2, ca_pipeline[6:4]=1
-	Outp32( 0x10440310, 0x00000021 );						//- DREX CH1 : ¡ÚPIPELINE_CONFIG reg, dq_pipeline[6:4]=2, ca_pipeline[6:4]=1
+	Outp32( 0x10400310, 0x00000021 );					 		//- DREX CH0 : ¡ÚPIPELINE_CONFIG reg, dq_pipeline[6:4]=2, ca_pipeline[6:4]=1
+	Outp32( 0x10440310, 0x00000021 );							//- DREX CH1 : ¡ÚPIPELINE_CONFIG reg, dq_pipeline[6:4]=2, ca_pipeline[6:4]=1
 
-	Outp32( 0x10400000+0x0014, 0x0 );					 	//- DMC.PrechConfig0.tp_en=0x0, port_policy=0x0
-	Outp32( 0x10400000+0x001C, 0xFFFFFFFF );				//- DMC.PrechConfig1 : tp_cnt3=0xFF, tp_cnt2=0xFF, tp_cnt1=0xFF, tp_cnt0=0xFF
-	Outp32( 0x10440000+0x0014, 0x0 );					 	//- DMC.PrechConfig0.tp_en=0x0, port_policy=0x0
-	Outp32( 0x10440000+0x001C, 0xFFFFFFFF );				//- DMC.PrechConfig1 : tp_cnt3=0xFF, tp_cnt2=0xFF, tp_cnt1=0xFF, tp_cnt0=0xFF
+	Outp32( 0x10400000+0x0014, 0x0 );					 		//- DMC.PrechConfig0.tp_en=0x0, port_policy=0x0
+	Outp32( 0x10400000+0x001C, 0xFFFFFFFF );					//- DMC.PrechConfig1 : tp_cnt3=0xFF, tp_cnt2=0xFF, tp_cnt1=0xFF, tp_cnt0=0xFF
+	Outp32( 0x10440000+0x0014, 0x0 );					 		//- DMC.PrechConfig0.tp_en=0x0, port_policy=0x0
+	Outp32( 0x10440000+0x001C, 0xFFFFFFFF );					//- DMC.PrechConfig1 : tp_cnt3=0xFF, tp_cnt2=0xFF, tp_cnt1=0xFF, tp_cnt0=0xFF
 
-	Outp32( 0x10400000+0x0004, 0x202600 );					//- set dynamic powe down to OFF mode for CH0.
-	Outp32( 0x10440000+0x0004, 0x202600 );					//- set dynamic powe down to OFF mode for CH1.
+	Outp32( 0x10400000+0x0004, 0x202600 );						//- set dynamic powe down to OFF mode for CH0.
+	Outp32( 0x10440000+0x0004, 0x202600 );						//- set dynamic powe down to OFF mode for CH1.
 
-	Outp32( 0x10400000+0x0018, 0x3000 );					//- CH0. DMC.PHYCONTROL0.sl_dll_dyn_con=0x0
-	Outp32( 0x10440000+0x0018, 0x3000 );					//- CH1. DMC.PHYCONTROL0.sl_dll_dyn_con=0x0
+	Outp32( 0x10400000+0x0018, 0x3000 );						//- CH0. DMC.PHYCONTROL0.sl_dll_dyn_con=0x0
+	Outp32( 0x10440000+0x0018, 0x3000 );						//- CH1. DMC.PHYCONTROL0.sl_dll_dyn_con=0x0
 
-	Outp32( 0x10400000+0x0000, 0xFFF1100 ); 				//- CH0. DMC.PHYCONTROL.io_pd_con=0x0, DMC.CONCONTROL.update_mode[3]=0, aref disabled
-	Outp32( 0x10440000+0x0000, 0xFFF1100 ); 				//- CH1. DMC.PHYCONTROL.io_pd_con=0x0, DMC.CONCONTROL.update_mode[3]=0, aref disabled
+	Outp32( 0x10400000+0x0000, 0xFFF1100 ); 					//- CH0. DMC.PHYCONTROL.io_pd_con=0x0, DMC.CONCONTROL.update_mode[3]=0, aref disabled
+	Outp32( 0x10440000+0x0000, 0xFFF1100 ); 					//- CH1. DMC.PHYCONTROL.io_pd_con=0x0, DMC.CONCONTROL.update_mode[3]=0, aref disabled
 
 	if(initial == true)
 	{
 		#if 0
-		Outp32( 0x10420020, 0x70707070 );					 //-  PHY0 : OFFSETR_CON0 : offsetr3=0x70,offsetr2=0x70,offsetr1=0x70,offsetr0=0x70
-		Outp32( 0x10420030, 0x70707070 );					 //-  PHY0 : OFFSETW_CON0 : offsetw3=0x7F,offsetw2=0x7F,offsetw1=0x7F,offsetw0=0x7F
-		Outp32( 0x10420050, 0x00000070 );					 //-  PHY0 OFFSETD_CON0(0x50).upd_mode=0(PHY-Initiated Update Mode), offsetd=0x18
-		Outp32( 0x10460020, 0x70707070 );					 //-  PHY1 : OFFSETR_CON0 : offsetr3=0x70,offsetr2=0x70,offsetr1=0x70,offsetr0=0x70
-		Outp32( 0x10460030, 0x70707070 );					 //-  PHY1 : OFFSETW_CON0 : offsetw3=0x7F,offsetw2=0x7F,offsetw1=0x7F,offsetw0=0x7F
-		Outp32( 0x10460050, 0x00000070 );					 //-  PHY1 OFFSETD_CON0(0x50).upd_mode=0(PHY-Initiated Update Mode), offsetd=0x18
+		Outp32( 0x10420020, 0x70707070 );					 	//-  PHY0 : OFFSETR_CON0 : offsetr3=0x70,offsetr2=0x70,offsetr1=0x70,offsetr0=0x70
+		Outp32( 0x10420030, 0x70707070 );					 	//-  PHY0 : OFFSETW_CON0 : offsetw3=0x7F,offsetw2=0x7F,offsetw1=0x7F,offsetw0=0x7F
+		Outp32( 0x10420050, 0x00000070 );					 	//-  PHY0 OFFSETD_CON0(0x50).upd_mode=0(PHY-Initiated Update Mode), offsetd=0x18
+		Outp32( 0x10460020, 0x70707070 );					 	//-  PHY1 : OFFSETR_CON0 : offsetr3=0x70,offsetr2=0x70,offsetr1=0x70,offsetr0=0x70
+		Outp32( 0x10460030, 0x70707070 );					 	//-  PHY1 : OFFSETW_CON0 : offsetw3=0x7F,offsetw2=0x7F,offsetw1=0x7F,offsetw0=0x7F
+		Outp32( 0x10460050, 0x00000070 );					 	//-  PHY1 OFFSETD_CON0(0x50).upd_mode=0(PHY-Initiated Update Mode), offsetd=0x18
 
-		Outp32( 0x10400000, 0xFFF1100 );					//- DREX0 : CONCONTROL.update_mode[3]=0
-		Outp32( 0x10440000, 0xFFF1100 );					//- DREX1 : CONCONTROL.update_mode[3]=0
+		Outp32( 0x10400000, 0xFFF1100 );						//- DREX0 : CONCONTROL.update_mode[3]=0
+		Outp32( 0x10440000, 0xFFF1100 );						//- DREX1 : CONCONTROL.update_mode[3]=0
 
 		//- Update DLL Information for CH0
-		Outp32( 0x10420000+0x0050, 0x1000070 ); 				   //- PHY0 ctrl_resync=1
-		Outp32( 0x10420000+0x0050, 0x70 );					  //- PHY0 ctrl_resync=0
+		Outp32( 0x10420000+0x0050, 0x1000070 ); 				//- PHY0 ctrl_resync=1
+		Outp32( 0x10420000+0x0050, 0x70 );					  	//- PHY0 ctrl_resync=0
 		//- Update DLL Information for CH1
-		Outp32( 0x10460000+0x0050, 0x1000070 ); 				   //- PHY1 ctrl_resync=1
-		Outp32( 0x10460000+0x0050, 0x70 );					  //- PHY1 ctrl_resync=0
+		Outp32( 0x10460000+0x0050, 0x1000070 ); 				//- PHY1 ctrl_resync=1
+		Outp32( 0x10460000+0x0050, 0x70 );					  	//- PHY1 ctrl_resync=0
 		#endif
 	}
 
 	//-- PHY CH0,1 : GNR_CON0 reg, ctrl_upd_mode[31:30]=0x1, ctrl_upd_range[29:28]=0x0, ctrl_dfdqs[26]=0x1, ctrl_ddr_mode[25:24]=0x3, ctrl_fnc_fb[23:21]=0x0
 	//- 						   ctrl_wrlat[20:16]=0x7(WL+1), ctrl_bstlen[12:8]=0x8, ctrl_ckdis[6]=0x0, ctrl_cmosrcv[5]=0x0, ctrl_rdlat[4:0]=0xC
-	Outp32( 0x10420000, 0x4709080E );                    //- PHY0 : GNR_CON0, for 825MHz on SILICON
-	Outp32( 0x10460000, 0x4709080E );                    //- PHY1 : GNR_CON0, for 825MHz on SILICON
+	Outp32( 0x10420000, 0x4709080E );                  		 	//- PHY0 : GNR_CON0, for 825MHz on SILICON
+	Outp32( 0x10460000, 0x4709080E );                   	 	//- PHY1 : GNR_CON0, for 825MHz on SILICON
 
-	Outp32( 0x10420018, 0x0000000f );					 //- PHY0 : LP_CON0(0x18), Active HIGH signal to pull-up or down PDQS/NDQS signals.
-	Outp32( 0x10460018, 0x0000000f );					 //- PHY1 : LP_CON0(0x18), Active HIGH signal to pull-up or down PDQS/NDQS signals.
+	Outp32( 0x10420018, 0x0000000f );					 		//- PHY0 : LP_CON0(0x18), Active HIGH signal to pull-up or down PDQS/NDQS signals.
+	Outp32( 0x10460018, 0x0000000f );					 		//- PHY1 : LP_CON0(0x18), Active HIGH signal to pull-up or down PDQS/NDQS signals.
 
 	//- ¡Ú Execute ZQ calibration
 	// ¡Ø Note : Don't execute ZQ calibration for PHY0
 	// ¡Ø Note : It needs to execute ZQ calibration for only PHY1
-	Outp32( 0x10420000+0x00C0, 0xE0C7304 );                    //- Set PHY0.ZQ_CON0.zq_mode_dds[26:24]=0x6, PHY0.ZQ_CON0.zq_manual_mode[3:2]=1
+	Outp32( 0x10420000+0x00C0, 0xE0C7304 );                     //- Set PHY0.ZQ_CON0.zq_mode_dds[26:24]=0x6, PHY0.ZQ_CON0.zq_manual_mode[3:2]=1
 
-	Outp32( 0x10460000+0x00C0, 0xE0C7304 );                    //- Set PHY1.ZQ_CON0.zq_mode_dds[26:24]=0x6, PHY1.ZQ_CON0.zq_manual_mode[3:2]=1
-	Outp32( 0x10460000+0x00C0, 0xE0C7306 );                    //- Set PHY1.ZQ_CON0.zq_manual_str[1]=1
+	Outp32( 0x10460000+0x00C0, 0xE0C7304 );                     //- Set PHY1.ZQ_CON0.zq_mode_dds[26:24]=0x6, PHY1.ZQ_CON0.zq_manual_mode[3:2]=1
+	Outp32( 0x10460000+0x00C0, 0xE0C7306 );                     //- Set PHY1.ZQ_CON0.zq_manual_str[1]=1
 	while( ( Inp32( 0x10460000+0x00C4 ) & 0x1 ) != 0x1 );	        //- Wait for PHY1.ZQ_CON1.zq_done[0]
-	Outp32( 0x10460000+0x00C0, 0xE0C7304 );                    //- Set PHY1.ZQ_CON0.zq_manual_str[1]=0
+	Outp32( 0x10460000+0x00C0, 0xE0C7304 );                     //- Set PHY1.ZQ_CON0.zq_manual_str[1]=0
 
 	//- Update DLL Information for CH0
-	Outp32( 0x10420000+0x0050, 0x1000000 );                    //- PHY0 ctrl_resync=1
-	Outp32( 0x10420000+0x0050, 0x0 );                    //- PHY0 ctrl_resync=0
+	Outp32( 0x10420000+0x0050, 0x1000000 );                     //- PHY0 ctrl_resync=1
+	Outp32( 0x10420000+0x0050, 0x0 );                    		//- PHY0 ctrl_resync=0
 	//- Update DLL Information for CH1
-	Outp32( 0x10460000+0x0050, 0x1000000 );                    //- PHY1 ctrl_resync=1
-	Outp32( 0x10460000+0x0050, 0x0 );                    //- PHY1 ctrl_resync=0
+	Outp32( 0x10460000+0x0050, 0x1000000 );                     //- PHY1 ctrl_resync=1
+	Outp32( 0x10460000+0x0050, 0x0 );                    		//- PHY1 ctrl_resync=0
 
-	Outp32( 0x10420000+0x00C4, 0x3f0000 );                    //- Set PHY0.ZQ_CON1.zq_vref[21:16]=0x20
-	Outp32( 0x10460000+0x00C4, 0x3f0000 );                    //- Set PHY1.ZQ_CON1.zq_vref[21:16]=0x20
-	Outp32( 0x1042000c, 0x42101000 );                    //- PHY0 : CAL_CON2(0x0C), ctrl_shgate=1
-	Outp32( 0x1046000c, 0x42101000 );                    //- PHY1 : CAL_CON2(0x0C), ctrl_shgate=1
+	Outp32( 0x10420000+0x00C4, 0x3f0000 );                    	//- Set PHY0.ZQ_CON1.zq_vref[21:16]=0x20
+	Outp32( 0x10460000+0x00C4, 0x3f0000 );                    	//- Set PHY1.ZQ_CON1.zq_vref[21:16]=0x20
+	Outp32( 0x1042000c, 0x42101000 );                    		//- PHY0 : CAL_CON2(0x0C), ctrl_shgate=1
+	Outp32( 0x1046000c, 0x42101000 );                   		//- PHY1 : CAL_CON2(0x0C), ctrl_shgate=1
 
 
 	//-Setting ODT feature in DREX side for Memory ODT(LPDDR3)
@@ -436,47 +439,47 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	{
 		#if 0
 		//- Disable Off after forcing max lock_value(0x1FF)
-		Outp32( 0x10420000+0x00B0, 0x1010FFF0 );					//- PHY0. ctrl_force[15:7]=0x1FF
-		Outp32( 0x10420000+0x00B0, 0x1010FFD0 );					//- disable ctrl_dll_on & ctrl_start for PHY0.
-		Outp32( 0x10460000+0x00B0, 0x1010FFF0 );					//- PHY1. ctrl_force[15:7]=0x1FF
-		Outp32( 0x10460000+0x00B0, 0x1010FFD0 );					//- disable ctrl_dll_on & ctrl_start for PHY1.
+		Outp32( 0x10420000+0x00B0, 0x1010FFF0 );				//- PHY0. ctrl_force[15:7]=0x1FF
+		Outp32( 0x10420000+0x00B0, 0x1010FFD0 );				//- disable ctrl_dll_on & ctrl_start for PHY0.
+		Outp32( 0x10460000+0x00B0, 0x1010FFF0 );				//- PHY1. ctrl_force[15:7]=0x1FF
+		Outp32( 0x10460000+0x00B0, 0x1010FFD0 );				//- disable ctrl_dll_on & ctrl_start for PHY1.
 
 		//- Update DLL Information for CH0
-		Outp32( 0x10420000+0x0050, 0x1000070 ); 				   //- PHY0 ctrl_resync=1
-		Outp32( 0x10420000+0x0050, 0x70 );					  //- PHY0 ctrl_resync=0
+		Outp32( 0x10420000+0x0050, 0x1000070 ); 				//- PHY0 ctrl_resync=1
+		Outp32( 0x10420000+0x0050, 0x70 );					  	//- PHY0 ctrl_resync=0
 		//- Update DLL Information for CH1
-		Outp32( 0x10460000+0x0050, 0x1000070 ); 				   //- PHY1 ctrl_resync=1
-		Outp32( 0x10460000+0x0050, 0x70 );					  //- PHY1 ctrl_resync=0
+		Outp32( 0x10460000+0x0050, 0x1000070 ); 				//- PHY1 ctrl_resync=1
+		Outp32( 0x10460000+0x0050, 0x70 );					  	//- PHY1 ctrl_resync=0
 		#endif
 	}
-	Outp32( 0x10400000+0x0000, 0xFFF1100 ); 				   //- set CA Swap mode for CH0.
-	Outp32( 0x10440000+0x0000, 0xFFF1100 ); 				   //- set CA Swap mode for CH1.
+	Outp32( 0x10400000+0x0000, 0xFFF1100 ); 				   	//- set CA Swap mode for CH0.
+	Outp32( 0x10440000+0x0000, 0xFFF1100 ); 				   	//- set CA Swap mode for CH1.
 
-	Outp32( 0x10400000+0x0018, 0x3080 );					//- Set Resync Enable During PAUSE handshaking for CH0.
-	Outp32( 0x10440000+0x0018, 0x3080 );					//- Set Resync Enable During PAUSE handshaking for CH1.
+	Outp32( 0x10400000+0x0018, 0x3080 );						//- Set Resync Enable During PAUSE handshaking for CH0.
+	Outp32( 0x10440000+0x0018, 0x3080 );						//- Set Resync Enable During PAUSE handshaking for CH1.
 
 	Outp32( 0x10400000+0x0000, 0x1FFF1100 );					//- assert dfi_init_start for CH0
-	while( ( Inp32( 0x10400000+0x0040 ) & 0x8 ) != 0x8 );			//- Wait for DMC.dfi_init_complete_ch0
-	Outp32( 0x10400000+0x0000, 0xFFF1100 ); 				   //- deassert dfi_init_start for CH0
+	while( ( Inp32( 0x10400000+0x0040 ) & 0x8 ) != 0x8 );		//- Wait for DMC.dfi_init_complete_ch0
+	Outp32( 0x10400000+0x0000, 0xFFF1100 ); 				   	//- deassert dfi_init_start for CH0
 
 	Outp32( 0x10440000+0x0000, 0x1FFF1100 );					//- assert dfi_init_start for CH1
-	while( ( Inp32( 0x10440000+0x0040 ) & 0x8 ) != 0x8 );			//- Wait for DMC.dfi_init_complete_ch1
-	Outp32( 0x10440000+0x0000, 0xFFF1100 ); 				   //- deassert dfi_init_start for CH1
+	while( ( Inp32( 0x10440000+0x0040 ) & 0x8 ) != 0x8 );		//- Wait for DMC.dfi_init_complete_ch1
+	Outp32( 0x10440000+0x0000, 0xFFF1100 ); 				   	//- deassert dfi_init_start for CH1
 
 	//- Update DLL Information for CH0
-	Outp32( 0x10420000+0x0050, 0x1000000 );                    //- PHY0 ctrl_resync=1
-	Outp32( 0x10420000+0x0050, 0x0 );                    //- PHY0 ctrl_resync=0
+	Outp32( 0x10420000+0x0050, 0x1000000 );                    	//- PHY0 ctrl_resync=1
+	Outp32( 0x10420000+0x0050, 0x0 );                    		//- PHY0 ctrl_resync=0
 	//- Update DLL Information for CH1
-	Outp32( 0x10460000+0x0050, 0x1000000 );                    //- PHY1 ctrl_resync=1
-	Outp32( 0x10460000+0x0050, 0x0 );                    //- PHY1 ctrl_resync=0
+	Outp32( 0x10460000+0x0050, 0x1000000 );                    	//- PHY1 ctrl_resync=1
+	Outp32( 0x10460000+0x0050, 0x0 );                    		//- PHY1 ctrl_resync=0
 
-	Outp32( 0x10400000+0x0018, 0x5080 );					//- Set Recovery Time From PHY clock Gate for CH0.
-	Outp32( 0x10440000+0x0018, 0x5080 );					//- Set Recovery Time From PHY clock Gate for CH1.
+	Outp32( 0x10400000+0x0018, 0x5080 );						//- Set Recovery Time From PHY clock Gate for CH0.
+	Outp32( 0x10440000+0x0018, 0x5080 );						//- Set Recovery Time From PHY clock Gate for CH1.
 
-	//Outp32( 0x10400000+0x0018, 0x5084 );					//- Drive Memory DQ Signals Enable for CH0.
-	//Outp32( 0x10440000+0x0018, 0x5084 );					//- Drive Memory DQ Signals Enable for CH1.
+	//Outp32( 0x10400000+0x0018, 0x5084 );							//- Drive Memory DQ Signals Enable for CH0.
+	//Outp32( 0x10440000+0x0018, 0x5084 );							//- Drive Memory DQ Signals Enable for CH1.
 
-	Outp32( 0x10400004, 0x28312700 );					 //- DREX0 : num_chunk[19:18]=0x0 (1 chunk enable)
+	Outp32( 0x10400004, 0x28312700 );					 		//- DREX0 : num_chunk[19:18]=0x0 (1 chunk enable)
 	Outp32( 0x10440004, 0x28312700 );					 //- DREX1 : num_chunk[19:18]=0x0 (1 chunk enable)
 
 	//*** Setting MemConfig0/1 : Interleaving/CHIP_MAP/COL/ROW/BANK bits ***
@@ -576,79 +579,79 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	Outp32( 0x10400030, 0x0005002E );					 //-  DREX0 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
 	Outp32( 0x10440030, 0x0005002E );					 //-  DREX1 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
 
-	Outp32( 0x10400044, 0x00002270 );					 //-  DREX0, ETCTIMING, t_mrr[13:12]=0x2(for LPDDR3), t_srr[11:10]=0x2(for WideIO), t_src[7:4]=0x7(for WideIO)
-	Outp32( 0x10440044, 0x00002270 );					 //-  DREX1, ETCTIMING, t_mrr[13:12]=0x2(for LPDDR3), t_srr[11:10]=0x2(for WideIO), t_src[7:4]=0x7(for WideIO)
+	Outp32( 0x10400044, 0x00002270 );					 		//-  DREX0, ETCTIMING, t_mrr[13:12]=0x2(for LPDDR3), t_srr[11:10]=0x2(for WideIO), t_src[7:4]=0x7(for WideIO)
+	Outp32( 0x10440044, 0x00002270 );					 		//-  DREX1, ETCTIMING, t_mrr[13:12]=0x2(for LPDDR3), t_srr[11:10]=0x2(for WideIO), t_src[7:4]=0x7(for WideIO)
 
-	Outp32( 0x1040004C, 0x00000003 );					 //-  DREX0, RDFETCH0(timing parameter set #0)
-	Outp32( 0x1044004C, 0x00000003 );					 //-  DREX1, RDFETCH0(timing parameter set #0)
+	Outp32( 0x1040004C, 0x00000003 );					 		//-  DREX0, RDFETCH0(timing parameter set #0)
+	Outp32( 0x1044004C, 0x00000003 );					 		//-  DREX1, RDFETCH0(timing parameter set #0)
 
-	Outp32( 0x10400034, 0x575A9713 );                    //-  TIMINGROW0 : DREX0, CLK2X=825MHz
-	Outp32( 0x10440034, 0x575A9713 );                    //-  TIMINGROW0 : DREX1, CLK2X=825MHz
-	Outp32( 0x10400038, 0x4740085E );                    //-  TIMINGDATA0 : DREX0, CLK2X=825MHz
-	Outp32( 0x10440038, 0x4740085E );                    //-  TIMINGDATA0 : DREX1, CLK2X=825MHz
-	Outp32( 0x1040003C, 0x545B0446 );                    //-  TIMINGPOWER0 : DREX0, CLK2X=825MHz
-	Outp32( 0x1044003C, 0x545B0446 );                    //-  TIMINGPOWER0 : DREX1, CLK2X=825MHz
+	Outp32( 0x10400034, 0x575A9713 );                    		//-  TIMINGROW0 : DREX0, CLK2X=825MHz
+	Outp32( 0x10440034, 0x575A9713 );                    		//-  TIMINGROW0 : DREX1, CLK2X=825MHz
+	Outp32( 0x10400038, 0x4740085E );                    		//-  TIMINGDATA0 : DREX0, CLK2X=825MHz
+	Outp32( 0x10440038, 0x4740085E );                   		//-  TIMINGDATA0 : DREX1, CLK2X=825MHz
+	Outp32( 0x1040003C, 0x545B0446 );                    		//-  TIMINGPOWER0 : DREX0, CLK2X=825MHz
+	Outp32( 0x1044003C, 0x545B0446 );                    		//-  TIMINGPOWER0 : DREX1, CLK2X=825MHz
 
-	Outp32( 0x10400058, 0x50000000 );                    //-  TermControl0 : DREX0, CLK2X=800MHz
-	Outp32( 0x10440058, 0x50000000 );                    //-  TermControl0 : DREX1, CLK2X=800MHz
+	Outp32( 0x10400058, 0x50000000 );                    		//-  TermControl0 : DREX0, CLK2X=800MHz
+	Outp32( 0x10440058, 0x50000000 );                    		//-  TermControl0 : DREX1, CLK2X=800MHz
 
-	Outp32( 0x10400050, 0x00000003 );                    //-  DREX0, RDFETCH1(timing parameter set #1)
-	Outp32( 0x10440050, 0x00000003 );                    //-  DREX1, RDFETCH1(timing parameter set #1)
+	Outp32( 0x10400050, 0x00000003 );                    		//-  DREX0, RDFETCH1(timing parameter set #1)
+	Outp32( 0x10440050, 0x00000003 );                    		//-  DREX1, RDFETCH1(timing parameter set #1)
 
-	Outp32( 0x104000E4, 0x575A9713 );                    //-  TIMINGROW1 : DREX0, CLK2X=825MHz
-	Outp32( 0x104400E4, 0x575A9713 );                    //-  TIMINGROW1 : DREX1, CLK2X=825MHz
-	Outp32( 0x104000E8, 0x4740085E );                    //-  TIMINGDATA1 : DREX0, CLK2X=825MHz
-	Outp32( 0x104400E8, 0x4740085E );                    //-  TIMINGDATA1 : DREX1, CLK2X=825MHz
-	Outp32( 0x104000EC, 0x545B0446 );                    //-  TIMINGPOWER1 : DREX0, CLK2X=825MHz
-	Outp32( 0x104400EC, 0x545B0446 );                    //-  TIMINGPOWER1 : DREX1, CLK2X=825MHz
+	Outp32( 0x104000E4, 0x575A9713 );                    		//-  TIMINGROW1 : DREX0, CLK2X=825MHz
+	Outp32( 0x104400E4, 0x575A9713 );                    		//-  TIMINGROW1 : DREX1, CLK2X=825MHz
+	Outp32( 0x104000E8, 0x4740085E );                    		//-  TIMINGDATA1 : DREX0, CLK2X=825MHz
+	Outp32( 0x104400E8, 0x4740085E );                    		//-  TIMINGDATA1 : DREX1, CLK2X=825MHz
+	Outp32( 0x104000EC, 0x545B0446 );                    		//-  TIMINGPOWER1 : DREX0, CLK2X=825MHz
+	Outp32( 0x104400EC, 0x545B0446 );                    		//-  TIMINGPOWER1 : DREX1, CLK2X=825MHz
 
-	Outp32( 0x1040005C, 0x50000000 );                    //-  TermControl1 : DREX0, CLK2X=800MHz
-	Outp32( 0x1044005C, 0x50000000 );                    //-  TermControl1 : DREX1, CLK2X=800MHz
+	Outp32( 0x1040005C, 0x50000000 );                    		//-  TermControl1 : DREX0, CLK2X=800MHz
+	Outp32( 0x1044005C, 0x50000000 );                    		//-  TermControl1 : DREX1, CLK2X=800MHz
 
-	#if 0
-	Outp32( 0x10400060, 0x00ff4b20 );					 //-  DREX0 : Setting QOSCONTROL0 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400068, 0x00ffc0c0 );					 //-  DREX0 : Setting QOSCONTROL1 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400070, 0x00ff5d10 );					 //-  DREX0 : Setting QOSCONTROL2 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400078, 0x00ffb130 );					 //-  DREX0 : Setting QOSCONTROL3 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400080, 0x00ff61f0 );					 //-  DREX0 : Setting QOSCONTROL4 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400088, 0x00ff0fc0 );					 //-  DREX0 : Setting QOSCONTROL5 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400090, 0x00fff680 );					 //-  DREX0 : Setting QOSCONTROL6 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10400098, 0x00ff2160 );					 //-  DREX0 : Setting QOSCONTROL7 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000a0, 0x00ff6dd0 );					 //-  DREX0 : Setting QOSCONTROL8 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000a8, 0x00ff93c0 );					 //-  DREX0 : Setting QOSCONTROL9 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000b0, 0x00ff2330 );					 //-  DREX0 : Setting QOSCONTROL10 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000b8, 0x00fffd60 );					 //-  DREX0 : Setting QOSCONTROL11 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000c0, 0x00ff48f0 );					 //-  DREX0 : Setting QOSCONTROL12 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000c8, 0x00ffd750 );					 //-  DREX0 : Setting QOSCONTROL13 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000d0, 0x00ff4580 );					 //-  DREX0 : Setting QOSCONTROL14 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104000d8, 0x000f6920 );					 //-  DREX0 : Setting QOSCONTROL15 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440060, 0x00ff4b20 );					 //-  DREX1 : Setting QOSCONTROL0 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440068, 0x00ffc0c0 );					 //-  DREX1 : Setting QOSCONTROL1 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440070, 0x00ff5d10 );					 //-  DREX1 : Setting QOSCONTROL2 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440078, 0x00ffb130 );					 //-  DREX1 : Setting QOSCONTROL3 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440080, 0x00ff61f0 );					 //-  DREX1 : Setting QOSCONTROL4 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440088, 0x00ff0fc0 );					 //-  DREX1 : Setting QOSCONTROL5 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440090, 0x00fff680 );					 //-  DREX1 : Setting QOSCONTROL6 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x10440098, 0x00ff2160 );					 //-  DREX1 : Setting QOSCONTROL7 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400a0, 0x00ff6dd0 );					 //-  DREX1 : Setting QOSCONTROL8 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400a8, 0x00ff93c0 );					 //-  DREX1 : Setting QOSCONTROL9 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400b0, 0x00ff2330 );					 //-  DREX1 : Setting QOSCONTROL10 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400b8, 0x00fffd60 );					 //-  DREX1 : Setting QOSCONTROL11 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400c0, 0x00ff48f0 );					 //-  DREX1 : Setting QOSCONTROL12 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400c8, 0x00ffd750 );					 //-  DREX1 : Setting QOSCONTROL13 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400d0, 0x00ff4580 );					 //-  DREX1 : Setting QOSCONTROL14 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
-	Outp32( 0x104400d8, 0x000f6920 );					 //-  DREX1 : Setting QOSCONTROL15 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	#if 1
+	Outp32( 0x10400060, 0x00ff4b20 );					 		//-  DREX0 : Setting QOSCONTROL0 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10400068, 0x00ffc0c0 );					 		//-  DREX0 : Setting QOSCONTROL1 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10400070, 0x00ff5d10 );					 		//-  DREX0 : Setting QOSCONTROL2 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10400078, 0x00ffb130 );					 		//-  DREX0 : Setting QOSCONTROL3 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10400080, 0x00ff61f0 );					 		//-  DREX0 : Setting QOSCONTROL4 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10400088, 0x00ff0fc0 );					 		//-  DREX0 : Setting QOSCONTROL5 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10400090, 0x00fff680 );					 		//-  DREX0 : Setting QOSCONTROL6 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10400098, 0x00ff2160 );					 		//-  DREX0 : Setting QOSCONTROL7 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104000a0, 0x00ff6dd0 );					 		//-  DREX0 : Setting QOSCONTROL8 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104000a8, 0x00ff93c0 );					 		//-  DREX0 : Setting QOSCONTROL9 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104000b0, 0x00ff2330 );					 		//-  DREX0 : Setting QOSCONTROL10 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104000b8, 0x00fffd60 );					 		//-  DREX0 : Setting QOSCONTROL11 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104000c0, 0x00ff48f0 );					 		//-  DREX0 : Setting QOSCONTROL12 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104000c8, 0x00ffd750 );					 		//-  DREX0 : Setting QOSCONTROL13 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104000d0, 0x00ff4580 );					 		//-  DREX0 : Setting QOSCONTROL14 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104000d8, 0x000f6920 );					 		//-  DREX0 : Setting QOSCONTROL15 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10440060, 0x00ff4b20 );					 		//-  DREX1 : Setting QOSCONTROL0 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10440068, 0x00ffc0c0 );					 		//-  DREX1 : Setting QOSCONTROL1 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10440070, 0x00ff5d10 );					 		//-  DREX1 : Setting QOSCONTROL2 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10440078, 0x00ffb130 );					 		//-  DREX1 : Setting QOSCONTROL3 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10440080, 0x00ff61f0 );					 		//-  DREX1 : Setting QOSCONTROL4 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10440088, 0x00ff0fc0 );					 		//-  DREX1 : Setting QOSCONTROL5 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10440090, 0x00fff680 );					 		//-  DREX1 : Setting QOSCONTROL6 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x10440098, 0x00ff2160 );					 		//-  DREX1 : Setting QOSCONTROL7 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104400a0, 0x00ff6dd0 );					 		//-  DREX1 : Setting QOSCONTROL8 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104400a8, 0x00ff93c0 );					 		//-  DREX1 : Setting QOSCONTROL9 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104400b0, 0x00ff2330 );					 		//-  DREX1 : Setting QOSCONTROL10 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104400b8, 0x00fffd60 );					 		//-  DREX1 : Setting QOSCONTROL11 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104400c0, 0x00ff48f0 );					 		//-  DREX1 : Setting QOSCONTROL12 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104400c8, 0x00ffd750 );					 		//-  DREX1 : Setting QOSCONTROL13 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104400d0, 0x00ff4580 );					 		//-  DREX1 : Setting QOSCONTROL14 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
+	Outp32( 0x104400d8, 0x000f6920 );					 		//-  DREX1 : Setting QOSCONTROL15 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
 	#endif
 
-	Outp32( 0x10400000+0x0100, 0x0 );					 //- CH0 brbrsvcontrol
-	Outp32( 0x10440000+0x0100, 0x0 );					 //- CH1 brbrsvcontrol
+	Outp32( 0x10400000+0x0100, 0x0 );					 		//- CH0 brbrsvcontrol
+	Outp32( 0x10440000+0x0100, 0x0 );					 		//- CH1 brbrsvcontrol
 	Outp32( 0x10400000+0x0104, 0x88888888 );					//- CH0 brbrsvconfig
 	Outp32( 0x10440000+0x0104, 0x88888888 );					//- CH1 brbrsvconfig
 
 	//-----------------------------------------------------------------------
 	//--- PHASE 2 : Issuing DIRECTCMD, for LPDDR3 @ 0x800			                 ---
 	//-----------------------------------------------------------------------
-	if(initial == true)			// That means that sleep & wakeup is not , or This is for all reset state
+	if((initial == true)&&(!sw_n_warm_reset))			// That means that sleep & wakeup is not , or This is for all reset state
 	{
 		//*** Setting Memory Driver Strength & ODT Termination ***
 		//---------------------------------------------------------------
@@ -672,51 +675,51 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 		//- [DREX0]
 		//-------------------------------------------
 		//- [CS0]
-		Outp32( 0x10400010, 0x07000000 );					 //- NOP
-		DMC_Delay(200); 									 //- Wait for 200us
-		Outp32( 0x10400010, 0x00071C00 );					 //- MR63(MA[7:0]=0x3F), Reset
-		DMC_Delay(1); 										 //- Wait for 1us
-		re=Check_MRStatus(0,0);								 //- Check if DAI is complete.
-		Outp32( 0x10400010, 0x00010BFC );					 //- MR10(MA[7:0]=0x0A), Calibration, OP[7:0]=0xFF(Calibration command after initialization)
-		DMC_Delay(1); 										 //- Wait for 1us
-		Outp32( 0x10400010, 0x00000870 );					 //- MR2 (MA[7:0]=0x02), RL/WL 	 , RL&WL=OP[3:0]=0xC(RL/WL=14/8,for 825MHz), nWRE=OP[4]=1 (WR > 9(667MHz))
-		Outp32( 0x10400010, 0x0000060C );					 //- MR1 (MA[7:0]=0x01), nWR		 , BL=OP[2:0]=0x3, nWR=OP[7:5]=4 (for 825MHz)
+		Outp32( 0x10400010, 0x07000000 );					 	//- NOP
+		DMC_Delay(200); 									 	//- Wait for 200us
+		Outp32( 0x10400010, 0x00071C00 );					 	//- MR63(MA[7:0]=0x3F), Reset
+		DMC_Delay(1); 										 	//- Wait for 1us
+		re=Check_MRStatus(0,0);								 	//- Check if DAI is complete.
+		Outp32( 0x10400010, 0x00010BFC );					 	//- MR10(MA[7:0]=0x0A), Calibration, OP[7:0]=0xFF(Calibration command after initialization)
+		DMC_Delay(1); 										 	//- Wait for 1us
+		Outp32( 0x10400010, 0x00000870 );					 	//- MR2 (MA[7:0]=0x02), RL/WL 	 , RL&WL=OP[3:0]=0xC(RL/WL=14/8,for 825MHz), nWRE=OP[4]=1 (WR > 9(667MHz))
+		Outp32( 0x10400010, 0x0000060C );					 	//- MR1 (MA[7:0]=0x01), nWR		 , BL=OP[2:0]=0x3, nWR=OP[7:5]=4 (for 825MHz)
 
 		//- [CS1]
-		Outp32( 0x10400010, 0x07100000 );					 //- NOP
-		DMC_Delay(200); 									 //- Wait for 200us
-		Outp32( 0x10400010, 0x00171C00 );					 //- MR63(MA[7:0]=0x3F), Reset
-		DMC_Delay(1); 										 //- Wait for 1us
-		re=Check_MRStatus(0,1);								 //- Check if DAI is complete.
-		Outp32( 0x10400010, 0x00110BFC );					 //- MR10(MA[7:0]=0x0A), Calibration, OP[7:0]=0xFF(Calibration command after initialization)
-		DMC_Delay(1); 										 //- Wait for 1us
-		Outp32( 0x10400010, 0x00100870 );					 //- MR2 (MA[7:0]=0x02), RL/WL 	 , RL&WL=OP[3:0]=0xC(RL/WL=14/8,for 825MHz), nWRE=OP[4]=1 (WR > 9(667MHz))
-		Outp32( 0x10400010, 0x0010060C );					 //- MR1 (MA[7:0]=0x01), nWR		 , BL=OP[2:0]=0x3, nWR=OP[7:5]=4 (for 825MHz)
+		Outp32( 0x10400010, 0x07100000 );					 	//- NOP
+		DMC_Delay(200); 									 	//- Wait for 200us
+		Outp32( 0x10400010, 0x00171C00 );					 	//- MR63(MA[7:0]=0x3F), Reset
+		DMC_Delay(1); 										 	//- Wait for 1us
+		re=Check_MRStatus(0,1);								 	//- Check if DAI is complete.
+		Outp32( 0x10400010, 0x00110BFC );					 	//- MR10(MA[7:0]=0x0A), Calibration, OP[7:0]=0xFF(Calibration command after initialization)
+		DMC_Delay(1); 										 	//- Wait for 1us
+		Outp32( 0x10400010, 0x00100870 );					 	//- MR2 (MA[7:0]=0x02), RL/WL 	 , RL&WL=OP[3:0]=0xC(RL/WL=14/8,for 825MHz), nWRE=OP[4]=1 (WR > 9(667MHz))
+		Outp32( 0x10400010, 0x0010060C );					 	//- MR1 (MA[7:0]=0x01), nWR		 , BL=OP[2:0]=0x3, nWR=OP[7:5]=4 (for 825MHz)
 		//-------------------------------------------
 
 		//- [DREX1]
 		//-------------------------------------------
 		//- [CS0]
-		Outp32( 0x10440010, 0x07000000 );					 //- NOP
-		DMC_Delay(200); 									 //- Wait for 200us
-		Outp32( 0x10440010, 0x00071C00 );					 //- MR63(MA[7:0]=0x3F), Reset
-		DMC_Delay(1); 										 //- Wait for 1us
-		re=Check_MRStatus(1,0);								 //- Check if DAI is complete.
-		Outp32( 0x10440010, 0x00010BFC );					 //- MR10(MA[7:0]=0x0A), Calibration, OP[7:0]=0xFF(Calibration command after initialization)
-		DMC_Delay(1); 										 //- Wait for 1us
-		Outp32( 0x10440010, 0x00000870 );					 //- MR2 (MA[7:0]=0x02), RL/WL 	 , RL&WL=OP[3:0]=0xA(RL/WL=12/6,for 800MHz), nWRE=OP[4]=1 (WR > 9(600MHz))
-		Outp32( 0x10440010, 0x0000060C );					 //- MR1 (MA[7:0]=0x01), nWR		 , BL=OP[2:0]=0x3, nWR=OP[7:5]=2 (for 800MHz)
+		Outp32( 0x10440010, 0x07000000 );					 	//- NOP
+		DMC_Delay(200); 									 	//- Wait for 200us
+		Outp32( 0x10440010, 0x00071C00 );					 	//- MR63(MA[7:0]=0x3F), Reset
+		DMC_Delay(1); 										 	//- Wait for 1us
+		re=Check_MRStatus(1,0);								 	//- Check if DAI is complete.
+		Outp32( 0x10440010, 0x00010BFC );					 	//- MR10(MA[7:0]=0x0A), Calibration, OP[7:0]=0xFF(Calibration command after initialization)
+		DMC_Delay(1); 										 	//- Wait for 1us
+		Outp32( 0x10440010, 0x00000870 );					 	//- MR2 (MA[7:0]=0x02), RL/WL 	 , RL&WL=OP[3:0]=0xA(RL/WL=12/6,for 800MHz), nWRE=OP[4]=1 (WR > 9(600MHz))
+		Outp32( 0x10440010, 0x0000060C );					 	//- MR1 (MA[7:0]=0x01), nWR		 , BL=OP[2:0]=0x3, nWR=OP[7:5]=2 (for 800MHz)
 
 		//- [CS1]
-		Outp32( 0x10440010, 0x07100000 );					 //- NOP
-		DMC_Delay(200); 									 //- Wait for 200us
-		Outp32( 0x10440010, 0x00171C00 );					 //- MR63(MA[7:0]=0x3F), Reset
-		DMC_Delay(1); 										 //- Wait for 1us
-		re=Check_MRStatus(1,1);								 //- Check if DAI is complete.
-		Outp32( 0x10440010, 0x00110BFC );					 //- MR10(MA[7:0]=0x0A), Calibration, OP[7:0]=0xFF(Calibration command after initialization)
-		DMC_Delay(1); 										 //- Wait for 1us
-		Outp32( 0x10440010, 0x00100870 );					 //- MR2 (MA[7:0]=0x02), RL/WL 	 , RL&WL=OP[3:0]=0xA(RL/WL=12/6,for 800MHz), nWRE=OP[4]=1 (WR > 9(600MHz))
-		Outp32( 0x10440010, 0x0010060C );					 //- MR1 (MA[7:0]=0x01), nWR		 , BL=OP[2:0]=0x3, nWR=OP[7:5]=2 (for 800MHz)
+		Outp32( 0x10440010, 0x07100000 );					 	//- NOP
+		DMC_Delay(200); 									 	//- Wait for 200us
+		Outp32( 0x10440010, 0x00171C00 );					 	//- MR63(MA[7:0]=0x3F), Reset
+		DMC_Delay(1); 										 	//- Wait for 1us
+		re=Check_MRStatus(1,1);								 	//- Check if DAI is complete.
+		Outp32( 0x10440010, 0x00110BFC );					 	//- MR10(MA[7:0]=0x0A), Calibration, OP[7:0]=0xFF(Calibration command after initialization)
+		DMC_Delay(1); 										 	//- Wait for 1us
+		Outp32( 0x10440010, 0x00100870 );					 	//- MR2 (MA[7:0]=0x02), RL/WL 	 , RL&WL=OP[3:0]=0xA(RL/WL=12/6,for 800MHz), nWRE=OP[4]=1 (WR > 9(600MHz))
+		Outp32( 0x10440010, 0x0010060C );					 	//- MR1 (MA[7:0]=0x01), nWR		 , BL=OP[2:0]=0x3, nWR=OP[7:5]=2 (for 800MHz)
 		//-------------------------------------------
 
 
@@ -735,44 +738,44 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 		//- ODT Term : 0x3 : RZQ/1(240 ohm)
 		//---------------------------------------------------------------
 		//- Selection of Memory Option : DS -> 0x2,   ODT Termination -> 0x0
-		Outp32( (0x10400000+0x0010), 0xC08 );					 //- CH0, CS0. mr3 command
+		Outp32( (0x10400000+0x0010), 0xC08 );					//- CH0, CS0. mr3 command
 		DMC_Delay(0x100); //- wait 1ms
-		Outp32( (0x10400000+0x0010), 0x10C00 ); 				   //- CH0, CS0. mr11 command
+		Outp32( (0x10400000+0x0010), 0x10C00 ); 				//- CH0, CS0. mr11 command
 		DMC_Delay(0x10000); //- wait 100ms
-		Outp32( (0x10400000+0x0010), 0x100C08 );					//- CH0, CS1. mr3 command
+		Outp32( (0x10400000+0x0010), 0x100C08 );				//- CH0, CS1. mr3 command
 		DMC_Delay(0x100); //- wait 1ms
-		Outp32( (0x10400000+0x0010), 0x110C00 );					//- CH0, CS1. mr11 command
+		Outp32( (0x10400000+0x0010), 0x110C00 );				//- CH0, CS1. mr11 command
 		DMC_Delay(0x10000); //- wait 100ms
-		Outp32( (0x10440000+0x0010), 0xC08 );					 //- CH1, CS0. mr3 command
+		Outp32( (0x10440000+0x0010), 0xC08 );					//- CH1, CS0. mr3 command
 		DMC_Delay(0x100); //- wait 1ms
-		Outp32( (0x10440000+0x0010), 0x10C00 ); 				   //- CH1, CS0. mr11 command
+		Outp32( (0x10440000+0x0010), 0x10C00 ); 				//- CH1, CS0. mr11 command
 		DMC_Delay(0x10000); //- wait 100ms
-		Outp32( (0x10440000+0x0010), 0x100C08 );					//- CH1, CS1. mr3 command
+		Outp32( (0x10440000+0x0010), 0x100C08 );				//- CH1, CS1. mr3 command
 		DMC_Delay(0x100); //- wait 1ms
-		Outp32( (0x10440000+0x0010), 0x110C00 );					//- CH1, CS1. mr11 command
+		Outp32( (0x10440000+0x0010), 0x110C00 );				//- CH1, CS1. mr11 command
 		DMC_Delay(0x10000); //- wait 100ms
 		#endif
 	}
-	else{				//- Sleep & Wakeup
-		Outp32( (0x10400000+0x0010), 0x08000000 ); 				   //- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
-		Outp32( (0x10400000+0x0010), 0x08100000 ); 				   //- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
-		Outp32( (0x10440000+0x0010), 0x08000000 ); 				   //- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
-		Outp32( (0x10440000+0x0010), 0x08100000 ); 				   //- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
+	else{				//- Sleep & Wakeup, SW reset, Warm Reset
+		Outp32( (0x10400000+0x0010), 0x08000000 ); 				//- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
+		Outp32( (0x10400000+0x0010), 0x08100000 ); 				//- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
+		Outp32( (0x10440000+0x0010), 0x08000000 ); 				//- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
+		Outp32( (0x10440000+0x0010), 0x08100000 ); 				//- CH0, CS0. Self Refresh Exit Command for only sleep & wakeup
 	}
 
-	Outp32( 0x10420020, 0x0 );					  //-  PHY0 : OFFSETR_CON0 : offsetr3=0x08,offsetr2=0x08,offsetr1=0x08,offsetr0=0x08
-	Outp32( 0x10420030, 0x0 );					  //-  PHY0 : OFFSETW_CON0 : offsetw3=0x08,offsetw2=0x08,offsetw1=0x08,offsetw0=0x08
-	Outp32( 0x10420050, 0x0 );					  //-  PHY0 OFFSETD_CON0(0x50).upd_mode=0(PHY-Initiated Update Mode), offsetd=0x08
-	Outp32( 0x10460020, 0x0 );					  //-  PHY1 : OFFSETR_CON0 : offsetr3=0x08,offsetr2=0x08,offsetr1=0x08,offsetr0=0x08
-	Outp32( 0x10460030, 0x0 );					  //-  PHY1 : OFFSETW_CON0 : offsetw3=0x08,offsetw2=0x08,offsetw1=0x08,offsetw0=0x08
-	Outp32( 0x10460050, 0x0 );					  //-  PHY1 OFFSETD_CON0(0x50).upd_mode=0(PHY-Initiated Update Mode), offsetd=0x08
+	Outp32( 0x10420020, 0x0 );					  				//-  PHY0 : OFFSETR_CON0 : offsetr3=0x08,offsetr2=0x08,offsetr1=0x08,offsetr0=0x08
+	Outp32( 0x10420030, 0x0 );					  				//-  PHY0 : OFFSETW_CON0 : offsetw3=0x08,offsetw2=0x08,offsetw1=0x08,offsetw0=0x08
+	Outp32( 0x10420050, 0x0 );					  				//-  PHY0 OFFSETD_CON0(0x50).upd_mode=0(PHY-Initiated Update Mode), offsetd=0x08
+	Outp32( 0x10460020, 0x0 );					  				//-  PHY1 : OFFSETR_CON0 : offsetr3=0x08,offsetr2=0x08,offsetr1=0x08,offsetr0=0x08
+	Outp32( 0x10460030, 0x0 );					  				//-  PHY1 : OFFSETW_CON0 : offsetw3=0x08,offsetw2=0x08,offsetw1=0x08,offsetw0=0x08
+	Outp32( 0x10460050, 0x0 );					  				//-  PHY1 OFFSETD_CON0(0x50).upd_mode=0(PHY-Initiated Update Mode), offsetd=0x08
 
 	//- Update DLL Information for CH0
-	Outp32( 0x10420000+0x0050, 0x1000000 ); 				   //- PHY0 ctrl_resync=1
-	Outp32( 0x10420000+0x0050, 0x0 );					 //- PHY0 ctrl_resync=0
+	Outp32( 0x10420000+0x0050, 0x1000000 ); 				   	//- PHY0 ctrl_resync=1
+	Outp32( 0x10420000+0x0050, 0x0 );					 		//- PHY0 ctrl_resync=0
 	//- Update DLL Information for CH1
-	Outp32( 0x10460000+0x0050, 0x1000000 ); 				   //- PHY1 ctrl_resync=1
-	Outp32( 0x10460000+0x0050, 0x0 );					 //- PHY1 ctrl_resync=0
+	Outp32( 0x10460000+0x0050, 0x1000000 ); 				   	//- PHY1 ctrl_resync=1
+	Outp32( 0x10460000+0x0050, 0x0 );					 		//- PHY1 ctrl_resync=0
 
 
 	//-----------------------------------------------------------------------
@@ -788,7 +791,7 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	Outp32( 0x10420000+0x00B0, 0x10100010 );                    //-  PHY0 : ctrl_dll_on[5] = 0, ctrl_start = 0
 	Outp32( 0x10420000+0x00B0, 0x10100030 );                    //-  PHY0 : ctrl_dll_on[5] = 1
 	Outp32( 0x10420000+0x00B0, 0x10100070 );                    //-  PHY0 : ctrl_start[6] = 1
-	while( ( Inp32( 0x10420000+0x00B4 ) & 0x5 ) != 0x5 );	        //- Wait until PHY0. DLL is locked!
+	while( ( Inp32( 0x10420000+0x00B4 ) & 0x5 ) != 0x5 );	    //- Wait until PHY0. DLL is locked!
 
 	if (nEnableForce == TRUE)
 	{
@@ -801,7 +804,7 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	Outp32( 0x10460000+0x00B0, 0x10100010 );                    //-  PHY1 : ctrl_dll_on[5] = 0, ctrl_start = 0
 	Outp32( 0x10460000+0x00B0, 0x10100030 );                    //-  PHY1 : ctrl_dll_on[5] = 1
 	Outp32( 0x10460000+0x00B0, 0x10100070 );                    //-  PHY1 : ctrl_start[6] = 1
-	while( ( Inp32( 0x10460000+0x00B4 ) & 0x5 ) != 0x5 );	        //- Wait until PHY1. DLL is locked!
+	while( ( Inp32( 0x10460000+0x00B4 ) & 0x5 ) != 0x5 );	    //- Wait until PHY1. DLL is locked!
 
 	if (nEnableForce == TRUE)
 	{
@@ -812,16 +815,16 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	}
 
 	//- Update DLL Information for CH0
-	Outp32( 0x10420000+0x0050, 0x1000000 ); 				   //- PHY0 ctrl_resync=1
-	Outp32( 0x10420000+0x0050, 0x0 );					 //- PHY0 ctrl_resync=0
+	Outp32( 0x10420000+0x0050, 0x1000000 ); 				   	//- PHY0 ctrl_resync=1
+	Outp32( 0x10420000+0x0050, 0x0 );					 		//- PHY0 ctrl_resync=0
 	//- Update DLL Information for CH1
-	Outp32( 0x10460000+0x0050, 0x1000000 ); 				   //- PHY1 ctrl_resync=1
-	Outp32( 0x10460000+0x0050, 0x0 );					 //- PHY1 ctrl_resync=0
+	Outp32( 0x10460000+0x0050, 0x1000000 ); 				   	//- PHY1 ctrl_resync=1
+	Outp32( 0x10460000+0x0050, 0x0 );						 	//- PHY1 ctrl_resync=0
 
 
-	Outp32( 0x10400000+0x0014, 0x0 );					 //- DMC.PrechConfig0.tp_en=0x0, port_policy=0x0
+	Outp32( 0x10400000+0x0014, 0x0 );					 		//- DMC.PrechConfig0.tp_en=0x0, port_policy=0x0
 	Outp32( 0x10400000+0x001C, 0xFFFFFFFF );					//- DMC.PrechConfig1 : tp_cnt3=0xFF, tp_cnt2=0xFF, tp_cnt1=0xFF, tp_cnt0=0xFF
-	Outp32( 0x10440000+0x0014, 0x0 );					 //- DMC.PrechConfig0.tp_en=0x0, port_policy=0x0
+	Outp32( 0x10440000+0x0014, 0x0 );					 		//- DMC.PrechConfig0.tp_en=0x0, port_policy=0x0
 	Outp32( 0x10440000+0x001C, 0xFFFFFFFF );					//- DMC.PrechConfig1 : tp_cnt3=0xFF, tp_cnt2=0xFF, tp_cnt1=0xFF, tp_cnt0=0xFF
 
 	Outp32( 0x10400000+0x0028, 0xFFFF00FF );					//- DMC.PWRDNCONFIG.dsref_cnt=0xFFFF0000
@@ -837,29 +840,29 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	Outp32( 0x10400000+0x0004, 0x20312723 );					//- Channel0. DMC.MEMCONTROL.clk_stop_en=0x1
 	Outp32( 0x10440000+0x0004, 0x20312723 );					//- Channel1. DMC.MEMCONTROL.clk_stop_en=0x1
 
-	Outp32( 0x10400000+0x0018, 0x5086 );					//- CH0. DMC.PHYCONTROL0.sl_dll_dyn_con=0x1
-	Outp32( 0x10440000+0x0018, 0x5086 );					//- CH1. DMC.PHYCONTROL0.sl_dll_dyn_con=0x1
+	Outp32( 0x10400000+0x0018, 0x5082 );						//- CH0. DMC.PHYCONTROL0.sl_dll_dyn_con=0x1
+	Outp32( 0x10440000+0x0018, 0x5082 );						//- CH1. DMC.PHYCONTROL0.sl_dll_dyn_con=0x1
 
-	Outp32( 0x10400000+0x0000, 0xFFF1180 ); 				   //- Set CH0. DMC.PHYCONTROL.io_pd_con=0x2
-	Outp32( 0x10440000+0x0000, 0xFFF1180 ); 				   //- Set CH1. DMC.PHYCONTROL.io_pd_con=0x2
+	Outp32( 0x10400000+0x0000, 0xFFF1180 ); 				   	//- Set CH0. DMC.PHYCONTROL.io_pd_con=0x2
+	Outp32( 0x10440000+0x0000, 0xFFF1180 ); 				   	//- Set CH1. DMC.PHYCONTROL.io_pd_con=0x2
 
-	Outp32( 0x10400000+0x0000, 0xFFF11A0 ); 				   //- CH0. aref enabled
-	Outp32( 0x10440000+0x0000, 0xFFF11A0 ); 				   //- CH1. aref enabled
+	Outp32( 0x10400000+0x0000, 0xFFF11A0 ); 				   	//- CH0. aref enabled
+	Outp32( 0x10440000+0x0000, 0xFFF11A0 ); 				   	//- CH1. aref enabled
 
-	Outp32( 0x10400000+0x0400, 0x1 );					 //- CH0. all init complete!
-	Outp32( 0x10440000+0x0400, 0x1 );					 //- CH1. all init complete!
+	Outp32( 0x10400000+0x0400, 0x1 );					 		//- CH0. all init complete!
+	Outp32( 0x10440000+0x0400, 0x1 );					 		//- CH1. all init complete!
 
-	Outp32( 0x10400000+0x0008, 0x3F );					  //- CH0 Clock Gating Setting!
+	Outp32( 0x10400000+0x0008, 0x3F );					  		//- CH0 Clock Gating Setting!
 	Outp32( 0x10400000+0x0004, 0x28312722 );					//- Channel0. DMC.MEMCONTROL.clk_stop_en=0x0
-	Outp32( 0x10440000+0x0008, 0x3F );					  //- CH1 Clock Gating Setting!
+	Outp32( 0x10440000+0x0008, 0x3F );					  		//- CH1 Clock Gating Setting!
 	Outp32( 0x10440000+0x0004, 0x28312722 );					//- Channel1. DMC.MEMCONTROL.clk_stop_en=0x0
 
 	//- Gating PHY0,1 clock source for SFR and logic not changing after DRAM initialization
 	//- The function above is possible to reduce dynamic power consumption of PHY0,1
 	//- Actually, Clock Source fof idle logic & SFR during dynamic operation is gated.
 	//- When DRAM operation is idle, CG gating function of DREX operate to reduce MIF Power during idle.
-	Outp32( 0x10420000+0x0018, 0x100F );                    //- PHY0. Wrapper Power Mode Setting : LP_CON0[12] = wrapper_pd = 0x1
-	Outp32( 0x10460000+0x0018, 0x100F );                    //- PHY1. Wrapper Power Mode Setting : LP_CON0[12] = wrapper_pd = 0x1
+	Outp32( 0x10420000+0x0018, 0x100F );                    	//- PHY0. Wrapper Power Mode Setting : LP_CON0[12] = wrapper_pd = 0x1
+	Outp32( 0x10460000+0x0018, 0x100F );                    	//- PHY1. Wrapper Power Mode Setting : LP_CON0[12] = wrapper_pd = 0x1
 
 	return re;
 }
