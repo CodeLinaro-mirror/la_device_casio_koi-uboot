@@ -121,23 +121,8 @@ void system_clock_init(void)
 	/* Wait PLL lock */
 	while ((readl(&clk->mpll_con0) & (1 << 29)) == 0);
 
-	/* Set UPLL */
-	writel((0x1), 0x10020704);
-	writel(UPLL_LOCK_VAL, &clk->upll_lock);
-	writel(UPLL_CON1_VAL, &clk->upll_con1);
-	writel(UPLL_CON2_VAL, &clk->upll_con2);
-	writel(UPLL_CON0_VAL, &clk->upll_con0);
-	/* Enable UPLL */
-	reg_val = readl(&clk->upll_con0);
-	reg_val = (reg_val) | (1 << PLL_ENABLE);
-	writel(reg_val, &clk->upll_con0);
-	/* Wait PLL lock */
-	while ((readl(&clk->upll_con0) & (1 << 29)) == 0);
-
-
 	/* Set mux_mpll into fin:  MOUTMPLL = FOUT_MPLL ; MOUTUPLL = FOUT_UPLL */
 	writel(CLK_SRC_TOP1_VAL_1, &clk->src_top1);
 	/* Check mux status */
 	while(((readl(&clk->mux_stat_top1)) & (1 << 14)) != 0);	//clk->mux_stat_top1.bit14: MPLL
-	while(((readl(&clk->mux_stat_top1)) & (1 << 30)) != 0);	//clk->mux_stat_top1.bit30: UPLL
 }

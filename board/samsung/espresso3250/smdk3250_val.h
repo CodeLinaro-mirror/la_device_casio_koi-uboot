@@ -403,7 +403,7 @@
 				| (MUX_MPLL_SEL_FIN << 12)	\
 				| (MUX_ACLK_400_MCUISP_SEL << 8)	\
 				| (MUX_VPLL_SRC_SEL )	)
-#define CLK_SRC_TOP1_VAL_1		((MUX_UPLL_SEL_FOUTUPLL << 28)	\
+#define CLK_SRC_TOP1_VAL_1		((MUX_UPLL_SEL_FIN << 28)	\
 				| (MUX_ACLK_400_MCUISP_SUB_SEL << 24)	\
 				| (MUX_ACLK_266_SUB_SEL << 20)	\
 				| (MUX_MPLL_SEL_FOUTMPLL << 12)	\
