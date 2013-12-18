@@ -272,5 +272,21 @@ unsigned char gIsGoCpFactoryMode = 0;
 
 int board_late_init(void)
 {
+	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;
+
+#ifdef CONFIG_RECOVERY_MODE
+	u32 second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
+
+	if (second_boot_info == 1) {
+		printf("###Recovery Mode###\n");
+		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
+		setenv("bootcmd", CONFIG_RECOVERYCOMMAND);
+	}
+#endif
+
+	if ((readl(&pmu->inform4)) == CONFIG_FACTORY_RESET_MODE) {
+		writel(0x0, &pmu->inform4);
+		setenv("bootcmd", CONFIG_FACTORY_RESET_BOOTCOMMAND);
+	}
 	return 0;
 }
