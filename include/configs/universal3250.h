@@ -322,6 +322,9 @@
 
 #define CONFIG_PMIC_S5M8767A
 
+/*   RAMDUMP MODE */
+#define CONFIG_RAMDUMP_MODE		0xD
+
 /* Boot configuration */
 #define BOOT_ONENAND		0x1
 #define BOOT_NAND		0x40000
@@ -379,15 +382,8 @@
 /* RST_STAT */
 #define SWRESET			(1 << 29)
 #define WRESET			(1 << 28)
-#define A5IS_WDTRESET		(1 << 27)
-#define CORTEXA7_WDTRESET	(1 << 24)
-#define CORTEXA15_WDTRESET	(1 << 23)
+#define ISP_ARM_WDTRESET	(1 << 25)
+#define SYS_WDTRESET		(1 << 20)
 #define PINRESET		(1 << 16)
-#define CORTEXA7_WRESET3	(1 << 7)
-#define CORTEXA7_WRESET2	(1 << 6)
-#define CORTEXA7_WRESET1	(1 << 5)
-#define CORTEXA7_WRESET0	(1 << 4)
-#define CORTEXA15_WRESET1	(1 << 1)
-#define CORTEXA15_WRESET0	(1 << 0)
 
 #endif	/* __CONFIG_H */
