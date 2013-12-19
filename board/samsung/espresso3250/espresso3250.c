@@ -273,6 +273,10 @@ unsigned char gIsGoCpFactoryMode = 0;
 int board_late_init(void)
 {
 	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;
+	uint rst_stat;
+
+	rst_stat = readl(&pmu->rst_stat);
+	printf("rst_stat : 0x%x\n", rst_stat);
 
 #ifdef CONFIG_RECOVERY_MODE
 	u32 second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
@@ -288,5 +292,14 @@ int board_late_init(void)
 		writel(0x0, &pmu->inform4);
 		setenv("bootcmd", CONFIG_FACTORY_RESET_BOOTCOMMAND);
 	}
+
+#ifdef CONFIG_RAMDUMP_MODE
+	/*   check reset status for ramdump */
+	if ((rst_stat & (WRESET | SYS_WDTRESET | ISP_ARM_WDTRESET))
+		|| (readl(CONFIG_RAMDUMP_SCRATCH) == CONFIG_RAMDUMP_MODE)) {
+		/*   run fastboot */
+		run_command("fastboot", 0);
+	}
+#endif
 	return 0;
 }
