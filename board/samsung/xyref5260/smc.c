@@ -69,6 +69,10 @@ unsigned int load_uboot_image(u32 boot_device)
 	info_image->size = (MOVI_UBOOT_BLKCNT * MOVI_BLKSIZE);
 	info_image->secure_context_base = SMC_SECURE_CONTEXT_BASE;
 	info_image->signature_size = SMC_UBOOT_SIGNATURE_SIZE;
+#if defined(CONFIG_UBOOT_SECURE_BOOT)
+	exynos_smc(SMC_CMD_SET_SIGNATURE_SIZE,
+			0, CONFIG_IMAGE_INFO_BASE, 0);
+#endif
 
 	return exynos_smc(SMC_CMD_LOAD_UBOOT,
 			boot_device, CONFIG_IMAGE_INFO_BASE, 0);
