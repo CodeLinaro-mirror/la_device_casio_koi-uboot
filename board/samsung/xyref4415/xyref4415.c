@@ -358,8 +358,12 @@ int board_late_init(void)
 	struct exynos4_gpio_part2 *gpio2 =
 		(struct exynos4_gpio_part2 *) samsung_get_base_gpio_part2();
 	unsigned int gpio_debounce_cnt = 0;
+	unsigned int rst_stat = 0;
 	int err;
 	u32 second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
+
+	rst_stat = readl(&pmu->rst_stat);
+	printf("rst_stat : 0x%x\n", rst_stat);
 
 	err = exynos_pinmux_config(PERIPH_ID_INPUT_X0_0, PINMUX_FLAG_NONE);
 	if (err) {
@@ -413,6 +417,14 @@ int board_late_init(void)
 		}
 	}
 #endif
+#endif
+#ifdef CONFIG_RAMDUMP_MODE
+	/*  check reset status for ramdump */
+	if ((rst_stat & (WRESET | SYS_WDTRESET | ISP_ARM_WDTRESET))
+		|| (readl(CONFIG_RAMDUMP_SCRATCH) == CONFIG_RAMDUMP_MODE)) {
+		/*  run fastboot */
+		run_command("fastboot", 0);
+	}
 #endif
 	if (second_boot_info == 1) {
 		printf("###Recovery Boot Mode###\n");

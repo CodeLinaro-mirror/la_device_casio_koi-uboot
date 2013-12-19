@@ -125,6 +125,9 @@
 #define CONFIG_PM_VDD_INT	        1000
 #define CONFIG_PM_VDD_G3D	        1100
 
+/*  RAMDUMP MODE */
+#define CONFIG_RAMDUMP_MODE		0xD
+
 /* SD/MMC configuration */
 #define CONFIG_GENERIC_MMC
 #define CONFIG_MMC
