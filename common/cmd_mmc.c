@@ -409,6 +409,31 @@ int do_emmc(cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 		}
 		break;
 
+	case 4:
+		if (strcmp(argv[1], "boot") == 0) {
+			int dev = simple_strtoul(argv[3], NULL, 10);
+			struct mmc *mmc = find_mmc_device(dev);
+
+			if (!mmc)
+				rc = 1;
+			if (strcmp(argv[2], "on") == 0) {
+				rc = emmc_boot_control(mmc, 1);
+				if (rc == 0)
+					printf("eMMC boot mode enable\n");
+			} else if (strcmp(argv[2], "off") == 0) {
+				rc = emmc_boot_control(mmc, 0);
+				if (rc == 0)
+					printf("eMMC boot mode disable\n");
+			} else {
+				printf("Usage:\n%s\n", cmdtp->usage);
+				rc =1;
+			}
+		} else {
+			printf("Usage:\n%s\n", cmdtp->usage);
+			rc =1;
+		}
+		break;
+
 	case 3:
 		if (strcmp(argv[1], "open") == 0) {
 			int dev = simple_strtoul(argv[2], NULL, 10);
@@ -450,7 +475,6 @@ int do_emmc(cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	case 0:
 	case 1:
 	case 2:
-	case 4:
 	default:
 		printf("Usage:\n%s\n", cmdtp->usage);
 		rc = 1;
@@ -466,5 +490,6 @@ U_BOOT_CMD(
 	"Open/Close eMMC boot Partition",
 	"emmc open <device num> \n"
 	"emmc close <device num> \n"
+	"emmc boot on/off <device num> \n"
 	"emmc partition <device num> <boot partiton size MB> <RPMB partition size MB>\n");
 #endif
