@@ -137,12 +137,12 @@ void system_clock_init()
 	check_mux_stat(&clk_mif->clk_mux_stat_mif, 0x01111111);
 
 	/* Step2. set pll locktime */
-	writel(0x960, &clk_mif->mem_pll_lock);
+	writel(0x320, &clk_mif->mem_pll_lock);
 	writel(0x960, &clk_mif->bus_pll_lock);
 	writel(0x960, &clk_mif->media_pll_lock);
 
 	/* Step3. set pll enable & pms */
-	ubits = (725 << 9) | (12 << 3) | (1 << 0);
+	ubits = (400 << 9) | (4 << 3) | (3<< 0);
 	writel(ubits, &clk_mif->mem_pll_con0);
 	/* enable pll control */
 	ubits |= (1 << 23);
