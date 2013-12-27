@@ -85,7 +85,7 @@ int print_cpuinfo(void)
 #else
 	char buf[32];
 
-	if (s5p_cpu_id == 0x4412 || s5p_cpu_id == 0x4212) {
+	if (s5p_cpu_id == 0x4412 || s5p_cpu_id == 0x4212 || s5p_cpu_id == 0x3250) {
 		printf("CPU: %s%X [Samsung SOC on SMP Platform Base on ARM CortexA9]\n",
 			s5p_get_cpu_name(), s5p_cpu_id);
 		printf("APLL = %ldMHz, MPLL = %ldMHz\n",
