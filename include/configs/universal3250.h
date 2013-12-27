@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2013 Samsung Electronics
  *
- * Configuration settings for the SAMSUNG XYREF3250 (EXYNOS3250) board.
+ * Configuration settings for the SAMSUNG UNIVERSAL3250 (EXYNOS3250) board.
  *
  * See file CREDITS for list of people who contributed to this
  * project.
@@ -94,14 +94,6 @@
 #define CONFIG_SYS_CLK_FREQ		24000000		//backup clock in smdk
 #endif
 
-/* Clock Speed Selection */
-#define CONFIG_CLK_ARM_700				// VDD_ARM = 1.0V
-#define CONFIG_CLK_BPLL_800			// VDD_MIF = 	1.0V
-#define CONFIG_CLK_MPLL_1600
-#define CONFIG_CLK_EPLL_200
-#define CONFIG_CLK_VPLL_335
-#define CONFIG_CLK_UPLL_50
-
 /* MCLK_CDREX	*/
 #define MCLK_CDREX_400			1
 
@@ -190,6 +182,12 @@
 #define CONFIG_ZERO_BOOTDELAY_CHECK
 
 /* USB */
+#undef CONFIG_CMD_USB
+/* EHCI : 2.0 Host */
+#undef CONFIG_USB_EHCI
+#undef CONFIG_USB_EHCI_EXYNOS
+#undef CONFIG_USB_STORAGE
+
 #define CONFIG_S3C_USBD
 #undef CONFIG_USB_CPUMODE
 
@@ -198,16 +196,11 @@
 #define EXYNOS_SYSREG_BASE              EXYNOS4_SYSREG_BASE
 #define EXYNOS_POWER_BASE               EXYNOS4_POWER_BASE
 
-#define EXYNOS_USB_PHY_BASE             EXYNOS4_USBPHY_BASE
-#define EXYNOS_USB_LINK_BASE            EXYNOS4_USBOTG_BASE
-
 /*
  * FASTBOOT
  */
 #define CONFIG_FASTBOOT
 #define CFG_FASTBOOT_SDMMCBSP
-#define CONFIG_USB_CPUMODE
-
 /* Fastboot variables */
 #define CFG_FASTBOOT_TRANSFER_BUFFER            (0x48000000)
 #define CFG_FASTBOOT_TRANSFER_BUFFER_SIZE       (0x30000000)   /* 768MB */
