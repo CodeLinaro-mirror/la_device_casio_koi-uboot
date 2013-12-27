@@ -13,9 +13,9 @@
 
 #define CONFIG_CLK_ARM_700
 #define CONFIG_CLK_BPLL_800
-#define CONFIG_CLK_MPLL_1600
+#define CONFIG_CLK_MPLL_800
 #define CONFIG_CLK_EPLL_200
-#define CONFIG_CLK_VPLL_335
+#define CONFIG_CLK_VPLL_266
 #define CONFIG_CLK_UPLL_50
 
 /*
@@ -130,6 +130,13 @@
 #endif
 #endif
 
+#if defined(CONFIG_CLK_MPLL_800)
+#if defined (CONFIG_SYS_FIN_24)
+#define MPLL_MDIV	0xC8
+#define MPLL_PDIV	0x3
+#define MPLL_SDIV	0x1
+#endif
+#endif
 
 #if defined(CONFIG_CLK_UPLL_50)
 #if defined (CONFIG_SYS_FIN_26)
@@ -211,6 +218,15 @@
 #define VPLL_PDIV	0x2
 #define VPLL_SDIV	0x2
 #define VPLL_K		0xAAAB
+#endif
+#endif
+
+#if defined(CONFIG_CLK_VPLL_266)
+#if defined (CONFIG_SYS_FIN_24)
+#define VPLL_MDIV	0x10A
+#define VPLL_PDIV	0x3
+#define VPLL_SDIV	0x3
+#define VPLL_K		0x0
 #endif
 #endif
 
