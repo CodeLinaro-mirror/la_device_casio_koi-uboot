@@ -233,7 +233,7 @@ void InitCmuForWakeup(u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk) // 1066 933 
 	WaitUntilStatus(0x11800100, 29, 1, 0);
 
 	blOutp32(0x11800600, 0x00777200);
-	blOutp32(0x11800604, 0x00000073);
+	blOutp32(0x11800604, 0x00000071);
 
 	blOutp32(0x11800200, 0x00000001);
 	WaitUntilStatus(0x11800400, 0, 7, 4);
@@ -259,7 +259,7 @@ void InitCmuForWakeup(u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk) // 1066 933 
 	WaitUntilStatus(0x11900100, 29, 1, 0);
 
 	blOutp32(0x11900600, 0x03777100);
-	blOutp32(0x11900604, 0x00000073);
+	blOutp32(0x11900604, 0x00000071);
 
 	blOutp32(0x11900200, 0x00000001);
 	WaitUntilStatus(0x11900400, 0, 7, 4);
