@@ -91,12 +91,9 @@ static unsigned long exynos4_get_pll_clk(int pllreg)
 		/* FOUT = (MDIV + K / 1024) * FIN / (PDIV * 2^SDIV) */
 		fout = (m + k / 1024) * (freq / (p * (1 << s)));
 	} else {
-		if (s5p_cpu_id == 0x4415) {
+		if ((s5p_cpu_id == 0x4415) || (s5p_cpu_id == 0x3250)) {
 			/* FOUT = MDIV * FIN / (PDIV * 2^(SDIV)) */
 			fout = m * (freq / (p * (1 << s)));
-		} else if (s5p_cpu_id == 0x3250) {
-			/* FOUT = MDIV * FIN / (PDIV * 2^(SDIV)) */
-			fout = m * (freq / (p * (1 << s)))/2;
 		} else {
 			if (s < 1)
 				s = 1;
@@ -448,8 +445,10 @@ static unsigned long exynos4_get_pwm_clk(void)
 	unsigned int sel;
 	unsigned int ratio;
 
-	if ((s5p_cpu_id == 0x4415) || (s5p_cpu_id == 0x3250))
+	if (s5p_cpu_id == 0x4415)
 		return 100000000;
+	else if (s5p_cpu_id == 0x3250)
+		return 50000000;
 
 	if (s5p_get_cpu_rev() == 0) {
 		/*
@@ -559,6 +558,7 @@ static unsigned long exynos4_get_uart_clk(int dev_index)
 	unsigned long uclk, sclk;
 	unsigned int sel;
 	unsigned int ratio;
+	unsigned int mpll_ratio_pre;
 
 	/*
 	 * CLK_SRC_PERIL0
@@ -572,9 +572,13 @@ static unsigned long exynos4_get_uart_clk(int dev_index)
 	sel = readl(&clk->src_peril0);
 	sel = (sel >> (dev_index << 2)) & 0xf;
 
-	if (sel == 0x6)
+	if (sel == 0x6) {
 		sclk = get_pll_clk(MPLL);
-	else if (sel == 0x7)
+#ifdef CONFIG_CPU_EXYNOS3250
+		mpll_ratio_pre = (readl(&clk->div_top) >> 28) && 0x3;
+		sclk = sclk / MPLL_PRE_DIV / (mpll_ratio_pre + 1);
+#endif
+	} else if (sel == 0x7)
 		sclk = get_pll_clk(EPLL);
 	else if (sel == 0x8)
 		sclk = get_pll_clk(VPLL);
@@ -1015,13 +1019,18 @@ static unsigned int exynos4_get_mmc_clk(int dev_index)
 	unsigned int sel;
 	unsigned int pre_ratio, ratio;
 	unsigned long sclk;
+	unsigned int mpll_ratio_pre;
 
 	sel = readl(&clk->src_fsys);
 	sel = (sel >> (dev_index << 2)) & 0xf;
 
-	if (sel == 0x6)
+	if (sel == 0x6) {
 		sclk = get_pll_clk(MPLL);
-	else if (sel == 0x7)
+#ifdef CONFIG_CPU_EXYNOS3250
+		mpll_ratio_pre = (readl(&clk->div_top) >> 28) && 0x3;
+		sclk = sclk / MPLL_PRE_DIV / (mpll_ratio_pre + 1);
+#endif
+	} else if (sel == 0x7)
 		sclk = get_pll_clk(EPLL);
 	else if (sel == 0x8)
 		sclk = get_pll_clk(VPLL);

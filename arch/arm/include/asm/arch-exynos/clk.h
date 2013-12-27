@@ -46,6 +46,8 @@
 #define ISP_PLL		6
 #define MPHY_PLL	7
 
+#define MPLL_PRE_DIV	2
+
 unsigned long get_pll_clk(int pllreg);
 unsigned long get_arm_clk(void);
 unsigned long get_pwm_clk(void);
