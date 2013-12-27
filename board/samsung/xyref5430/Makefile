@@ -30,6 +30,7 @@ COBJS	:= clock_init.o
 COBJS	+= dmc_init.o
 COBJS	+= pmic.o
 COBJS	+= smc.o
+COBJS	+= ASVGrpVoltageSetting.o
 
 ifdef CONFIG_LCD
 COBJS	+= display.o

@@ -14,6 +14,12 @@
 #include <asm/arch/cpu.h>
 #include "pmic.h"
 
+extern u32 uEglAsvGrpVolt;
+extern u32 uKfcAsvGrpVolt;
+extern u32 uMifAsvGrpVolt;
+extern u32 uIntAsvGrpVolt;
+extern u32 uG3dAsvGrpVolt;
+
 void Delay(void)
 {
 	unsigned long i;
@@ -276,6 +282,8 @@ void pmic_init(void)
 	unsigned char ldo_ctrl;
 	unsigned char buck6_ctrl;
 
+	Get_ASV_Group();
+
 	IIC0_ESetport();
 
 	/* read pmic revision number */
@@ -315,13 +323,13 @@ void pmic_init(void)
 	if (pmic_id == REV_00) {
 		/* BUCK Control */
 		IIC0_EWrite(S2MPS13_ADDR, BUCK1_OUT,
-			WR_BUCK_VOLT(CONFIG_PM_VDD_MIF - VDD_BASE));
+			WR_BUCK_VOLT(uMifAsvGrpVolt/10000 - VDD_BASE));
 		IIC0_EWrite(S2MPS13_ADDR, BUCK2_OUT,
-			WR_BUCK_VOLT(CONFIG_PM_VDD_EGL - VDD_BASE));
+			WR_BUCK_VOLT(uEglAsvGrpVolt/10000 - VDD_BASE));
 		IIC0_EWrite(S2MPS13_ADDR, BUCK3_OUT,
-			WR_BUCK_VOLT(CONFIG_PM_VDD_KFC - VDD_BASE));
+			WR_BUCK_VOLT(uKfcAsvGrpVolt/10000 - VDD_BASE));
 		IIC0_EWrite(S2MPS13_ADDR, BUCK4_OUT,
-			WR_BUCK_VOLT(CONFIG_PM_VDD_INT - VDD_BASE));
+			WR_BUCK_VOLT(uIntAsvGrpVolt/10000 - VDD_BASE));
 
 		/* BUCK6 : set pwm mode */
 		IIC0_ERead(S2MPS13_ADDR, BUCK6_CTRL, &buck6_ctrl);
@@ -329,7 +337,7 @@ void pmic_init(void)
 		IIC0_EWrite(S2MPS13_ADDR, BUCK6_CTRL, buck6_ctrl);
 
 		IIC0_EWrite(S2MPS13_ADDR, BUCK6_OUT,
-			WR_BUCK_VOLT(CONFIG_PM_VDD_G3D - VDD_BASE));
+			WR_BUCK_VOLT(uG3dAsvGrpVolt/10000 - VDD_BASE));
 
 		/* BUCK6 : set auto mode */
 		IIC0_ERead(S2MPS13_ADDR, BUCK6_CTRL, &buck6_ctrl);
@@ -339,15 +347,15 @@ void pmic_init(void)
 	} else {
 		/* BUCK Control */
 		IIC0_EWrite(S2MPS13_ADDR, BUCK1_OUT,
-				WR_BUCK_VOLT(CONFIG_PM_VDD_MIF));
+				WR_BUCK_VOLT(uMifAsvGrpVolt/10000));
 		IIC0_EWrite(S2MPS13_ADDR, BUCK2_OUT,
-				WR_BUCK_VOLT(CONFIG_PM_VDD_EGL));
+				WR_BUCK_VOLT(uEglAsvGrpVolt/10000));
 		IIC0_EWrite(S2MPS13_ADDR, BUCK3_OUT,
-				WR_BUCK_VOLT(CONFIG_PM_VDD_KFC));
+				WR_BUCK_VOLT(uKfcAsvGrpVolt/10000));
 		IIC0_EWrite(S2MPS13_ADDR, BUCK4_OUT,
-				WR_BUCK_VOLT(CONFIG_PM_VDD_INT));
+				WR_BUCK_VOLT(uIntAsvGrpVolt/10000));
 		IIC0_EWrite(S2MPS13_ADDR, BUCK6_OUT,
-				WR_BUCK_VOLT(CONFIG_PM_VDD_G3D));
+				WR_BUCK_VOLT(uG3dAsvGrpVolt/10000));
 	}
 }
 
