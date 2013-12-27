@@ -2241,9 +2241,14 @@ void s3c_usb_transfer(void)
 #else
 		check_dma = readl(S5P_OTG_GAHBCFG);
 		if ((check_dma&MODE_DMA)&&(ep_int_status&TRANSFER_DONE)) {
-			if (is_fastboot)
+			if (is_fastboot) {
+				u8 is_done;
+
 				fboot_response_flag=0;
-			else
+				is_done = readl(S5P_OTG_DIEPCTL_IN) >> 31;
+				if (is_fboot_ramdump && !is_done)
+					fastboot_tx_continue();
+			} else
 				s3c_usb_upload_continue();
 		}
 #endif

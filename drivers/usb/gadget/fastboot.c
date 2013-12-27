@@ -108,6 +108,16 @@ static u8 fastboot_bulk_fifo[0x0200+1]; //__attribute__ ((aligned(0x4)));
 const char* reply_msg;
 unsigned int transfer_size;
 u32 fboot_response_flag=0;
+u8 is_fboot_ramdump;
+
+struct fboot_ramdump
+{
+	u8 *start_buffer;
+	u32 cur_pos;
+	u32 size;
+};
+
+struct fboot_ramdump fboot_ramdump_info;
 
 /* codes representing languages */
 const u8 fboot_string_desc1[] = /* Manufacturer */
@@ -370,6 +380,12 @@ int fastboot_init(struct cmd_fastboot_interface *interface)
 
 	memset((unsigned char *) CFG_FASTBOOT_TRANSFER_BUFFER, 0x0, FASTBOOT_REBOOT_MAGIC_SIZE);
 
+	/* Fastboot ramdump initialize */
+	fboot_ramdump_info.start_buffer = NULL;
+	fboot_ramdump_info.cur_pos = 0;
+	fboot_ramdump_info.size = 0;
+	is_fboot_ramdump = 0;
+
 	ret = 0;	// This is a fake return value, because we do not initialize USB yet!
 
 	return ret;
@@ -450,6 +466,58 @@ int fastboot_tx_status(const char *buffer, unsigned int buffer_size, const u32 n
 			fastboot_poll();
 	}
 	return 1;
+}
+
+/* Returns 1 on success
+   Returns 0 on failure */
+int fastboot_tx_mem(const char *buffer, unsigned int buffer_size)
+{
+	if (buffer_size > BULK_XFER_SIZE) {
+		written_bytes = BULK_XFER_SIZE;
+		is_fboot_ramdump = 1;
+
+		fboot_ramdump_info.start_buffer = buffer;
+		fboot_ramdump_info.size = buffer_size;
+		fboot_ramdump_info.cur_pos = 0;
+	} else {
+		written_bytes = buffer_size;
+		is_fboot_ramdump = 0;
+	}
+
+	s3c_usb_bulk_inep_setdma(buffer, written_bytes);
+	return 1;
+}
+
+void fastboot_tx_continue(void)
+{
+	u32 xfer_size, remain_size;
+	u32 left;
+	u8 *buffer;
+
+	if (!is_fboot_ramdump)
+		return;
+
+	xfer_size = readl(S5P_OTG_DIEPTSIZ_IN) & 0x7FFF;
+	if (xfer_size) {
+		printf("%s:%x\n", __FUNCTION__, xfer_size);
+		return;
+	}
+
+	fboot_ramdump_info.cur_pos += (written_bytes - xfer_size);
+	buffer = fboot_ramdump_info.start_buffer + fboot_ramdump_info.cur_pos;
+	left = fboot_ramdump_info.size - fboot_ramdump_info.cur_pos;
+
+	if (left > BULK_XFER_SIZE) {
+		written_bytes = BULK_XFER_SIZE;
+	} else {
+		written_bytes = left;
+		is_fboot_ramdump = 0;
+		fboot_ramdump_info.start_buffer = NULL;
+		fboot_ramdump_info.size = 0;
+		fboot_ramdump_info.cur_pos = 0;
+	}
+
+	s3c_usb_bulk_inep_setdma(buffer, written_bytes);
 }
 
 /* A board specific variable handler.
