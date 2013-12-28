@@ -97,7 +97,7 @@ void InitCmuForWakeup(u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk) // 1066 933 
 	else if (uMphyClk == 667 || uMphyClk == 633)
 		blOutp32(0x105b0204, 0x01111110);
 	else
-		blOutp32(0x105b0204, 0x01001100);
+		blOutp32(0x105b0204, 0x01001000);
 
 	blOutp32(0x105b0208, 0x00000101);
 	blOutp32(0x105b0614, 0);
@@ -282,17 +282,17 @@ void InitMemClk(u32 uMemclk)
 {
 	blOutp32(0x105b0614, 0);
 	if (uMemclk == 800 || uMemclk == 825) {
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0x00110);
+		blSetBits(0x105b1000, 12, 0xFFFFF, 0x00100);
 //		blOutp32(0x105b1000, 0x00110110);
-		blOutp32(0x105b0208, 0x00000101);
+		blOutp32(0x105b0208, 0x00000100);
 		blOutp32(0x105b0608, 0x00089511);
 		blOutp32(0x105b060c, 0x00011214);
 	}
 	else // 50~100Mhz for DREX Initital
 	{
-		blSetBits(0x105b1000, 12, 0xFFFFF, 0xf0110);
+		blSetBits(0x105b1000, 12, 0xFFFFF, 0xf0100);
 //		blOutp32(0x105b1000, 0x70110110);
-		blOutp32(0x105b0208, 0x00000101);
+		blOutp32(0x105b0208, 0x00000100);
 		blOutp32(0x105b0608, 0x000bb717);
 		blOutp32(0x105b060c, 0x00011217);
 		blOutp32(0x105b0614, 1);
