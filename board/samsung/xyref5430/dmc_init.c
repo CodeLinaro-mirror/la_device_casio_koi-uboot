@@ -29,6 +29,7 @@
 #include <asm/arch/power.h>
 #include <asm/arch/cpu.h>
 #include <asm/arch/smc.h>
+#include <asm/arch/pmu.h>
 #include "setup.h"
 
 #define Outp32(addr, data)	(*(volatile u32 *)(addr) = (data))
@@ -871,9 +872,10 @@ void mem_ctrl_init()
 {
 	unsigned int wakeup_stat;
 
-	wakeup_stat = readl(EXYNOS5430_POWER_BASE + INFORM1_OFFSET);
+	wakeup_stat = readl(EXYNOS5430_POWER_WAKEUP_STAT);
+	wakeup_stat &= WAKEUP_MASK;
 
-	if (wakeup_stat == S5P_CHECK_SLEEP) {
+	if (wakeup_stat) {
 		DMCInit_For_LPDDR3(0, FALSE, GetPOPType());
 	} else {
 		DMCInit_For_LPDDR3(1, FALSE, GetPOPType());

@@ -29,6 +29,7 @@
 #include <asm/arch/power.h>
 #include <asm/arch/cpu.h>
 #include <asm/arch/gpio.h>
+#include <asm/arch/pmu.h>
 #include "setup.h"
 
 #define Outp32(addr, data) (*(volatile u32 *)(addr) = (data))
@@ -513,9 +514,10 @@ void system_clock_init (void)
 {
 	unsigned int wakeup_stat;
 
-	wakeup_stat = readl(EXYNOS5430_POWER_BASE + INFORM1_OFFSET);
+	wakeup_stat = readl(EXYNOS5430_POWER_WAKEUP_STAT);
+	wakeup_stat &= WAKEUP_MASK;
 
-	if (wakeup_stat == S5P_CHECK_SLEEP)
+	if (wakeup_stat)
 		InitCmuForBl(0, 800, 800, 800);
 	else
 		InitCmuForBl(1, 500, 800, 800);
