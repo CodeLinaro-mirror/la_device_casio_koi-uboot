@@ -238,24 +238,37 @@ int Issuing_Basic_DirectCMD(void)
 	u32 ch_offset;
 	u32 cs_offset;
 	u32 ch,cs;
+	u32 sw_n_warm_reset;
+
+	sw_n_warm_reset=(Inp32(0x105C0404)>>28)&0x3;				//- RESETSTATE(0x105C_0404) : [29]=SWRST,  [28]=WRESET
 
 	for(ch=0;ch<2;ch++){
 		if(ch==0)			ch_offset=0;
 		else				ch_offset=0x40000;
 
 		for(cs=0;cs<2;cs++){
-			if(cs==0)			cs_offset=0;
-			else				cs_offset=0x100000;
+			if(cs==0)
+				cs_offset=0;
+			else
+				cs_offset=0x100000;
 
-			Outp32( 0x10400010 + ch_offset, (0x07000000)|(cs_offset));					 //- NOP
-			DMC_Delay(200); 															 //- Wait for 200us
-			Outp32( 0x10400010 + ch_offset, (0x00071C00)|(cs_offset));					 //- MR63(MA[7:0]=0x3F), Reset
-			DMC_Delay(1);										 						 //- Wait for 1us
-			re[(ch<<1)|(cs)]=Check_MRStatus(ch,cs); 							 						 //- Check if DAI is complete.
-			Outp32( 0x10400010 + ch_offset, (0x00010BFC)|(cs_offset));					 //- MR10(MA[7:0]=0x0A), Calibration, OP[7:0]=0xFF(Calibration command after initialization)
-			DMC_Delay(1);										 						 //- Wait for 1us
-			Outp32( 0x10400010 + ch_offset, (0x00000870)|(cs_offset));					 //- MR2 (MA[7:0]=0x02), RL/WL 	 , RL&WL=OP[3:0]=0xC(RL/WL=14/8,for 825MHz), nWRE=OP[4]=1 (WR > 9(667MHz))
-			Outp32( 0x10400010 + ch_offset, (0x0000060C)|(cs_offset));					 //- MR1 (MA[7:0]=0x01), nWR		 , BL=OP[2:0]=0x3, nWR=OP[7:5]=4 (for 825MHz)
+			if(sw_n_warm_reset){
+				Outp32( 0x10400010 + ch_offset, (0x08000000)|(cs_offset));					 //- Self Refresh Exit
+				Outp32( 0x10400010 + ch_offset, (0x00000870)|(cs_offset));					 //- MR2 (MA[7:0]=0x02), RL/WL	 , RL&WL=OP[3:0]=0xC(RL/WL=14/8,for 825MHz), nWRE=OP[4]=1 (WR > 9(667MHz))
+				Outp32( 0x10400010 + ch_offset, (0x0000060C)|(cs_offset));					 //- MR1 (MA[7:0]=0x01), nWR		 , BL=OP[2:0]=0x3, nWR=OP[7:5]=4 (for 825MHz)
+			}
+			else{
+				Outp32( 0x10400010 + ch_offset, (0x07000000)|(cs_offset));					 //- NOP
+				DMC_Delay(200); 															 //- Wait for 200us
+				Outp32( 0x10400010 + ch_offset, (0x00071C00)|(cs_offset));					 //- MR63(MA[7:0]=0x3F), Reset
+				DMC_Delay(1);																 //- Wait for 1us
+				re[(ch<<1)|(cs)]=Check_MRStatus(ch,cs); 													 //- Check if DAI is complete.
+				Outp32( 0x10400010 + ch_offset, (0x00010BFC)|(cs_offset));					 //- MR10(MA[7:0]=0x0A), Calibration, OP[7:0]=0xFF(Calibration command after initialization)
+				DMC_Delay(1);																 //- Wait for 1us
+				Outp32( 0x10400010 + ch_offset, (0x00000870)|(cs_offset));					 //- MR2 (MA[7:0]=0x02), RL/WL	 , RL&WL=OP[3:0]=0xC(RL/WL=14/8,for 825MHz), nWRE=OP[4]=1 (WR > 9(667MHz))
+				Outp32( 0x10400010 + ch_offset, (0x0000060C)|(cs_offset));					 //- MR1 (MA[7:0]=0x01), nWR		 , BL=OP[2:0]=0x3, nWR=OP[7:5]=4 (for 825MHz)
+			}
+
 		}
 	}
 
@@ -350,11 +363,9 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 #if defined(CONFIG_SMC_CMD)
        reg_arr_t reg_arr;
 #endif
-	u32 sw_n_warm_reset;
 
 //	Assert(uPopOption<=1);										//- MCP Size : 0 --> 2GB,                  1 --> : 3GB
 
-	sw_n_warm_reset=(Inp32(0x105C0404)>>28)&0x3;				//- RESETSTATE(0x105C_0404) : [29]=SWRST,  [28]=WRESET
 
 	if(initial == true)
 	{
@@ -652,7 +663,7 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	//-----------------------------------------------------------------------
 	//--- PHASE 2 : Issuing DIRECTCMD, for LPDDR3 @ 0x800			                 ---
 	//-----------------------------------------------------------------------
-	if((initial == true)&&(!sw_n_warm_reset))			// That means that sleep & wakeup is not , or This is for all reset state
+	if(initial == true)			// That means that sleep & wakeup is not , or This is for all reset state
 	{
 		//*** Setting Memory Driver Strength & ODT Termination ***
 		//---------------------------------------------------------------
