@@ -184,7 +184,7 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	if(1)
 	{
 		// 3. Force lock values (DLL cannot be locked under 400MHz)
-		Outp32( PHY_address+0x0030, 0x10107F50 );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8
+		Outp32( PHY_address+0x0030, 0x10107F50|(0xF<<1) );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0xF
 		Outp32( PHY_address+0x0028, 0x0000007F );	// ctrl_offsetd[7:0]=0x7F
 
 		// 4. Set ctrl_offsetr, crtrl_offsetw to 0x7F
@@ -296,9 +296,9 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 #endif
 
 	// Disable DLL to initialize DFI --->   just  "ctrl_dll_on=0"
-	Outp32( PHY_address+0x0030, 0x10107F50); // PHY_CON12
+	Outp32( PHY_address+0x0030, 0x10107F50|(0xF<<1)); // PHY_CON12
 
-// ¡Ú DFI Initialization.
+// ★ DFI Initialization.
 //-------------------------------------------------------------------------------------------------------
 	// Asserting the dfi_init_start
 	data=Inp32( DREX_address+0x0000)&~(0x1<<28);
@@ -514,9 +514,9 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 	// Next Step : Same Operation "CONCONTROL dfi_init_start[28]=1"
 	// 2012.10.11
 	// Outp32( PHY_address+0x0030, 0x10100070); // PHY_CON12
-	Outp32( PHY_address+0x0030, 0x10100010); // PHY_CON12, "ctrl_dll_on[6] = 0", "ctrl_start[6] = 0"
-	Outp32( PHY_address+0x0030, 0x10100030); // PHY_CON12, "ctrl_dll_on[6] = 1", "ctrl_start[6] = 0"
-	Outp32( PHY_address+0x0030, 0x1010007E); // PHY_CON12, "ctrl_dll_on[6] = 1", "ctrl_start[6] = 1"
+	Outp32( PHY_address+0x0030, 0x10100010|(0xF<<1)); // PHY_CON12, "ctrl_dll_on[6] = 0", "ctrl_start[6] = 0"
+	Outp32( PHY_address+0x0030, 0x10100030|(0xF<<1)); // PHY_CON12, "ctrl_dll_on[6] = 1", "ctrl_start[6] = 0"
+	Outp32( PHY_address+0x0030, 0x10100070|(0xF<<1)); // PHY_CON12, "ctrl_dll_on[6] = 1", "ctrl_start[6] = 1"
 	do{
 		if(i==2000){													//- Just Delay
 			i=0;
@@ -679,7 +679,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 	if(nMEMCLK==100)
 	{
 		// 3. Force lock values (DLL cannot be locked under 400MHz)
-		Outp32( PHY_address+0x0030, 0x10107F30 );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8
+		Outp32( PHY_address+0x0030, 0x10107F50|(0xF<<1) );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0xF
 		Outp32( PHY_address+0x0028, 0x0000007F );	// ctrl_offsetd[7:0]=0x7F
 
 		// 4. Set ctrl_offsetr, crtrl_offsetw to 0x7F
@@ -691,7 +691,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 		Outp32( PHY_address+0x0084, 0x60C18306 );	// PHY_CON32 DeSkew Code for CA
 		Outp32( PHY_address+0x0088, 0x00000030 );	// PHY_CON33 DeSkew Code for CA
 
-		Outp32( PHY_address+0x0030, 0x10107F10 );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:g16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8
+		//Outp32( PHY_address+0x0030, 0x10107F10|(0xF<<1) );	// PHY_CON12 ctrl_start_point	[30:24]=0x10, ctrl_inc[22:g16]=0x10, ctrl_force[14:8]=0x7F, ctrl_start[6]=1, ctrl_dll_on[5]=0, ctrl_ref	[4:1]=0x8
 
 		// Setting PHY_CON12 later
 		// 6. Set ctrl_dll_on to 0
