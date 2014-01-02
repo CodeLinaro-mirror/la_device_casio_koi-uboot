@@ -516,7 +516,7 @@ void High_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 TZASC_add
 	// Outp32( PHY_address+0x0030, 0x10100070); // PHY_CON12
 	Outp32( PHY_address+0x0030, 0x10100010); // PHY_CON12, "ctrl_dll_on[6] = 0", "ctrl_start[6] = 0"
 	Outp32( PHY_address+0x0030, 0x10100030); // PHY_CON12, "ctrl_dll_on[6] = 1", "ctrl_start[6] = 0"
-	Outp32( PHY_address+0x0030, 0x10100070); // PHY_CON12, "ctrl_dll_on[6] = 1", "ctrl_start[6] = 1"
+	Outp32( PHY_address+0x0030, 0x1010007E); // PHY_CON12, "ctrl_dll_on[6] = 1", "ctrl_start[6] = 1"
 	do{
 		if(i==2000){													//- Just Delay
 			i=0;
