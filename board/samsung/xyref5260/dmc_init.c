@@ -173,7 +173,7 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 
 	// 1. To provide stable power for controller and memory device, the controller must assert and hold CKE to a logic low level
 	// 2. DRAM mode setting
-	Outp32( PHY_address+0x0000, 0x17021A00 );	// PHY_CON0 ctrl_ddr_mode[12:11]=3(LPDDR3), ctrl_atgate	(automatic gate control-controller drive gate signals)[6]=1
+	Outp32( PHY_address+0x0000, 0x17031A00 );	// PHY_CON0 ctrl_ddr_mode[12:11]=3(LPDDR3), ctrl_atgate	(automatic gate control-controller drive gate signals)[6]=1
 
 	//- Setting rd_fetch and updated mode
 	//¡Ú MC updated mode should be applied with PHY v5.
@@ -245,7 +245,7 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	// Pulldn and Pullup enable
 	// ctrl_pulld_dq[11:8]=Active HIGH signal to down DQ signals. For normal operation this field should be zero.
 	// ctrl_pulld_dqs[3:0]=Active HIGH signal to pull-up or down PDQS/NDQS signals.
-	Outp32( PHY_address+0x0038, 0x001F000F); // PHY_CON14 ctrl_pulld_dq[11:8]=0xf, ctrl_pulld_dqs[3:0]=0xf
+	Outp32( PHY_address+0x0038, 0x0000000F); // PHY_CON14 ctrl_pulld_dq[11:8]=0xf, ctrl_pulld_dqs[3:0]=0xf
 
 	// ¡Ú ZQ Calibration
 	// zq_mode_dds :: Driver strength selection. . It recommends one of the following settings instead of 3'h0.
@@ -306,6 +306,7 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 	Outp32( DREX_address+0x0000, data);			 							//- CONCONTROL : dfi_init_start=1
 
 	// 6. Wait until dfi_init_complete become 1.
+	i=0;
 	do{										 //- Checking lock status.
 		if(i==2000){
 			i=0;
@@ -341,6 +342,7 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 
 		// tINIT4(MIN 1us), tINIT5(MAX 10us)
 		// 2013.04.15 :: Check DAI complete..!
+		i=0;
 		do{
 			Outp32( DREX_address+0x0010, 0x09000000); // 0x9 = MRR (mode register reading), MR0_Device Information
 			if(i==20000){									//- DAI status is complete within 10us.
@@ -414,6 +416,7 @@ void Low_frequency_init_lpddr3(u32 PHY_address, u32 DREX_address, u32 nMEMCLK)
 
 			// tINIT4(MIN 1us), tINIT5(MAX 10us)
 			// 2013.04.15 :: Check DAI complete..!
+			i=0;
 			do{
 				Outp32( DREX_address+0x0010, 0x09100000); // 0x9 = MRR (mode register reading), MR0_Device Information
 				if(i==20000){									//- DAI status is complete within 10us.
