@@ -247,10 +247,8 @@ int Issuing_Basic_DirectCMD(void)
 		else				ch_offset=0x40000;
 
 		for(cs=0;cs<2;cs++){
-			if(cs==0)
-				cs_offset=0;
-			else
-				cs_offset=0x100000;
+			if(cs==0)			cs_offset=0;
+			else				cs_offset=0x100000;
 
 			if(sw_n_warm_reset){
 				Outp32( 0x10400010 + ch_offset, (0x08000000)|(cs_offset));					 //- Self Refresh Exit
@@ -363,9 +361,13 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 #if defined(CONFIG_SMC_CMD)
        reg_arr_t reg_arr;
 #endif
+	//u32 sw_n_warm_reset;
+	u32 loop_cnt=0;
+	int qa_test=false;											//- qa_test : "true"  -->  ¡ÚFor Only QA Test,         "false"  --> For the other tests
 
-//	Assert(uPopOption<=1);										//- MCP Size : 0 --> 2GB,                  1 --> : 3GB
+	//Assert(uPopOption<=1);										//- MCP Size : 0 --> 2GB,                  1 --> : 3GB
 
+	//sw_n_warm_reset=(Inp32(0x105C0404)>>28)&0x3;				//- RESETSTATE(0x105C_0404) : [29]=SWRST,  [28]=WRESET
 
 	if(initial == true)
 	{
@@ -422,6 +424,12 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	Outp32( 0x10420018, 0x0000000f );					 		//- PHY0 : LP_CON0(0x18), Active HIGH signal to pull-up or down PDQS/NDQS signals.
 	Outp32( 0x10460018, 0x0000000f );					 		//- PHY1 : LP_CON0(0x18), Active HIGH signal to pull-up or down PDQS/NDQS signals.
 
+	Outp32( 0x10420064, 0x0000000E );							//- PHY0 : LP_DDR_CON3.cmd_read[12:0]=0x000E (LPDDR2/LPDDR3)
+	Outp32( 0x10460064, 0x0000000E );							//- PHY1 : LP_DDR_CON3.cmd_read[12:0]=0x000E (LPDDR2/LPDDR3)
+
+	Outp32( 0x10420068, 0x0000000F );							//- PHY0 : LP_DDR_CON4.cmd_default[12:0]=0x000F (LPDDR2/LPDDR3)
+	Outp32( 0x10460068, 0x0000000F );							//- PHY1 : LP_DDR_CON4.cmd_default[12:0]=0x000F (LPDDR2/LPDDR3)
+
 	//- ¡Ú Execute ZQ calibration
 	// ¡Ø Note : Don't execute ZQ calibration for PHY0
 	// ¡Ø Note : It needs to execute ZQ calibration for only PHY1
@@ -429,7 +437,13 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 
 	Outp32( 0x10460000+0x00C0, 0xE0C7304 );                     //- Set PHY1.ZQ_CON0.zq_mode_dds[26:24]=0x6, PHY1.ZQ_CON0.zq_manual_mode[3:2]=1
 	Outp32( 0x10460000+0x00C0, 0xE0C7306 );                     //- Set PHY1.ZQ_CON0.zq_manual_str[1]=1
-	while( ( Inp32( 0x10460000+0x00C4 ) & 0x1 ) != 0x1 );	        //- Wait for PHY1.ZQ_CON1.zq_done[0]
+	do{
+		if(loop_cnt==100000){													//- Just Delay
+			loop_cnt=0;
+			break;
+		}
+		else					loop_cnt++;
+	}while( ( Inp32( 0x10460000+0x00C4 ) & 0x1 ) != 0x1 );	        //- Wait for PHY1.ZQ_CON1.zq_done[0]
 	Outp32( 0x10460000+0x00C0, 0xE0C7304 );                     //- Set PHY1.ZQ_CON0.zq_manual_str[1]=0
 
 	//- Update DLL Information for CH0
@@ -471,11 +485,25 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	Outp32( 0x10440000+0x0018, 0x3080 );						//- Set Resync Enable During PAUSE handshaking for CH1.
 
 	Outp32( 0x10400000+0x0000, 0x1FFF1100 );					//- assert dfi_init_start for CH0
-	while( ( Inp32( 0x10400000+0x0040 ) & 0x8 ) != 0x8 );		//- Wait for DMC.dfi_init_complete_ch0
+	loop_cnt=0;
+	do{
+		if(loop_cnt==100000){													//- Just Delay
+			loop_cnt=0;
+			break;
+		}
+		else					loop_cnt++;
+	}while( ( Inp32( 0x10400000+0x0040 ) & 0x8 ) != 0x8 );		//- Wait for DMC.dfi_init_complete_ch0
 	Outp32( 0x10400000+0x0000, 0xFFF1100 ); 				   	//- deassert dfi_init_start for CH0
 
 	Outp32( 0x10440000+0x0000, 0x1FFF1100 );					//- assert dfi_init_start for CH1
-	while( ( Inp32( 0x10440000+0x0040 ) & 0x8 ) != 0x8 );		//- Wait for DMC.dfi_init_complete_ch1
+	loop_cnt=0;
+	do{
+		if(loop_cnt==100000){													//- Just Delay
+			loop_cnt=0;
+			break;
+		}
+		else					loop_cnt++;
+	}while( ( Inp32( 0x10440000+0x0040 ) & 0x8 ) != 0x8 );		//- Wait for DMC.dfi_init_complete_ch1
 	Outp32( 0x10440000+0x0000, 0xFFF1100 ); 				   	//- deassert dfi_init_start for CH1
 
 	//- Update DLL Information for CH0
@@ -492,7 +520,7 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	//Outp32( 0x10440000+0x0018, 0x5084 );							//- Drive Memory DQ Signals Enable for CH1.
 
 	Outp32( 0x10400004, 0x28312700 );					 		//- DREX0 : num_chunk[19:18]=0x0 (1 chunk enable)
-	Outp32( 0x10440004, 0x28312700 );					 //- DREX1 : num_chunk[19:18]=0x0 (1 chunk enable)
+	Outp32( 0x10440004, 0x28312700 );					 		//- DREX1 : num_chunk[19:18]=0x0 (1 chunk enable)
 
 	//*** Setting MemConfig0/1 : Interleaving/CHIP_MAP/COL/ROW/BANK bits ***
 	//-------------------------------------------------------------------------
@@ -585,11 +613,18 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	}
 	#endif
 
-	Outp32( 0x104000E0, 0x00000000 );					 //-  DREX0 Timing Parameter Set #0 Enable
-	Outp32( 0x104400E0, 0x00000000 );					 //-  DREX1 Timing Parameter Set #0 Enable
+	Outp32( 0x104000E0, 0x00000000 );					 		//-  DREX0 Timing Parameter Set #0 Enable
+	Outp32( 0x104400E0, 0x00000000 );					 		//-  DREX1 Timing Parameter Set #0 Enable
 
-	Outp32( 0x10400030, 0x0005002E );					 //-  DREX0 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
-	Outp32( 0x10440030, 0x0005002E );					 //-  DREX1 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
+	if(!qa_test){
+		Outp32( 0x10400030, 0x000B005D );						//-  DREX0 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
+		Outp32( 0x10440030, 0x000B005D );						//-  DREX1 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
+	}
+	else{														//- ¡Ú for just QA Test
+		Outp32( 0x10400030, 0x0005002E );						//-  DREX0 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
+		Outp32( 0x10440030, 0x0005002E );						//-  DREX1 : rclk=24MHz, t_refipb=0x4875us*24MHz=11(0xB), t_refi=3.9us*24MHz(0x5D)
+	}
+
 
 	Outp32( 0x10400044, 0x00002270 );					 		//-  DREX0, ETCTIMING, t_mrr[13:12]=0x2(for LPDDR3), t_srr[11:10]=0x2(for WideIO), t_src[7:4]=0x7(for WideIO)
 	Outp32( 0x10440044, 0x00002270 );					 		//-  DREX1, ETCTIMING, t_mrr[13:12]=0x2(for LPDDR3), t_srr[11:10]=0x2(for WideIO), t_src[7:4]=0x7(for WideIO)
@@ -620,7 +655,7 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	Outp32( 0x1040005C, 0x50000000 );                    		//-  TermControl1 : DREX0, CLK2X=800MHz
 	Outp32( 0x1044005C, 0x50000000 );                    		//-  TermControl1 : DREX1, CLK2X=800MHz
 
-	#if 1
+	#if 0
 	Outp32( 0x10400060, 0x00ff4b20 );					 		//-  DREX0 : Setting QOSCONTROL0 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
 	Outp32( 0x10400068, 0x00ffc0c0 );					 		//-  DREX0 : Setting QOSCONTROL1 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
 	Outp32( 0x10400070, 0x00ff5d10 );					 		//-  DREX0 : Setting QOSCONTROL2 : [27:16]=cfg_qos_th, [11:0]=cfg_qos
@@ -663,7 +698,8 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	//-----------------------------------------------------------------------
 	//--- PHASE 2 : Issuing DIRECTCMD, for LPDDR3 @ 0x800			                 ---
 	//-----------------------------------------------------------------------
-	if(initial == true)			// That means that sleep & wakeup is not , or This is for all reset state
+	//if((initial == true)&&(!sw_n_warm_reset))			// That means that sleep & wakeup is not , or This is for all reset state
+	if(initial == true)
 	{
 		//*** Setting Memory Driver Strength & ODT Termination ***
 		//---------------------------------------------------------------
@@ -800,10 +836,17 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 		InitMemClk(825);
 	}
 
-	Outp32( 0x10420000+0x00B0, 0x10100010 );                    //-  PHY0 : ctrl_dll_on[5] = 0, ctrl_start = 0
-	Outp32( 0x10420000+0x00B0, 0x10100030 );                    //-  PHY0 : ctrl_dll_on[5] = 1
-	Outp32( 0x10420000+0x00B0, 0x10100070 );                    //-  PHY0 : ctrl_start[6] = 1
-	while( ( Inp32( 0x10420000+0x00B4 ) & 0x5 ) != 0x5 );	    //- Wait until PHY0. DLL is locked!
+	Outp32( 0x10420000+0x00B0, 0x10100010|(0xF<<1) );                    //-  PHY0 : ctrl_dll_on[5] = 0, ctrl_start = 0, ctrl_ref=0xF
+	Outp32( 0x10420000+0x00B0, 0x10100030|(0xF<<1) );                    //-  PHY0 : ctrl_dll_on[5] = 1, ctrl_ref=0xF
+	Outp32( 0x10420000+0x00B0, 0x10100070|(0xF<<1) );                    //-  PHY0 : ctrl_start[6] = 1, ctrl_ref=0xF
+	loop_cnt=0;
+	do{
+		if(loop_cnt==100000){													//- Just Delay
+			loop_cnt=0;
+			break;
+		}
+		else					loop_cnt++;
+	}while( ( Inp32( 0x10420000+0x00B4 ) & 0x5 ) != 0x5 );	    //- Wait until PHY0. DLL is locked!
 
 	if (nEnableForce == TRUE)
 	{
@@ -813,10 +856,17 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 		Outp32(0x10420000+0x00B0, (Inp32(0x10420000+0x00B0)&~(0x1FF<<7))|(lock_val<<7));		//- PHY0 : forcing lock value
 	}
 
-	Outp32( 0x10460000+0x00B0, 0x10100010 );                    //-  PHY1 : ctrl_dll_on[5] = 0, ctrl_start = 0
-	Outp32( 0x10460000+0x00B0, 0x10100030 );                    //-  PHY1 : ctrl_dll_on[5] = 1
-	Outp32( 0x10460000+0x00B0, 0x10100070 );                    //-  PHY1 : ctrl_start[6] = 1
-	while( ( Inp32( 0x10460000+0x00B4 ) & 0x5 ) != 0x5 );	    //- Wait until PHY1. DLL is locked!
+	Outp32( 0x10460000+0x00B0, 0x10100010|(0xF<<1) );                    //-  PHY1 : ctrl_dll_on[5] = 0, ctrl_start = 0
+	Outp32( 0x10460000+0x00B0, 0x10100030|(0xF<<1) );                    //-  PHY1 : ctrl_dll_on[5] = 1
+	Outp32( 0x10460000+0x00B0, 0x10100070|(0xF<<1) );                    //-  PHY1 : ctrl_start[6] = 1
+	loop_cnt=0;
+	do{
+		if(loop_cnt==100000){													//- Just Delay
+			loop_cnt=0;
+			break;
+		}
+		else					loop_cnt++;
+	}while( ( Inp32( 0x10460000+0x00B4 ) & 0x5 ) != 0x5 );	    //- Wait until PHY1. DLL is locked!
 
 	if (nEnableForce == TRUE)
 	{
@@ -839,12 +889,12 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	Outp32( 0x10440000+0x0014, 0x0 );					 		//- DMC.PrechConfig0.tp_en=0x0, port_policy=0x0
 	Outp32( 0x10440000+0x001C, 0xFFFFFFFF );					//- DMC.PrechConfig1 : tp_cnt3=0xFF, tp_cnt2=0xFF, tp_cnt1=0xFF, tp_cnt0=0xFF
 
-	Outp32( 0x10400000+0x0028, 0xFFFF00FF );					//- DMC.PWRDNCONFIG.dsref_cnt=0xFFFF0000
+	Outp32( 0x10400000+0x0028, 0x1FFF000D );					//- DMC.PWRDNCONFIG.dsref_cnt=0xFFFF0000
 	Outp32( 0x10400000+0x0004, 0x28312720 );					//- Set DMC.MEMCONTROL.dsref_en=0x20
 	Outp32( 0x10440000+0x0028, 0xFFFF00FF );					//- DMC.PWRDNCONFIG.dsref_cnt=0xFFFF0000
 	Outp32( 0x10440000+0x0004, 0x28312720 );					//- Set DMC.MEMCONTROL.dsref_en=0x20
 
-	Outp32( 0x10400000+0x0028, 0xFFFF00FF );					//- Set Channel0. DMC.PWRDNCONFIG.dpwrdn_cyc=0xFF
+	Outp32( 0x10400000+0x0028, 0x1FFF000D );					//- Set Channel0. DMC.PWRDNCONFIG.dpwrdn_cyc=0xFF
 	Outp32( 0x10400000+0x0004, 0x28312722 );					//- Set Channel0. DMC.MEMCONTROL.dpwrdn_en=0x2, dpwrdn_type=0x0
 	Outp32( 0x10440000+0x0028, 0xFFFF00FF );					//- Set Channel1. DMC.PWRDNCONFIG.dpwrdn_cyc=0xFF
 	Outp32( 0x10440000+0x0004, 0x28312722 );					//- Set Channel1. DMC.MEMCONTROL.dpwrdn_en=0x2, dpwrdn_type=0x0
