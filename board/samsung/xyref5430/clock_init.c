@@ -462,6 +462,10 @@ void InitCmuForBl(int initial, u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk)
 	blOutp32(0x156e030c, (Inp32(0x156e030c) & ~(1 << 4 | 1 << 8 | 1 << 12 | 1 << 16)));
 	/* CLK_MUX_ENABLE_CPIF1 - PHYCLK_UFS_MPHY_TO_LLI_USER_ENABLE */
 	blOutp32(0x10fc0304, (Inp32(0x10fc0304) & ~(1 << 0)));
+
+	/* disable LLI related clocks */
+	/* CLK_ENABLE_IP_CPIF0 */
+	blOutp32(0x10fc0b00, (Inp32(0x10fc0b00) & ~0xfff));
 }
 
 void EnableDynamicClkGate(void)
