@@ -1573,6 +1573,11 @@ void dram_init_w1(u32 nMEMCLK)
 
 		port=port+1;
 	}
+	//;---------------------------------------------------------------------
+	//;- ctrl_ref set to resolve for bus hang issue
+	//;---------------------------------------------------------------------
+	temp = Inp32(PHY_BASE+0X0030)|(0xf<<1);				//0xf = 4'b1111: Once ctrl_locked and dfi_init_complete are asserted, those won't be deasserted until rst_n is asserted.
+	Outp32(PHY_BASE+0X0030, temp);
 
 	//;---------------------------------------------------------------------
 	//;- CLK Pause enable
