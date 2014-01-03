@@ -33,6 +33,8 @@
 #define CONFIG_CPU_EXYNOS5430		/* which is in a Exynos5430 */
 #define CONFIG_MACH_XYREF5430		/* which is in a XYREF5430 */
 
+#define CONFIG_GPIO_DAT_MASK		/* opertation to mask dat register */
+
 #include <asm/arch/cpu.h>		/* get chip and board defs */
 
 #define CONFIG_ARCH_CPU_INIT
