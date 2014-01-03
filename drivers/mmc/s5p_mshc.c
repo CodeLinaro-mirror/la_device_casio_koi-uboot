@@ -386,8 +386,20 @@ s5p_mshc_send_command(struct mmc *mmc, struct mmc_cmd *cmd,
 
 	mshci_writel(host, flags, MSHCI_CMD);
 
-	/* wait for command complete by busy waiting. */
+	/* wait for clearing start bit */
 	for (i = 0; i < COMMAND_TIMEOUT; i++) {
+		mask = readl(host->ioaddr + MSHCI_CMD);
+		if (!(mask & CMD_STRT_BIT))
+			break;
+	}
+	/* wait for idle state of command FSM */
+	for (; i < COMMAND_TIMEOUT; i++) {
+		mask = readl(host->ioaddr + MSHCI_STATUS);
+		if (!(mask & CMD_FSMSTAT))
+			break;
+	}
+	/* wait for command complete by busy waiting. */
+	for (; i < COMMAND_TIMEOUT; i++) {
 		mask = readl(host->ioaddr + MSHCI_RINTSTS);
 		if (mask & INTMSK_CDONE) {
 			if (!data)
