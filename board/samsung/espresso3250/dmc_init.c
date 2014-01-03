@@ -102,6 +102,48 @@ void DMC_Delay(u32 uFreqMhz, u32 uMicroSec)
 	}
 }
 
+void Check_MRStatus(u32 ch, u32 cs)
+{
+	u32 mr0;
+	u32 resp, temp;
+	u32 loop_cnt = 1000;
+
+	#if 1 // Due to Pega W1 issue of MRR read , mrr_byte [26:25] bit of Memcontrol register must set 0x1 that MR Status Read location 0x1[15:8]
+	temp = Inp32(DMC_BASE+0x0004);
+	temp = temp | (0x1<<25);
+	Outp32(DMC_BASE+0x0004, temp);
+	#endif
+
+	if(cs == 0)				mr0=0x09000000;  // Direct CMD 0x9=MRR(mode register reading), chip=0
+	else					mr0=0x09100000;  // Direct CMD 0x9=MRR(mode register reading), chip=1
+
+	if(ch == 0){
+		do{
+			Outp32(DMC_BASE+0x0010, mr0);
+			resp=Inp32(DMC_BASE+0x0054)&0x1;
+			loop_cnt--;
+
+			if(loop_cnt==0){
+				DMC_Delay(IROM_ARM_CLK, 10);	//- Although DAI is not completed during polling it, end the loop when 10us delay is time over.
+				break;
+			}
+		}while(resp);
+	}
+	else{
+		do{
+			Outp32(DMC_BASE+0x0010, mr0);
+			resp=Inp32(DMC_BASE+0x0054)&0x1;
+			loop_cnt--;
+
+			if(loop_cnt==0){
+				DMC_Delay(IROM_ARM_CLK, 10);	//- Although DAI is not completed during polling it, end the loop when 10us delay is time over.
+				break;
+			}
+		}while(resp);
+	}
+
+	return ;
+}
 
 void set_mem_clock(u32 uMemClk)
 {
@@ -113,9 +155,9 @@ void set_mem_clock(u32 uMemClk)
 	Outp32(0x105C0300, Inp32(0x105C0300) & ~uBits);	// rCLK_SRC_CORE
 
 	// ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
-	if ((uMemClk==533)||(uMemClk==266)||(uMemClk==133))
+	if ((uMemClk==533)||(uMemClk==266))
 		uBits = (1 << 31) | (533 << 16) | (6 << 8) | (2 << 0);	// BPLL=1066MHz(4:328:1), for DREX PHY
-	else if ((uMemClk==400)||(uMemClk==200)||(uMemClk==100)||(uMemClk==50))
+	else if ((uMemClk==400)||(uMemClk==200)||(uMemClk==133)||(uMemClk==100)||(uMemClk==50))
 		uBits = (1 << 31) | (200 << 16) | (3 << 8) | (2 << 0);	// BPLL= 800MHz(13:800:1), for DREX PHY
 	else
 		uBits = (1 << 31) | (200 << 16) | (3 << 8) | (2 << 0);	// BPLL= 800MHz(13:800:1), for DREX PHY
@@ -133,7 +175,10 @@ void set_mem_clock(u32 uMemClk)
 	else if ((uMemClk==266)||(uMemClk==200))
 		// DMC(1/2:27), DPHY(1/2:23), DMC_PRE(1/2:19), COREP(1/2:15), CORED(1/2:11), AUDIOCODEC(1/16:0)
 		uBits = (0 << 27) | (0 << 23) | (1 << 19) | (1 << 15) | (1 << 11) | (3<<0);
-	else if ((uMemClk==133)||(uMemClk==100))
+	else if (uMemClk==133)
+		// DMC(1/2:27), DPHY(1/2:23), DMC_PRE(1/4:19), COREP(1/2:15), CORED(1/2:11), AUDIOCODEC(1/16:0)
+		uBits = (0 << 27) | (0 << 23) | (2 << 19) | (1 << 15) | (1 << 11) | (3<<0);
+	else if (uMemClk==100)
 		// DMC(1/2:27), DPHY(1/2:23), DMC_PRE(1/4:19), COREP(1/2:15), CORED(1/2:11), AUDIOCODEC(1/16:0)
 		uBits = (0 << 27) | (0 << 23) | (3 << 19) | (1 << 15) | (1 << 11) | (3<<0);
 	else if (uMemClk==50)
@@ -210,7 +255,7 @@ void phy_set_bl_rl_wl(u32 mem, u32 clk)  //mem:0=LPDDR3, 1=DDR3, 2 =LPDDR2
 
 	wl=wl&0x1f;
 	wl=wl+1;
-	temp = Inp32(PHY_BASE+0X006c)&0xFFE0FFFF;
+	temp = Inp32(PHY_BASE+0X006c)&0xFFE0000F;
 	temp=temp|(wl<<16);
 	Outp32(PHY_BASE+0X006c, temp);
 }
@@ -1030,7 +1075,10 @@ void dram_init_w1(u32 nMEMCLK)
 	//;-------------------------------------------------------------------------------
 	//;- dmc_term
 	//;-------------------------------------------------------------------------------
-	Outp32(DMC_BASE+0x0018,(Inp32(DMC_BASE+0x0018)|5<<12));
+	temp=Inp32(DMC_BASE+0x0018);
+	temp=temp&0xFFFF1FFF;
+	temp=temp|(0x5<<12);
+	Outp32(DMC_BASE+0x0018,temp);
 
 	//---------------------------------------------------------------------------------
 	//;- Set rd_fetch parameter
@@ -1321,9 +1369,9 @@ void dram_init_w1(u32 nMEMCLK)
 
 			Outp32(DMC_BASE+0X0010, mr63);
 			DMC_Delay(IROM_ARM_CLK, 1); // wait 100ms
+			Check_MRStatus(0,0);
 
 			Outp32(DMC_BASE+0X0010, mr10);
-			DMC_Delay(IROM_ARM_CLK, 1); // wait 100ms
 
 			Outp32(DMC_BASE+0X0010, mr1);
 			Outp32(DMC_BASE+0X0010, mr2);
@@ -1361,7 +1409,7 @@ void dram_init_w1(u32 nMEMCLK)
 
 		//GOSUB ca_deskew_code 0x0						;;- if high freq.
 		//ENTRY &code
-		temp = ((0x0&0xf)<<28)|(0x0<<21)|(0x0<<14)|(0x6<<7)|0x0;
+		temp = ((0x0&0xf)<<28)|(0x0<<21)|(0x0<<14)|(0x0<<7)|0x0;
 		Outp32(PHY_BASE+0X0080, temp);
 
 		temp = ((0x0&0x1)<<31)|(0x0<<24)|(0x0<<17)|(0x0<<10)|(0x0<<3)|(0x0>>4)&0x3;
@@ -1377,11 +1425,11 @@ void dram_init_w1(u32 nMEMCLK)
 		
 		temp = temp|0X20;
 		Outp32(PHY_BASE+0X0030, temp);
-		DMC_Delay(IROM_ARM_CLK, 1000); // wait 1ms
+		//DMC_Delay(IROM_ARM_CLK, 1000); // wait 1ms
 
 		temp =temp|0x40;
 		Outp32(PHY_BASE+0X0030, temp);
-		DMC_Delay(IROM_ARM_CLK, 2000); // wait 1ms
+		//DMC_Delay(IROM_ARM_CLK, 2000); // wait 1ms
 
 		while(temp!=0x5)
 		{
@@ -1445,7 +1493,7 @@ void dram_init_w1(u32 nMEMCLK)
 	//;-------------------------------------------------------------------------------
 		temp = Inp32(DMC_BASE+0X0004);
 		temp=temp&0xFFFFFFFE;
-		temp=temp|0x1;
+		temp=temp|0x0;
 		Outp32(DMC_BASE+0X0004, temp); //MemControl - dynamic_clkstop
 
 		temp = Inp32(DMC_BASE+0X0008);
