@@ -440,7 +440,28 @@ void InitCmuForBl(int initial, u32 uEglClkMhz, u32 uKfcClkMhz, u32 uMphyClk)
 
 		EnableDynamicClkGate();
 	}
-//	OpenConsole();
+
+	/* disable UFS related clocks */
+	/* CLK_ENABLE_IP_FSYS0 - CLK_UFS_ENABLE, CLK_MPHY_ENABLE */
+	blOutp32(0x156e0b00, (Inp32(0x156e0b00) & ~(1 << 14 | 1 << 5)));
+	/* CLK_ENABLE_ACLK_FSYS0 - ACLK_UFS_ENABLE */
+	//blOutp32(0x156e0800, (Inp32(0x156e0800) & ~(1 << 5)));
+	/* CLK_ENABLE_IP_CPIF0 - CLK_UFS_MPHY_ENABLE */
+	blOutp32(0x10fc0b00, (Inp32(0x10fc0b00) & ~(1 << 16)));
+	/* CLK_ENABLE_SCLK_TOP_FSYS - SCLK_UFSUNIPRO_ENABLE */
+	blOutp32(0x10030a10, (Inp32(0x10030a10) & ~(1 << 3)));
+	/* CLK_ENABLE_SCLK_FSYS */
+	blOutp32(0x156e0a00, (Inp32(0x156e0a00) & ~(0xf << 13 | 0x2 << 5)));
+	/* CLK_ENABLE_SCLK_CPIF - SCLK_UFS_MPHY_ENABLE */
+	blOutp32(0x10fc0a00, (Inp32(0x10fc0a00) & ~(1 << 4)));
+	/* CLK_MUX_ENABLE_FSYS0 - SCLK_UFS_PLL_USER_ENABLE */
+	blOutp32(0x156e0300, (Inp32(0x156e0300) & ~(1 << 4)));
+	/* CLK_MUX_ENABLE_FSYS1 - SCLK_UFSUNIPRO_USER_ENABLE */
+	blOutp32(0x156e0304, (Inp32(0x156e0304) & ~(1 << 24)));
+	/* CLK_MUX_ENABLE_FSYS3 */
+	blOutp32(0x156e030c, (Inp32(0x156e030c) & ~(1 << 4 | 1 << 8 | 1 << 12 | 1 << 16)));
+	/* CLK_MUX_ENABLE_CPIF1 - PHYCLK_UFS_MPHY_TO_LLI_USER_ENABLE */
+	blOutp32(0x10fc0304, (Inp32(0x10fc0304) & ~(1 << 0)));
 }
 
 void EnableDynamicClkGate(void)
