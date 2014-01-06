@@ -1531,7 +1531,7 @@ void dram_init_w1(u32 nMEMCLK)
 	//;-------------------------------------------------------------------------------
 		temp = Inp32(DMC_BASE+0X0000); 
 		temp=temp&0xFFFFFF3F;
-		temp=temp|(0x0<<6);			   // 0x0 = Use programmed ctrl_pd
+		temp=temp|(0x2<<6);			   // 0x2 = Automatic control for ctrl_pd in none read state,
 		Outp32(DMC_BASE+0X0000, temp); //"Set DREX0.ConControl.io_pd_con=&pd"
 
 	//;---------------------------------------------------------------------------------
