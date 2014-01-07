@@ -331,6 +331,9 @@ void Issuing_Optinal_DirectCMD(u32 mem_ds, u32 odt)
 int Init_Mem(u32 mem_ds, u32 odt)
 {
 	int re;
+	u32 sw_n_warm_reset;
+
+	sw_n_warm_reset=(Inp32(0x105C0404)>>28)&0x3;				//- RESETSTATE(0x105C_0404) : [29]=SWRST,  [28]=WRESET
 
 	//*** Setting Memory Driver Strength & ODT Termination ***
 	//---------------------------------------------------------------
@@ -349,7 +352,8 @@ int Init_Mem(u32 mem_ds, u32 odt)
 	//- Selection of Memory Option : DS -> 0x2,   ODT Termination -> 0x0
 
 	re=Issuing_Basic_DirectCMD();							//- Issuing DirectCMD for CHx, CSx
-	Issuing_Optinal_DirectCMD(mem_ds,odt);					//- Setting Memory Driver Strength(MR3) & ODT Termination(MR11)
+	if (!sw_n_warm_reset)
+		Issuing_Optinal_DirectCMD(mem_ds,odt);					//- Setting Memory Driver Strength(MR3) & ODT Termination(MR11)
 
 	return re;
 }
