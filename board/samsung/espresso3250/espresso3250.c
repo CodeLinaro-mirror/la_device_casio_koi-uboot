@@ -212,13 +212,13 @@ int board_mmc_init(bd_t *bis)
 #endif
 	}
 	else {
-#ifdef USE_MMC0
-		set_mmc_clk(PERIPH_ID_SDMMC0, 0);
-		err = s5p_mmc_init(PERIPH_ID_SDMMC0, 8);
-#endif
 #ifdef USE_MMC2
 		set_mmc_clk(PERIPH_ID_SDMMC2, 0);
 		err = s5p_mmc_init(PERIPH_ID_SDMMC2, 4);
+#endif
+#ifdef USE_MMC0
+		set_mmc_clk(PERIPH_ID_SDMMC0, 0);
+		err = s5p_mmc_init(PERIPH_ID_SDMMC0, 8);
 #endif
 	}
 
