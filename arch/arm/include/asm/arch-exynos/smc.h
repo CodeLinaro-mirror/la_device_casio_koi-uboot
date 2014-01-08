@@ -86,6 +86,12 @@ typedef struct spi_sf_dev {
 	u8	*read_buff;
 } spi_sf_t;
 
+typedef struct usb_dev {
+	/* for USB */
+	u32	base_addr;
+	u32	*read_buffer;
+} usb_t;
+
 /* boot device */
 typedef union boot_device_u {
 	sdmmc_t 	sdmmc;
@@ -93,6 +99,7 @@ typedef union boot_device_u {
 	sata_t		sata;
 	sfmc_t		sfmc;
 	spi_sf_t	spi_sf;
+	usb_t		usb;
 } boot_device_t;
 
 typedef struct ld_image_info {
