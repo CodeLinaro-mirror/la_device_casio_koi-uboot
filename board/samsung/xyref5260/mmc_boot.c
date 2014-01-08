@@ -31,7 +31,8 @@
 #include "setup.h"
 
 /* 1st_dev: eMMC, 2nd_dev: SD/MMC */
-#define SDMMC_SECOND_DEV	0x29
+#define SDMMC_SECOND_DEV	0x10
+#define USB_SECOND_DEV		0x0
 #define SECOND_BOOT_MODE	0xFEED0002
 #define UBOOT			0x1
 #define TZSW			0x2
@@ -42,13 +43,16 @@
 static int find_second_boot_dev(void)
 {
 	struct exynos5260_power *pmu = (struct exynos5260_power *)EXYNOS5260_POWER_BASE;
-	unsigned int om_status =  readl(&pmu->om_stat) & 0x3f;
+	unsigned int om_status =  readl(&pmu->om_stat) & 0x12;
 
-	writel(0x1, CONFIG_SECONDARY_BOOT_INFORM_BASE);
 
-	if (om_status == SDMMC_SECOND_DEV)
-	    return BOOT_SEC_DEV;
-	else
+	if (om_status == SDMMC_SECOND_DEV) {
+		writel(0x1, CONFIG_SECONDARY_BOOT_INFORM_BASE);
+		return BOOT_SEC_DEV;
+	} else if (om_status == USB_SECOND_DEV) {
+		writel(0x2, CONFIG_SECONDARY_BOOT_INFORM_BASE);
+		return BOOT_USB;
+	} else
 	    return -1;
 }
 
@@ -61,6 +65,9 @@ static unsigned int device(unsigned int boot_dev)
 		break;
 	case BOOT_EMMC_4_4:
 		boot_dev = EMMC;
+		break;
+	case BOOT_USB:
+		boot_dev = USB;
 		break;
 	default:
 		while(1);

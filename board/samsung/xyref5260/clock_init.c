@@ -229,11 +229,6 @@ void system_clock_init()
 	writel(0x0, &clk_top->clk_mux_sel_top_bus);
 	check_mux_stat(&clk_top->clk_mux_stat_top_bus, 0x11111111);
 
-	/* CMU FSYS */
-	/* Step1. turn off pll fout */
-	writel(0x0, &clk_fsys->clk_mux_sel_fsys1);
-	check_mux_stat(&clk_fsys->clk_mux_stat_fsys1, 0x00011111);
-
 	/* Turn on pll fout */
 	/* CMU_EGL */
 	writel(0x11, &clk_egl->clk_mux_sel_egl);

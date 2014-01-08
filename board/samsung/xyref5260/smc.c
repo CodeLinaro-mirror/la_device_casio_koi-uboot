@@ -63,6 +63,11 @@ unsigned int load_uboot_image(u32 boot_device)
 		info_image->bootdev.emmc.blkcnt =  MOVI_UBOOT_BLKCNT;
 		info_image->bootdev.emmc.base_addr = CONFIG_PHY_UBOOT_BASE;
 
+	} else if (boot_device == USB) {
+
+		info_image->bootdev.usb.base_addr = CONFIG_PHY_UBOOT_BASE;
+		info_image->bootdev.usb.read_buffer = CONFIG_PHY_IRAM_NS_BASE + 0x800;
+
 	}
 
 	info_image->image_base_addr = CONFIG_PHY_UBOOT_BASE;
@@ -114,6 +119,14 @@ unsigned int coldboot(u32 boot_device)
 
 		info_image->bootdev.emmc.blkcnt =  MOVI_TZSW_BLKCNT;
 		info_image->bootdev.emmc.base_addr = CONFIG_PHY_TZSW_BASE;
+
+	} else if (boot_device == USB) {
+
+		__attribute__((noreturn)) void (*uboot)(void);
+
+		/* Jump to U-Boot image */
+		uboot = (void *)CONFIG_SYS_TEXT_BASE;
+		(*uboot)();
 
 	}
 

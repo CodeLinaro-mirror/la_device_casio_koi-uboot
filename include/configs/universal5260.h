@@ -269,7 +269,7 @@
 #define CONFIG_BOOTCOMMAND	"movi read kernel 0 20008000;movi read rootfs 0 22000000 100000;bootz 20008000 22000000"
 #endif
 
-#define CONFIG_RECOVERYCOMMAND	\
+#define CONFIG_RECOVERYCOMMAND_SDMMC	\
 		"emmc partition 0 10 0;"	\
 		"mmc erase user 0 1072 1;"	\
 		"movi r f 1 40000000;emmc open 0;movi w z f 0 40000000;emmc close 0;"	\
@@ -277,6 +277,9 @@
 		"movi r u 1 40000000;emmc open 0;movi w z u 0 40000000;emmc close 0;"	\
 		"movi r t 1 40000000;emmc open 0;movi w z t 0 40000000;emmc close 0;"	\
 		"reset"
+
+#define CONFIG_RECOVERYCOMMAND_USB	\
+		"fastboot"
 
 /* Configuration for factory reset mode */
 #define CONFIG_FACTORY_RESET_MODE       0xf

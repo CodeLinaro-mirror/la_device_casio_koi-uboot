@@ -373,9 +373,13 @@ int board_late_init(void)
 	u32 second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
 
 	if (second_boot_info == 1) {
-		printf("###Recovery Mode###\n");
+		printf("###Recovery Mode(SDMMC)###\n");
 		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
-		setenv("bootcmd", CONFIG_RECOVERYCOMMAND);
+		setenv("bootcmd", CONFIG_RECOVERYCOMMAND_SDMMC);
+	} else if (second_boot_info == 2) {
+		printf("###Recovery Mode(USB)###\n");
+		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
+		setenv("bootcmd", CONFIG_RECOVERYCOMMAND_USB);
 	}
 #endif
 
