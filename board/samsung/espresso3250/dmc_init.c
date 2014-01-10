@@ -1224,14 +1224,14 @@ void dram_init_w1(u32 nMEMCLK)
 	if (nMEMCLK==400)
 		{
 		rfcpb=(12<<8)|(12<<0);
-		row_param=0x1A255349;
+		row_param=0x1A35538A;
 		data_param=0x23200539;
 		power_param=0x281C0225;
 		}
 	else if (nMEMCLK==533)
 		{
 		rfcpb=(16<<8)|(16<<0);
-		row_param=0x2336644C;
+		row_param=0x2347648D;
 		data_param=0x24200539;
 		power_param=0x38260225;
 		}
@@ -1242,7 +1242,6 @@ void dram_init_w1(u32 nMEMCLK)
 		Outp32(DMC_BASE+0X00e4, row_param);
 		Outp32(DMC_BASE+0X00e8, data_param);
 		Outp32(DMC_BASE+0X00ec, power_param);
-		Outp32(DMC_BASE+0X0044, 0x00002270);
 
 		//;---------------------------------------------------------------------------------
 		//;- low frequency operation
