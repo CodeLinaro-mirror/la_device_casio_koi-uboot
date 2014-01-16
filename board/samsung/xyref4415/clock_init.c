@@ -32,12 +32,6 @@
 #include "setup.h"
 #include "cmu.h"
 
-#define ASS_CLK_SRC		(0x03810000)
-#define ASS_CLK_DIV		(0x03810004)
-#define DIV_UNSTABLE		(0x1)
-#define DIV_DMCP_OFFSET		(16)
-#define MUX_G2D_ACP_SEL_OFFSET	(28)
-#define PLL_ENABLE		(31)
 #define Outp32(addr, data) (*(volatile u32 *)(addr) = (data))
 #define Inp32(addr) ((*(volatile u32 *)(addr)))
 
@@ -47,6 +41,13 @@ void CMU_Delay(int msec)
 	for(;msec > 0; msec--);
 		for(i=0; i<1000; i++) ;
 }
+
+
+
+
+
+
+
 
 void CMU_SetMuxDiv_LRBUS(void)
 {
@@ -168,8 +169,14 @@ void CMU_SetMuxDiv_DMC(void)
 	Outp32(rCLK_SRC_DMC, uBits);											// 0x105c0300
 	// BPLL_PRE(1/2:30),DPHY(0:8) => Fixed
 	// DMC(1/2:27), DMC_PRE(1/1:19), COREP(1/2:15), CORED(1/2:11), MPLL_PRE(1/1:8)
-	uBits = (4 << 27) | (1 << 23) | (3 << 19) | (1 << 15) | (1 << 11) | (0 << 8);					//DMC  :: 1066Mhz => 53MHz
-	//uBits = (4 << 27) | (1 << 23) | (3 << 19) | (1 << 15) | (1 << 11) | (0 << 8);		//DMC  :: 1066Mhz => MHz
+	//uBits = (4 << 27) | (1 << 23) | (3 << 19) | (1 << 15) | (1 << 11) | (0 << 8);		// DMC [PLL/20]
+																						// - 1266Mhz => 63.3MHz
+																						// - 1066Mhz => 53.3MHz
+	//Temp for MIF L0 667 Test
+	uBits = (5 << 27) | (1 << 23) | (3 << 19) | (1 << 15) | (1 << 11) | (0 << 8);		// DMC [PLL/24]
+																						// - 1334Mhz => 55.58MHz
+																						// - 1066Mhz => 44.42MHz
+
 
 	Outp32(rCLK_DIV_DMC1, uBits);	// 0x105C0504
 }
@@ -181,27 +188,14 @@ void CMU_SetMuxDiv_ACP(void)
 {
 	volatile u32 uBits;
 
-#if 0 //Carmen Evt0, Do not set in Evt1
-	// ¡Ú Set CMU_CORE_R, MUX & DIV
-	// G2D_ACP(0:28), G2D_ACP_1(1:24), G2D_ACP_0(0:20) PWI(0:16), MPLL_USER(1:13), BPLL_USER(1:11), CORE_BUS(0:4)
-	uBits = (0 << 28) | (1 << 24) | (0 << 20) | (1 << 16) | (1 << 13) | (1 << 11) | (0 << 4);
-	Outp32(0x10450300, uBits);											// rCLK_SRC_CORE_R
-
-	// DMC_PRE(1/1:20), COREP(1/2:16), CORED(1/2:12), DMC(1/2:8), ACP_PCLK(1/2:4), ACP(1/4:0)
-	uBits = (0 << 20) | (1 << 16) | (1 << 12) | (1 << 8) | (1 << 4) | (3 << 0);
-	Outp32(0x10450500, uBits);											// rCLK_DIV_CORE_R0
-#else // Hudson
-
 	// ¡Ú Set CMU_CORE_R, MUX & DIV
 	// G2D_ACP(0:28), G2D_ACP_1(1:24), G2D_ACP_0(0:20) PWI(0:16), MPLL_USER(1:13), BPLL_USER(1:11), CORE_BUS(0:4)
 	uBits = (0 << 28) | (1 << 24) | (0 << 20) | (1 << 16) | (1 << 13) | (1 << 11) | (0 << 4);
 	Outp32(rCLK_SRC_ACP, uBits);										// 0x10450300
 	
-
 	// COREP(1/2:16), CORED(1/2:12), DMC(1/2:8), ACP_PCLK(1/2:4), ACP(1/4:0)
 	uBits = (1 << 16) | (1 << 12) | (1 << 8) | (1 << 4) | (3 << 0);
 	Outp32(rCLK_DIV_ACP0, uBits);										// 0x10450500		
-#endif
 
 	// PWI(1/1:5), G2D_ACP(1/4:0)
 	uBits = (0 << 5) | (3 << 0);
@@ -242,6 +236,16 @@ void CMU_SetMuxDiv_TOP_Sub(void)
 	//MFC(0:8), MFC_1(1:4), MFC_0(0:0), 	// - MPLL(MFC)
 	uBits = (0<<8)|(1<<4)|(0<<0);
 	Outp32(rCLK_SRC_MFC, uBits);				// 0x1003C228
+
+
+	//ACLK_ISP0_300(1:8), USER_MUX_ACLK_ISP0_400(1:4), USER_MUX_ACLK_ISP0_300(1:0), ; - rCLK_SRC_ISP0_T
+	uBits=(0<<8)|(1<<4)|(1<<0);
+	Outp32(rCLK_SRC_ISP0_T, uBits); 			// 0x1003C25c
+
+	//ACLK_ISP1_300(1:4), USER_MUX_ACLK_ISP1_300(0:0),		; - rCLK_SRC_ISP1_T
+	uBits=(1<<4)|(1<<0);
+	Outp32(rCLK_SRC_ISP1_T, uBits); 			// 0x1003C260
+
 
 
 	//CAM, LCD0,ISP CLK SRC  ????????????????????????
@@ -311,7 +315,20 @@ void CMU_SetMuxDiv_TOP_Sub(void)
 	// UFS_UNIPRO(1/16:0)
 	uBits = (15 << 0);
 	Outp32(rCLK_DIV_FSYS3, uBits);				// 0x1003C54C
+
+
+	//ACLK_ISP1_300(1/3:16) TSADC_ISP_B(1/5:8), TSADC_ISP_A(1/4:0)
+	uBits=(2<<16)|(4<<8)|(3<<0);
+	Outp32(rCLK_DIV_ISP1_T, uBits);				// 0x1003C56c
+
+	//ACLK_ISP0_300(1/16:0)
+	uBits=(0<<0);
+	Outp32(rCLK_DIV_ISP0_T, uBits);				// 0x1003C570
+
 }
+
+
+
 
 void CMU_Init(u32 nARMCLK)
 {
@@ -452,7 +469,8 @@ void CMU_Init(u32 nARMCLK)
 	uBits = (2 << 4);
 	Outp32(rMPLL_CON2, uBits);		// 0x105C0110
 
-	uBits = (1 << 31) | (200 << 16) | (3 << 8) | (1 << 0);	// MPLL=800MHz(3:200:1)
+//	uBits = (1 << 31) | (200 << 16) | (3 << 8) | (1 << 0);	// MPLL=800MHz(3:200:1)
+	uBits = (1 << 31) | (275 << 16) | (4 << 8) | (1 << 0);	// MPLL=825MHz(4:275:1)
 	Outp32(rMPLL_CON0, uBits);		// 0x105C0108
 	while ((Inp32(rMPLL_CON0) & (1 << 29)) == 0);
 
@@ -467,9 +485,12 @@ void CMU_Init(u32 nARMCLK)
 	uBits = (2 << 4);
 	Outp32(rBPLL_CON2, uBits);		// 0x105C0220
 
-	// ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
+	// ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0) ... Set Max Value, Clock is on Div
 	//uBits = (1 << 31) | (533 << 16) | (6 << 8) | (0 << 0);	// BPLL=2132MHz(6:533:0)
-	uBits = (1 << 31) | (533 << 16) | (6 << 8) | (1 << 0);	// BPLL=1066MHz(6:533:1)  cf.BPLL=533MHz(6:533:2)
+	uBits = (1 << 31) | (362 << 16) | (4 << 8) | (1 << 0);	// BPLL= 10864MHz(4:362:1) //543
+	//uBits = (1 << 31) | (667 << 16) | (12 << 8) | (0 << 0);	// BPLL=1334MHz(12:667:0) //667
+	//uBits = (1 << 31) | (211 << 16) | (4 << 8) | (0 << 0);	// BPLL=1266MHz(4:211:0) //633
+	//uBits = (1 << 31) | (533 << 16) | (6 << 8) | (1 << 0);	// BPLL=1066MHz(6:533:1)
 	//uBits = (1 << 31) | (220 << 16) | (3 << 8) | (1 << 0);	// BPLL=880MHz(6:533:1)
 	//	uBits = (1 << 31) | (200 << 16) | (3 << 8) | (1 << 0);	// BPLL= 800MHz(3:200:1)
 	Outp32(rBPLL_CON0, uBits);		// 0x105C0218
@@ -573,6 +594,108 @@ void CMU_Init(u32 nARMCLK)
 	uBits = (1<<28)|(1<<16);
 	Outp32(rCLK_SRC_TOP1, Inp32(rCLK_SRC_TOP1) | uBits);	// rCLK_SRC_TOP1
 	
+}
+
+void CMU_InitForMif(u32 uMemClk)
+{
+	volatile u32 uBits,uTemp;
+
+	// SCLK_DMC clock change to high
+	// BPLL_PRE(1/2:30),DPHY(0:8) => Fixed
+	// DMC(1/2:27), DMC_PHY(1/2:23),  DMC_PRE(1/1:19), COREP(1/2:15), CORED(1/2:11), MPLL_PRE(1/1:8)
+	uBits = (1 << 27) | (1 << 23) | (0 << 19) | (1 << 15) | (1 << 11) | (0 << 8);		// DMC Up to Working Clock
+	Outp32(rCLK_DIV_DMC1, uBits);	// 0x105C0504
+
+	if (uMemClk <= 667)
+	{
+		//;DPHY clock gating for DLL lock
+		//&uBits=(0.<<3.)|(0.<<2.)|(3.<<0.);	; [3:2]SCLK_DPHY0,1 clock gating,[1:0]RSVD 0x3
+		//GOSUB write 0x105C0800 &uBits  ;"SCLK_DPHY0,1 gating"
+		uBits=(0<<3)|(0<<2)|(3<<0);      // [3:2]SCLK_DPHY0,1 clock gating,[1:0]RSVD 0x3
+		Outp32(rCLK_GATE_SCLK_DMC, uBits);	// 0x105C0504
+
+		//;BPLL -> MPLL mux change
+		//GOSUB read 0x105C0300
+		//ENTRY &clk_src_dmc
+		//&temp=&clk_src_dmc&(~(0x1<<4)) ; [4]0:SCLKMPLL_IN, 1: SCLKBPLL_IN
+		uTemp= Inp32(rCLK_SRC_DMC);
+		uBits=uTemp &(~(0x1<<4)) ;  //[4]0:SCLKMPLL_IN, 1: SCLKBPLL_IN
+		Outp32(rCLK_SRC_DMC, uBits);	// 0x105C0504
+
+		if (uMemClk==667)
+		{
+			//; ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
+			uBits=(1<<31)|(667<<16)|(12<<8)|(0<<0);	//; BPLL=1334MHz(12:667:0), for DMC,DREX PHY
+		}
+		else if (uMemClk==633)
+		{
+			//; ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
+			uBits=(1<<31)|(211<<16)|(4<<8)|(0<<0);	//; BPLL=1266MHz(4:211:0), for DMC,DREX PHY
+		}
+		else if (uMemClk==543)
+		{
+			//; ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
+			//&uBits=(1.<<31.)|(362.<<16.)|(4.<<8.)|(1.<<0.);	; BPLL=1086MHz(4:362:1), for DMC,DREX PHY
+			uBits=(1<<31)|(362<<16)|(4<<8)|(1<<0);	//; BPLL=1086MHz(4:362:1), for DMC,DREX PHY
+		}
+		else if (uMemClk==480)
+		{
+			//; ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
+			//&uBits=(1.<<31.)|(320.<<16.)|(4.<<8.)|(1.<<0.);	; BPLL=960MHz(4:320:1) for DMC,DREX PHY
+			uBits=(1<<31)|(320<<16)|(4<<8)|(1<<0);	//; BPLL=960MHz(4:320:1) for DMC,DREX PHY
+		}
+		else if (uMemClk==410)
+		{
+			//; ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
+			//&uBits=(1.<<31.)|(205.<<16.)|(3.<<8.)|(1.<<0.);	; BPLL=820MHz(3:205:1) for DMC,DREX PHY
+			uBits=(1<<31)|(205<<16)|(3<<8)|(1<<0);	//; BPLL=820MHz(3:205:1) for DMC,DREX PHY
+		}
+		else if (uMemClk==275)
+		{
+			//; ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
+			//&uBits=(1.<<31.)|(275.<<16.)|(3.<<8.)|(2.<<0.); ; BPLL=550MHz(3:275:2) for DMC,DREX PHY
+			uBits=(1<<31)|(275<<16)|(3<<8)|(2<<0); // ; BPLL=550MHz(3:275:2) for DMC,DREX PHY
+		}
+		else if (uMemClk==206)
+		{
+			//; ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
+			//&uBits=(1.<<31.)|(206.<<16.)|(3.<<8.)|(2.<<0.); ; BPLL=412MHz(3:206:2) for DMC,DREX PHY
+			uBits=(1<<31)|(206<<16)|(3<<8)|(2<<0); // ; BPLL=412MHz(3:206:2) for DMC,DREX PHY
+		}
+		else if (uMemClk==165)
+		{
+			//; ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
+			//&uBits=(1.<<31.)|(220.<<16.)|(4.<<8.)|(2.<<0.);	; BPLL=330MHz(4:220:2) for DMC,DREX PHY
+			uBits=(1<<31)|(220<<16)|(4<<8)|(2<<0);	// ; BPLL=330MHz(4:220:2) for DMC,DREX PHY
+		}
+		else if (uMemClk==138)
+		{
+			//; ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
+			//&uBits=(1.<<31.)|(368.<<16.)|(4.<<8.)|(3.<<0.);	; BPLL=276MHz(4:368:3) for DMC,DREX PHY
+			uBits=(1<<31)|(368<<16)|(4<<8)|(3<<0);//	; BPLL=276MHz(4:368:3) for DMC,DREX PHY
+		}
+		else
+		{
+			//; ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
+			//&uBits=(1.<<31.)|(368.<<16.)|(4.<<8.)|(3.<<0.);	; BPLL=276MHz(4:368:3) for DMC,DREX PHY
+			uBits=(1<<31)|(368<<16)|(4<<8)|(3<<0);//	; BPLL=276MHz(4:368:3) for DMC,DREX PHY
+		}
+
+		//GOSUB write 0x105C0218 &uBits ;"rBPLL_CON0"
+		//GOSUB Waiting 0.3s
+		Outp32(rBPLL_CON0,uBits);
+		CMU_Delay(0x30000);
+
+		//;MPLL -> BPLL mux change
+		//GOSUB read 0x105C0300
+		//ENTRY &clk_src_dmc
+		//&temp=&clk_src_dmc|((0x1<<4)) ; [4]0:SCLKMPLL_IN, 1: SCLKBPLL_IN
+		uTemp= Inp32(rCLK_SRC_DMC);
+		uBits=uTemp |((0x1<<4)) ;  //[4]0:SCLKMPLL_IN, 1: SCLKBPLL_IN
+		Outp32(rCLK_SRC_DMC, uBits);	// 0x105C0504
+
+	}
+
 }
 
 void system_clock_init(void)

@@ -39,79 +39,8 @@ typedef int BOOT_STAT;
 #define PHY1_BASE 0x10610000
 #define Outp32(addr, data) (*(volatile u32 *)(addr) = (data))
 #define Inp32(addr) ((*(volatile u32 *)(addr)))
-
-void CMU_InitForMif(u32 uMemClk)
-{
-	volatile u32 uBits;
-	volatile u32 uPDiv; 
-
-
-	//Set PLL locktime P=3 
-	//uBits = ((270*3) << 0);
-	//Outp32(0x105C0118, uBits);			// rBPLL_LOCK(*Manual)
-	//CMU_SetPllLockTime(SYSC_BPLL, 6);
-
-	//Turn Off BPLL
-	//BPLL
-	uBits = (1<<10);
-	Outp32(rCLK_SRC_DMC, Inp32(rCLK_SRC_DMC) & ~uBits);	// rCLK_SRC_DMC
-
-
-	// ¡Ú Setting BPLL [P,M,S]
-	// ¡Ú Setting BPLL [P,M,S]
-	uBits = (1 << 23) | (1 << 21) | (3 << 14) | (3 << 12) | (3 << 10);
-	Outp32(rBPLL_CON1, uBits);		// 0x105C021C
-
-	uBits = (2 << 4);
-	Outp32(rBPLL_CON2, uBits);		// 0x105C0220
-
-
-	// ENABLE(1:31), MDIV(m:16), PDIV(p:8), SDIV(s:0)
-	if(uMemClk == 667)
-	{
-		uPDiv = 6;		
-		uBits = (1 << 31) | (533 << 16) | (uPDiv << 8) | (0 << 0);	// BPLL=2132MHz(6:533:0)
-	}		
-	else if(uMemClk == 533)
-	{
-		uPDiv = 6;		
-		uBits = (1 << 31) | (533 << 16) | (uPDiv << 8) | (1 << 0);	// BPLL=1066MHz(6:533:1)  cf.BPLL=533MHz(6:533:2)
-	}		
-	else if(uMemClk == 440)
-	{
-		uPDiv = 3;		
-		uBits = (1 << 31) | (220 << 16) | (uPDiv << 8) | (1 << 0);	// BPLL=880MHz(6:533:1)
-	}		
-	else //if(uMemClk == 400)	
-	{
-		uPDiv = 3;		
-		uBits = (1 << 31) | (200 << 16) | (uPDiv << 8) | (1 << 0);	// BPLL= 800MHz(3:200:1)
-	}	
-
-	//CMU_SetPllLockTime(SYSC_BPLL,uPDiv); 	
-	Outp32(rBPLL_CON0, uBits);		// 0x105C0218
-
-	while ((Inp32(rBPLL_CON0) & (1 << 29)) == 0);
-
-
-	// ¡Ú Set CMU_CORE_L, MUX & DIV
-	// ¡Ú Set CMU_CORE_L, MUX & DIV
-	// MPLL(0:12), BPLL(0:10), DPHY(0:8), DMC_BUS(0:4)
-	uBits = (1 << 12) | (0 << 10) | (1 << 8) | (1 << 4);		// use BPLL_IN source for DPHY,DMC in Hudson
-	Outp32(rCLK_SRC_DMC, uBits);											// 0x105c0300
-	
-	// BPLL_PRE(1/2:30),DPHY(0:8) => Fixed
-	// DMC(1/2:27), DMC_PRE(1/1:19), COREP(1/2:15), CORED(1/2:11), MPLL_PRE(1/1:8)
-	uBits = (0 << 27) | (1 << 23 ) | (1 << 19) | (1 << 15) | (1 << 11) | (0 << 8);	//533MHz
-	Outp32(rCLK_DIV_DMC1, uBits);	// 0x105C0504
-
-	// BPLL
-	uBits = (1<<10);
-	Outp32(rCLK_SRC_DMC, Inp32(rCLK_SRC_DMC) | uBits);	// rCLK_SRC_DMC
-
-
-}
-
+#define SetBits(uAddr, uBaseBit, uMaskValue, uSetValue) \
+    Outp32(uAddr, (Inp32(uAddr) & ~((uMaskValue)<<(uBaseBit))) | (((uMaskValue)&(uSetValue))<<(uBaseBit)))
 
 //----------------------------------------------------------------------------
 //
@@ -129,27 +58,28 @@ void DMC_Delay(int msec)
 
 void InitDMC(u32 MemClk, BOOT_STAT eRstStat)
 {
+	u32 utemp;
 
 	//Outp32(0x105c0504, 546867200.);
 	Outp32(0x106F0000+0x0024, 0x00000003);
 	Outp32(0x10600000+0x0000, 0x17023A00);
 	Outp32(0x10610000+0x0000, 0x17023A00);
-	Outp32(0x10600000+0x00AC, 0x80a);
-	Outp32(0x10610000+0x00AC, 0x80a);
+	Outp32(0x10600000+0x00AC, 0x809);
+	Outp32(0x10610000+0x00AC, 0x809);
 	Outp32(0x10600000+0x0004, 0x09210001);
 	Outp32(0x10610000+0x0004, 0x09210001);
 	Outp32(0x10600000+0x000C, 0x00210842);
 	Outp32(0x10610000+0x000C, 0x00210842);
 	Outp32(0x10600000+0x0038, 0x001F000F);
 	Outp32(0x10610000+0x0038, 0x001F000F);
-	Outp32(0x10600000+0x0040, 0x0F080300);
-	Outp32(0x10610000+0x0040, 0x0F080300);
-	Outp32(0x10600000+0x0040, 0x0F080302);
-	Outp32(0x10610000+0x0040, 0x0F080302);
-	Outp32(0x10600000+0x0040, 0x0F080300);
-	Outp32(0x10610000+0x0040, 0x0F080300);
-	Outp32(0x10600000+0x0030, 0x10100050);
-	Outp32(0x10610000+0x0030, 0x10100050);
+	Outp32(0x10600000+0x0040, 0x0F0C0308);
+	Outp32(0x10610000+0x0040, 0x0F0C0308);
+	Outp32(0x10600000+0x0040, 0x0F0C030a);
+	Outp32(0x10610000+0x0040, 0x0F0C030a);
+	Outp32(0x10600000+0x0048, 0x1E9);
+	Outp32(0x10610000+0x0048, 0x1E9);
+	Outp32(0x10600000+0x0040, 0x0F0C0308);
+	Outp32(0x10610000+0x0040, 0x0F0C0308);
 	Outp32(0x106F0000+0x0018, 0x00003000);
 	Outp32(0x106F0000+0x0000, 0x1FFF1008);
 		DMC_Delay(0x10000); //- GOSUB Waiting 100ms
@@ -170,11 +100,16 @@ void InitDMC(u32 MemClk, BOOT_STAT eRstStat)
 	Outp32(0x106F0000+0x010C, 0x004007c0);
 	Outp32(0x106F0000+0x0014, 0xFF000000);
 	Outp32(0x106F0000+0x0028, 0xFFFF00FF);
-	Outp32(0x106F0000+0x0030, 0x0000005d);
+
+	Outp32(0x106F0000+0x0030, 0x5d); // normal = 0x5d, half = 0x2e
+
 	Outp32(0x106F0000+0x0034, 0x2C46450C);
 	Outp32(0x106F0000+0x0038, 0x3530460A);
 	Outp32(0x106F0000+0x003C, 0x442F0335);
-	Outp32(0x106F0000+0x00F0, 0x000000007);
+	Outp32(0x106F0000+0x0034, 0x2446648D);
+	Outp32(0x106F0000+0x0038, 0x35302509);
+	Outp32(0x106F0000+0x003C, 0x38270335);
+	Outp32(0x106F0000+0x00F0, 0x00000007);
 
 	if (eRstStat ==nRESET)
 	{
@@ -184,19 +119,9 @@ void InitDMC(u32 MemClk, BOOT_STAT eRstStat)
 			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
 		Outp32(0x106F0000+0x0010, 0x00010BFC);
 			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
-		Outp32(0x106F0000+0x0010, 0x0000050c);
-		Outp32(0x106F0000+0x0010, 0x00000820);
-		Outp32(0x106F0000+0x0010, 0x00000C08);
-			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
-		Outp32(0x106F0000+0x0010, 0x07100000);
-			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
-		Outp32(0x106F0000+0x0010, 0x00171C00);
-			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
-		Outp32(0x106F0000+0x0010, 0x00110BFC);
-			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
-		Outp32(0x106F0000+0x0010, 0x0010050c);
-		Outp32(0x106F0000+0x0010, 0x00100820);
-		Outp32(0x106F0000+0x0010, 0x00100C08);
+		Outp32(0x106F0000+0x0010, 0x0000050C);
+		Outp32(0x106F0000+0x0010, 0x0000085C);
+		Outp32(0x106F0000+0x0010, 0x00000C04);
 			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
 		Outp32(0x106F0000+0x0010, 0x17000000);
 			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
@@ -204,25 +129,56 @@ void InitDMC(u32 MemClk, BOOT_STAT eRstStat)
 			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
 		Outp32(0x106F0000+0x0010, 0x10010BFC);
 			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
-		Outp32(0x106F0000+0x0010, 0x1000050c);
-		Outp32(0x106F0000+0x0010, 0x10000820);
-		Outp32(0x106F0000+0x0010, 0x10000C08);
+		Outp32(0x106F0000+0x0010, 0x1000050C);
+		Outp32(0x106F0000+0x0010, 0x1000085C);
+		Outp32(0x106F0000+0x0010, 0x10000C04);
 			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
-		Outp32(0x106F0000+0x0010, 0x17100000);
-			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
-		Outp32(0x106F0000+0x0010, 0x10171C00);
-			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
-		Outp32(0x106F0000+0x0010, 0x10110BFC);
-			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
-		Outp32(0x106F0000+0x0010, 0x1010050c);
-		Outp32(0x106F0000+0x0010, 0x10100820);
-		Outp32(0x106F0000+0x0010, 0x10100C08);
-			DMC_Delay(0x10000); //- GOSUB Waiting 100ms
-
 	}
 
-	//Outp32(0x105c0504, 8947712.);
+	Outp32(0x10600000+0x0030, 0x10107f10);
+	Outp32(0x10610000+0x0030, 0x10107f10);
+	Outp32(0x10600000+0x0030, 0x10107f30);
+	Outp32(0x10610000+0x0030, 0x10107f30);
+	Outp32(0x10600000+0x0030, 0x10107f70);
+	Outp32(0x10610000+0x0030, 0x10107f70);
+
+	while(1)
+	{
+        if(Inp32(0x10600034)&0x5==0x5)
+		break;
+	}
+
+	#if 0
+		utemp = (Inp32(0x10600000+0x0034)>>10)&0x7f; //forcing value
+		Outp32(0x10600000+0x0030, Inp32(0x10600000+0x0030)&(~(0x7f<<8))|(utemp<<8));
+		Outp32(0x10600000+0x0030, Inp32(0x10600000+0x0030)&(~(0x1<<5))); //forcing value
+	#endif
+
+	Outp32(0x10610000+0x0030, 0x10107f10);
+	Outp32(0x10610000+0x0030, 0x10107f30);
+	Outp32(0x10610000+0x0030, 0x10107f70);
+
+	while(1)
+	{
+        if(Inp32(0x10610034)&0x5==0x5)
+		break;
+	}
+
+	#if 0
+		utemp = (Inp32(0x10610000+0x0034)>>10)&0x7f; //forcing value
+		Outp32(0x10610000+0x0030, Inp32(0x10610000+0x0030)&(~(0x7f<<8))|(utemp<<8));
+		Outp32(0x10610000+0x0030, Inp32(0x10610000+0x0030)&(~(0x1<<5))); //forcing value
+	#endif
+
+	//---------------- clock change
+	//Outp32(0x105C0504, 142641152.);
+	//Outp32(0x105C0800, 3.);
+	//Outp32(0x105C0300, 0x1510);
+	//Outp32(0x105C0218, 2171208705.);
+	//	DMC_Delay(0x10000); //- GOSUB Waiting 0.3s
+	//Outp32(0x105C0300, 0x1510);
 	CMU_InitForMif(MemClk);
+
 
 	Outp32(0x10600000+0x0010, 0x08080808);
 	Outp32(0x10610000+0x0010, 0x08080808);
@@ -230,17 +186,23 @@ void InitDMC(u32 MemClk, BOOT_STAT eRstStat)
 	Outp32(0x10610000+0x0018, 0x08080808);
 	Outp32(0x10600000+0x0028, 0x00000008);
 	Outp32(0x10610000+0x0028, 0x00000008);
-	Outp32(0x10600000+0x0030, 0x10107f70);
-	Outp32(0x10610000+0x0030, 0x10107f70);
-	Outp32(0x10600000+0x0030, 0x10107f30);
-	Outp32(0x10610000+0x0030, 0x10107f30);
-	Outp32(0x10600000+0x0030, 0x10107f70);
-	Outp32(0x10610000+0x0030, 0x10107f70);
+
+	while(1)
+	{
+        if(Inp32(0x10600000+0x0034)&0x1==0x1)
+		break;
+	}
+	while(1)
+	{
+        if(Inp32(0x10610000+0x0034)&0x1==0x1)
+		break;
+	}
+
 	Outp32(0x106F0000+0x0000, 0x1FFF1008);
 		DMC_Delay(0x10000); //- GOSUB Waiting 100ms
 		DMC_Delay(0x10000); //- GOSUB Waiting 0.1s
-	Outp32(0x106F0000+0x0018, 0x3008);
-	Outp32(0x106F0000+0x0018, 0x3000);
+	Outp32(0x106F0000+0x0018, 0x5008);
+	Outp32(0x106F0000+0x0018, 0x5000);
 	Outp32(0x10600000+0x0000, 0x17023a00);
 	Outp32(0x10610000+0x0000, 0x17023a00);
 	Outp32(0x106F0000+0x0010, 0x01000000);
@@ -251,16 +213,40 @@ void InitDMC(u32 MemClk, BOOT_STAT eRstStat)
 		DMC_Delay(0x10000); //- GOSUB Waiting 100ms
 	Outp32(0x106F0000+0x0010, 0x11100000);
 		DMC_Delay(0x10000); //- GOSUB Waiting 100ms
+
+	#if 0
 	Outp32(0x106F0000+0x0004, 0x00302763);
 	Outp32(0x106F0000+0x0000, 0x0FFF1028);
-	Outp32(0x106F0000+0x001C, 0x1F);
-	Outp32(0x106F0000+0x0400, 0x00000001);
+	#endif
+	Outp32(0x106F0000+0x001C, 0x17); // MEMIF_CG_EN off
+	Outp32(0x106F0000+0x0400, 0x00000001);	// ALL_INIT_INDI[0]=all_init_done=0x1
 
-	//for clock out..
+	// LPI handshaking w/a
+	SetBits(0x105C0700, 0, 0x1, 0);
+	// Checking Self-Refresh Status
+	#if 1				//- 1GB size
+		while(((Inp32(0x106F0048)>>8)&0x1)!=0x1);					//- CH0 ChipStatus, chip_sref_state[8] (CS0)
+		while(((Inp32(0x106F004C)>>8)&0x1)!=0x1);					//- CH1 ChipStatus, chip_sref_state[8] (CS0)
+	#else				//- 2GB size
+		while(((Inp32(0x106F0048)>>8)&0x3)!=0x3);					//- CH0 ChipStatus, chip_sref_state[9:8] (CS1,CS0)
+		while(((Inp32(0x106F004C)>>8)&0x3)!=0x3);					//- CH1 ChipStatus, chip_sref_state[9:8] (CS1,CS0)
+	#endif
+
+	//DMC_Delay(10000);
+	SetBits(0x105C0700, 0, 0x1, 1);
+
+	// MEMIF_CG_EN off
+	Outp32(0x106F0000+0x001C, 0x1F);
+
+	//check clockout setting
 	Outp32(0x10020A00, 0x00000000);
 	Outp32(0x105C0A00, 0x10004);
 
-
+	#if 1
+		Outp32(0x106F0000+0x0004, 0x00302762);							//- Setting Power Down Mode, dynamic self refresh, dynamic power down : Enable
+		Outp32(0x106F0000+0x0018, 0x5002);									//- SDLL dynamic power gating : Enable
+		Outp32(0x106F0000+0x0000, 0x0FFF1028);							//- Auto Refresh : Enable
+	#endif
 
 }
 
@@ -902,6 +888,6 @@ if ( eRstStat == nRESET )
 
 void mem_ctrl_init (void)
 {
-	InitDMC(533, 1);
+	InitDMC(543, 1);
 }
 
