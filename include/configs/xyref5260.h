@@ -74,7 +74,7 @@
 #define CONFIG_PM_VDD_EGL	        1000
 #define CONFIG_PM_VDD_KFC		1000
 #define CONFIG_PM_VDD_MIF	        1000
-#define CONFIG_PM_VDD_INT	        1000
+#define CONFIG_PM_VDD_INT	        1025
 #define CONFIG_PM_VDD_G3D	        1000
 
 /* Bootloader Recovery */
