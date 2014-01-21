@@ -701,6 +701,9 @@ void CMU_InitForMif(u32 uMemClk)
 void system_clock_init(void)
 {
 	CMU_Init(800);
+
+	/* set ASS CLK SRC as reset value */
+	Outp32(0x03810000, 0);
 	return;
 }
 
