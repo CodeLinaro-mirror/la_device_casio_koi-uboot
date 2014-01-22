@@ -925,7 +925,32 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	return re;
 }
 
-void mem_ctrl_init()
+void mif_dvfs_init(void)
+{
+	unsigned int tmp;
+
+	/* enable drex pause */
+	tmp = Inp32(0x105B0000 + 0x1008);
+	tmp |= 0x1;
+	Outp32(0x105B0000 + 0x1008, tmp);
+
+	/* Configuring Automatic Direct Command Operation */
+	tmp = 0x00130010;
+	Outp32(0x105E0000 + 0x1020, tmp);
+
+	/* Decision for Timing Parameter Set Switch Control */
+	tmp = 0x0;
+	Outp32(0x10400000 + 0x00E0, tmp);
+	Outp32(0x10440000 + 0x00E0, tmp);
+
+	/* Setting DVFS Mode Control of PHY */
+	tmp = 0x0C0C2121;
+	Outp32(0x10420000 + 0x00BC, tmp);
+	tmp = 0x0C0C2121;
+	Outp32(0x10460000 + 0x00BC, tmp);
+}
+
+void mem_ctrl_init(void)
 {
 	unsigned int wakeup_stat;
 
@@ -937,4 +962,7 @@ void mem_ctrl_init()
 	} else {
 		DMCInit_For_LPDDR3(1, FALSE, GetPOPType());
 	}
+
+	/* prepare mif dvfs */
+	mif_dvfs_init();
 }
