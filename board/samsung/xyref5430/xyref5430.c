@@ -85,6 +85,7 @@ static void display_pmic_info(void)
 	unsigned char ldo6 = 0, ldo7 = 0;
 	unsigned char ldo19 = 0, ldo20 = 0;
 	unsigned char ldo27 = 0, ldo28 = 0;
+	unsigned char ldo_dvs1 = 0, ldo_dvs2 = 0, ldo_dvs3 = 0;
 #ifndef CONFIG_MACH_UNIVERSAL5430
 	unsigned char enable_reg = 0;
 #endif
@@ -93,6 +94,9 @@ static void display_pmic_info(void)
 	IIC0_ERead(S2MPS13_ADDR, PMIC_ID, &pmic_id);
 	IIC0_ERead(S2MPS13_ADDR, RTC_BUF, &rtc_ctrl);
 	IIC0_ERead(S2MPS13_ADDR, WRSTBI_CTRL, &wrstbi_ctrl);
+	IIC0_ERead(S2MPS13_ADDR, LDO_DVS1, &ldo_dvs1);
+	IIC0_ERead(S2MPS13_ADDR, LDO_DVS2, &ldo_dvs2);
+	IIC0_ERead(S2MPS13_ADDR, LDO_DVS3, &ldo_dvs3);
 	IIC0_ERead(S2MPS13_ADDR, LDO6_CTRL, &ldo6);
 	IIC0_ERead(S2MPS13_ADDR, LDO7_CTRL, &ldo7);
 	IIC0_ERead(S2MPS13_ADDR, LDO19_CTRL, &ldo19);
@@ -125,6 +129,8 @@ static void display_pmic_info(void)
 	printf("LDO6: 0x%x, LDO7: 0x%x\n", ldo6, ldo7);
 	printf("LDO19: 0x%x, LDO20: 0x%x\n", ldo19, ldo20);
 	printf("LDO27: 0x%x, LDO28: 0x%x\n", ldo27, ldo28);
+	printf("LDO_DVS1: 0x%x, LDO_DVS2: 0x%x, LDO_DVS3: 0x%x\n",
+					ldo_dvs1, ldo_dvs2, ldo_dvs3);
 
 #ifndef CONFIG_MACH_UNIVERSAL5430
 	/* setup PMIC lm3560 */

@@ -289,6 +289,14 @@ void pmic_init(void)
 	/* read pmic revision number */
 	IIC0_ERead(S2MPS13_ADDR, PMIC_ID, &pmic_id);
 
+	/* LDO DVS VTHR control */
+	/* set INT LDO DVS VTHR : 0.9V */
+	IIC0_EWrite(S2MPS13_ADDR, LDO_DVS1, 0xCC);
+	/* set KFC LDO DVS VTHR : 0.9V */
+	IIC0_EWrite(S2MPS13_ADDR, LDO_DVS2, 0xCC);
+	/* set G3D LDO DVS VTHR : 0.9V */
+	IIC0_EWrite(S2MPS13_ADDR, LDO_DVS3, 0xCC);
+
 	/* enable low_jitter, 32kHz BT, CP, AP at RTC_BUF */
 	IIC0_ERead(S2MPS13_ADDR, RTC_BUF, &rtc_ctrl);
 	rtc_ctrl |= (LOW_JITTER_EN | BT_32KHZ_EN | CP_32KHZ_EN | AP_32KHZ_EN);

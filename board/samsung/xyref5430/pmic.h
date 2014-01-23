@@ -74,6 +74,12 @@
 #define BUCK10_CTRL	0x2C
 #define BUCK10_OUT	0x2D
 
+/* LDO DVS Control Register */
+#define LDO_DVS1	0x32
+#define LDO_DVS2	0x33
+#define LDO_DVS3	0x34
+#define LDO_DVS4	0x35
+
 #define LDO6_CTRL	0x3B
 #define LDO7_CTRL	0x3C
 #define LDO19_CTRL	0x48
