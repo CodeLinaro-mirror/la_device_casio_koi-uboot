@@ -885,14 +885,14 @@ int DMCInit_For_LPDDR3(int initial, int nEnableForce, u32 uPopOption)
 	Outp32( 0x10440000+0x0014, 0x0 );					 		//- DMC.PrechConfig0.tp_en=0x0, port_policy=0x0
 	Outp32( 0x10440000+0x001C, 0xFFFFFFFF );					//- DMC.PrechConfig1 : tp_cnt3=0xFF, tp_cnt2=0xFF, tp_cnt1=0xFF, tp_cnt0=0xFF
 
-	Outp32( 0x10400000+0x0028, 0x1FFF000D );					//- DMC.PWRDNCONFIG.dsref_cnt=0xFFFF0000
+	Outp32( 0x10400000+0x0028, 0x1FFF000D );					//- DMC.PWRDNCONFIG.dsref_cnt=0x1FFF000D
 	Outp32( 0x10400000+0x0004, 0x28312720 );					//- Set DMC.MEMCONTROL.dsref_en=0x20
-	Outp32( 0x10440000+0x0028, 0xFFFF00FF );					//- DMC.PWRDNCONFIG.dsref_cnt=0xFFFF0000
+	Outp32( 0x10440000+0x0028, 0x1FFF000D );					//- DMC.PWRDNCONFIG.dsref_cnt=0x1FFF000D
 	Outp32( 0x10440000+0x0004, 0x28312720 );					//- Set DMC.MEMCONTROL.dsref_en=0x20
 
-	Outp32( 0x10400000+0x0028, 0x1FFF000D );					//- Set Channel0. DMC.PWRDNCONFIG.dpwrdn_cyc=0xFF
+	Outp32( 0x10400000+0x0028, 0x1FFF000D );					//- Set Channel0. DMC.PWRDNCONFIG.dpwrdn_cyc=0xD
 	Outp32( 0x10400000+0x0004, 0x28312722 );					//- Set Channel0. DMC.MEMCONTROL.dpwrdn_en=0x2, dpwrdn_type=0x0
-	Outp32( 0x10440000+0x0028, 0xFFFF00FF );					//- Set Channel1. DMC.PWRDNCONFIG.dpwrdn_cyc=0xFF
+	Outp32( 0x10440000+0x0028, 0x1FFF000D );					//- Set Channel1. DMC.PWRDNCONFIG.dpwrdn_cyc=0xD
 	Outp32( 0x10440000+0x0004, 0x28312722 );					//- Set Channel1. DMC.MEMCONTROL.dpwrdn_en=0x2, dpwrdn_type=0x0
 
 	Outp32( 0x10400000+0x0004, 0x20312723 );					//- Channel0. DMC.MEMCONTROL.clk_stop_en=0x1
