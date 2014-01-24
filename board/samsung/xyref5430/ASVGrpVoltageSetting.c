@@ -92,14 +92,25 @@ static volatile s32 g_uSwAsvGroup[SYSC_DVFS_NUM][3] = {
 	[SYSC_DVFS_CAM] = { -1,-1,-1 },
 };
 
+
+/* applied DVFS v0.91 */
 #define ASV_VOLTAGE_GROUP_NUM	4
 const u32 g_AsvGrpVoltage[SYSC_DVFS_NUM][ASV_VOLTAGE_GROUP_NUM]= {
                       // ASV0      ASV1~5   ASV6~10  ASV11~15
-	[SYSC_DVFS_EGL] = { 10000000,  9000000, 8500000, 8500000 },
+	[SYSC_DVFS_EGL] = { 10000000,  9500000, 9000000, 9000000 },
 	[SYSC_DVFS_KFC] = { 9750000,  9750000, 9125000, 8500000 },
 	[SYSC_DVFS_MIF] = { 10500000, 10250000, 9625000, 9000000 },
 	[SYSC_DVFS_INT] = { 10750000, 10500000, 9875000, 9250000 },
 	[SYSC_DVFS_G3D] = { 10000000,  9750000, 9125000, 8500000 },
+};
+
+const u32 g_AsvGrpVoltage_v1[SYSC_DVFS_NUM][ASV_VOLTAGE_GROUP_NUM]= {
+                      // ASV0      ASV1~5   ASV6~10  ASV11~15
+	[SYSC_DVFS_EGL] = { 9250000,  9000000, 9000000, 9000000 },
+	[SYSC_DVFS_KFC] = { 10250000,  10000000, 9125000, 8500000 },
+	[SYSC_DVFS_MIF] = { 10250000, 10000000, 9375000, 8750000 },
+	[SYSC_DVFS_INT] = { 9750000, 9500000, 8750000, 8125000 },
+	[SYSC_DVFS_G3D] = { 8875000,  8750000, 8188000, 7875000 },
 };
 
 typedef enum
@@ -148,15 +159,15 @@ u32 DVFS_GetSubGroup(SYSC_DVFS_SEL eSel, SYSC_DVFS_LVL eLvl)
 					(eLvl <= SYSC_DVFS_L4) ? 1 : 2;
 				break;
 			case SYSC_DVFS_MIF:
-				subgrp = (eLvl <= SYSC_DVFS_L2) ? 0 : //  L0 1066 L1 933 L2:825
+				subgrp = (eLvl <= SYSC_DVFS_L0) ? 0 :
 					(eLvl <= SYSC_DVFS_L3) ? 1 : 2;
 				break;
 			case SYSC_DVFS_INT:
-				subgrp = (eLvl <= SYSC_DVFS_L0) ? 0 : // L0_A, L0
+				subgrp = (eLvl <= SYSC_DVFS_L0) ? 0 :
 					(eLvl <= SYSC_DVFS_L3) ? 1 : 2;
 				break;
 			case SYSC_DVFS_CAM:
-				subgrp = (eLvl <= SYSC_DVFS_L0) ? 0 : //
+				subgrp = (eLvl <= SYSC_DVFS_L0) ? 0 :
 					(eLvl <= SYSC_DVFS_L2) ? 1 : 2;
 				break;
 			default:
@@ -216,7 +227,11 @@ u32 GetAsvGroupbyAsv(u32 uAsv)
 
 u32 GetVoltagebyAsvGroup(ASV_GROUP eAsvGroup, SYSC_DVFS_SEL eDvfsSel)
 {
-	return g_AsvGrpVoltage[eDvfsSel][eAsvGroup];
+	if (DVFS_GetAsvTableVersion() == 1)
+		return g_AsvGrpVoltage_v1[eDvfsSel][eAsvGroup];
+	else
+		return g_AsvGrpVoltage[eDvfsSel][eAsvGroup];
+
 }
 
 void Get_ASV_Group(void)
@@ -234,11 +249,11 @@ void Get_ASV_Group(void)
 	u32 uG3dAsvGrp;
 
 	// GET ASV VALUE
-	uEglAsv = DVFS_GetAsvGroup(SYSC_DVFS_EGL, 0);
-	uKfcAsv = DVFS_GetAsvGroup(SYSC_DVFS_KFC, 0);
-	uMifAsv = DVFS_GetAsvGroup(SYSC_DVFS_MIF, 0);
-	uIntAsv = DVFS_GetAsvGroup(SYSC_DVFS_INT, 0);
-	uG3dAsv = DVFS_GetAsvGroup(SYSC_DVFS_G3D, 0);
+	uEglAsv = DVFS_GetAsvGroup(SYSC_DVFS_EGL, 20); /* 500Mhz level 20 */
+	uKfcAsv = DVFS_GetAsvGroup(SYSC_DVFS_KFC, 12); /* 800Mhz level 12 */
+	uMifAsv = DVFS_GetAsvGroup(SYSC_DVFS_MIF, 0); /* 825Mhz level 0 */
+	uIntAsv = DVFS_GetAsvGroup(SYSC_DVFS_INT, 0); /* 400Mhz level 0 */
+	uG3dAsv = DVFS_GetAsvGroup(SYSC_DVFS_G3D, 5); /* 266Mhz level 5 */
 
 	// GET ASV VOLTAGE GROUP
 	uEglAsvGrp = GetAsvGroupbyAsv(uEglAsv);
