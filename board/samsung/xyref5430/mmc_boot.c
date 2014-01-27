@@ -33,6 +33,7 @@
 /* 1st_dev: eMMC, 2nd_dev: SD/MMC */
 #define SDMMC_SECOND_DEV0	0x10
 #define SDMMC_SECOND_DEV1	0x18
+#define USB_SECOND_DEV		0x0
 #define SECOND_BOOT_MODE	0xFEED0002
 #define UBOOT			0x1
 #define TZSW			0x2
@@ -46,12 +47,15 @@ static int find_second_boot_dev(void)
 	unsigned int om_status =  readl(&pmu->om_stat) & OM_STAT_MASK;
 	int ret = -1;
 
-	writel(0x1, second_boot_info_base);
-
 	switch(om_status) {
 	case SDMMC_SECOND_DEV0:
 	case SDMMC_SECOND_DEV1:
+		writel(0x1, second_boot_info_base);
 		ret = BOOT_SEC_DEV;
+		break;
+	case USB_SECOND_DEV:
+		writel(0x2, second_boot_info_base);
+		ret = BOOT_USB;
 		break;
 	default:
 		ret = -1;
@@ -69,6 +73,9 @@ static unsigned int device(unsigned int boot_dev)
 		break;
 	case BOOT_EMMC_4_4:
 		boot_dev = EMMC;
+		break;
+	case BOOT_USB:
+		boot_dev = USB;
 		break;
 	default:
 		while(1);

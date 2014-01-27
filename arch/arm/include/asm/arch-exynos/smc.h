@@ -90,6 +90,7 @@ typedef struct usb_dev {
 	/* for USB */
 	u32	base_addr;
 	u32	*read_buffer;
+	u32	secure;
 } usb_t;
 
 /* boot device */
