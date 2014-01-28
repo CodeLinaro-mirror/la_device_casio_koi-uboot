@@ -886,8 +886,17 @@ if ( eRstStat == nRESET )
 
 }
 
+void BTS_DMC_init(void)
+{
+	Outp32(0x106F0000+0x00B8, 0x00000080);
+	Outp32(0x106F0000+0x00B0, 0x00000080);
+	Outp32(0x106F0000+0x00A8, 0x00000080);
+	Outp32(0x106F0000+0x00A0, 0x00000080);
+}
+
 void mem_ctrl_init (void)
 {
 	InitDMC(543, 1);
+	BTS_DMC_init();
 }
 
