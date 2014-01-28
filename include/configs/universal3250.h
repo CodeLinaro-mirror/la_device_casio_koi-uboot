@@ -236,7 +236,7 @@
 #define CONFIG_BOOTCOMMAND	"movi read kernel 0 40008000;movi read rootfs 0 41000000 200000;bootz 40008000 41000000"
 #endif
 
-#define CONFIG_RECOVERYCOMMAND	\
+#define CONFIG_RECOVERYCOMMAND_SDMMC	\
 		"emmc partition 0 10 0;"	\
 		"mmc erase user 0 1072 1;"	\
 		"movi r f 1 40000000;emmc open 0;movi w z f 0 40000000;emmc close 0;"	\
@@ -244,6 +244,9 @@
 		"movi r u 1 40000000;emmc open 0;movi w z u 0 40000000;emmc close 0;"	\
 		"movi r t 1 40000000;emmc open 0;movi w z t 0 40000000;emmc close 0;"	\
 		"reset"
+
+#define CONFIG_RECOVERYCOMMAND_USB	\
+		"fastboot"
 
 /* Configuration for factory reset mode */
 #define CONFIG_FACTORY_RESET_MODE		0xf
@@ -314,6 +317,9 @@
 #define CONFIG_PM_VDD_MEM		1200
 
 #define CONFIG_PMIC_S5M8767A
+
+/* Bootloader Recovery */
+#define CONFIG_RECOVERY_MODE
 
 /*   RAMDUMP MODE */
 #define CONFIG_RAMDUMP_MODE		0xD

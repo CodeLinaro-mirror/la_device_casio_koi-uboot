@@ -40,7 +40,8 @@
 #define SECOND_BOOT_MODE	0xFEED0002
 #define SPI_SDMMC_DEV 0x2C
 #define SDMMC_SECOND_DEV	0x101
-#define USB_SECOND_DEV		0x100
+#define USB_SECOND_DEV1		0x007
+#define USB_SECOND_DEV2		0x001
 
 /*
 * Copy U-boot from mmc to RAM:
@@ -50,39 +51,17 @@
 
 static int find_second_boot_dev(void)
 {
-#if 0
-	unsigned int om_status = readl(EXYNOS4_POWER_BASE + OM_STATUS_OFFSET);
-
-	om_status &= 0x3E;
-
-	writel(0x1, CONFIG_SECONDARY_BOOT_INFORM_BASE);
-
-	if (	    (om_status == FIRST_EMMC_SECOND_SDMMC_DEV_0) \
-		|| (om_status == FIRST_EMMC_SECOND_SDMMC_DEV_1) \
-		|| (om_status == FIRST_EMMC_SECOND_SDMMC_DEV_2) 	)
-		return BOOT_SEC_DEV;
-	else if ((om_status == FIRST_EMMC_SECOND_USB_DEV_0) \
-		|| (om_status == FIRST_EMMC_SECOND_USB_DEV_1) \
-		|| (om_status == FIRST_EMMC_SECOND_USB_DEV_2) \
-
-		|| (om_status == FIRST_EMMC_SECOND_USB_DEV_3) \
-		|| (om_status == FIRST_SD_SECOND_USB_DEV)			)
-		return BOOT_USB;
-	else
-		return 0;
-#endif
-#if 1
 	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;
 	unsigned int om_status =  readl(&pmu->om_stat) & 0x3f;
-//	unsigned int dev =  readl(&pmu->irom_data_reg0);
 
-	writel(0x1, CONFIG_SECONDARY_BOOT_INFORM_BASE);
-
-	if (om_status == SDMMC_SECOND_DEV)
-	    return BOOT_SEC_DEV;
-	else
-	    return -1;
-#endif
+	if (om_status == SDMMC_SECOND_DEV) {
+		writel(0x1, CONFIG_SECONDARY_BOOT_INFORM_BASE);
+		return BOOT_SEC_DEV;
+	} else if ((om_status == USB_SECOND_DEV1) || (om_status == USB_SECOND_DEV2)) {
+		writel(0x2, CONFIG_SECONDARY_BOOT_INFORM_BASE);
+		return BOOT_USB;
+	} else
+		return -1;
 }
 
 void copy_uboot_to_ram(unsigned int boot_dev)
