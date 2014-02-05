@@ -121,18 +121,6 @@ void system_clock_init(void)
 	/* Wait PLL lock */
 	while ((readl(&clk->mpll_con0) & (1 << 29)) == 0);
 
-	/* Set VPLL */
-	writel(VPLL_LOCK_VAL, &clk->vpll_lock);
-	writel(VPLL_CON1_VAL, &clk->vpll_con1);
-	writel(VPLL_CON2_VAL, &clk->vpll_con2);
-	writel(VPLL_CON0_VAL, &clk->vpll_con0);
-	/* Enable VPLL */
-	reg_val = readl(&clk->vpll_con0);
-	reg_val = (reg_val) | (1 << PLL_ENABLE);
-	writel(reg_val, &clk->vpll_con0);
-	/* Wait PLL lock */
-	while ((readl(&clk->vpll_con0) & (1 << 29)) == 0);
-
 	/* Set mux_mpll into fin:  MOUTMPLL = FOUT_MPLL ; MOUTUPLL = FOUT_UPLL */
 	writel(CLK_SRC_TOP1_VAL_1, &clk->src_top1);
 	/* Check mux status */
