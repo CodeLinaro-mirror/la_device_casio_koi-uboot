@@ -40,6 +40,9 @@ lowlevel_init:
 
 	 bl	relocate_nscode
 
+	/* check warm reset status */
+	bl	check_warm_reset
+
 	/* check reset status */
 	ldr	r0, =(EXYNOS4_POWER_BASE + INFORM1_OFFSET)
 	ldr	r1, [r0]
@@ -181,6 +184,19 @@ read_om:
 
 	ldr	r0, =EXYNOS4_POWER_BASE
 	str	r3, [r0, #INFORM3_OFFSET]
+
+	mov	pc, lr
+
+check_warm_reset:
+	/* check reset status */
+	ldr	r0, =(EXYNOS4_POWER_BASE + RST_STAT_OFFSET)
+	ldr	r1, [r0]
+	and	r1, r1, #WRESET
+	cmp	r1, #WRESET		@ check warm reset
+	/* clear reset_status */
+	ldreq	r0, =(EXYNOS4_POWER_BASE + INFORM1_OFFSET)
+	moveq	r1, #0x0
+	streq	r1, [r0]
 
 	mov	pc, lr
 
