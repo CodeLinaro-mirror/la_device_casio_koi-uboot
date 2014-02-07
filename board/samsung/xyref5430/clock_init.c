@@ -535,6 +535,18 @@ void EnableDynamicClkGate(void)
 }
 #endif
 
+void CLKOUT_Disable (void)
+{
+	/* CLKOUT disable */
+	blOutp32(0x14AA0c00, 0x1f); /* G3D */
+	blOutp32(0x105B0c00, 0x1f); /* MIF */
+	blOutp32(0x10FC0c00, 0x1f); /* CPIF */
+	blOutp32(0x13B90c00, 0x1f); /* DISP */
+	blOutp32(0x10030c00, 0x1f); /* TOP */
+	blOutp32(0x11800c00, 0x1f); /* EGL */
+	blOutp32(0x11900c00, 0x1f); /* KFC */
+}
+
 void system_clock_init (void)
 {
 	unsigned int wakeup_stat;
@@ -544,6 +556,8 @@ void system_clock_init (void)
 
 	if (wakeup_stat)
 		InitCmuForBl(0, 800, 800, 800);
-	else
+	else {
 		InitCmuForBl(1, 500, 800, 800);
+		CLKOUT_Disable();
+	}
 }
