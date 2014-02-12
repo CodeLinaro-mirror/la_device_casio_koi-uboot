@@ -66,10 +66,8 @@ unsigned int load_uboot_image(u32 boot_device)
 
 	} else if (boot_device == USB) {
 
-		info_image->bootdev.usb.base_addr = CONFIG_PHY_UBOOT_BASE;
 		/* USB buffer, under 3 KB size, non-secure region */
 		info_image->bootdev.usb.read_buffer = CONFIG_PHY_IRAM_NS_BASE + 0x800;
-		info_image->bootdev.usb.secure = 0;
 
 	}
 
@@ -121,10 +119,8 @@ unsigned int coldboot(u32 boot_device)
 
 	} else if (boot_device == USB) {
 
-		info_image->bootdev.usb.base_addr = CONFIG_PHY_TZSW_BASE;
 		/* default USB buffer of BL0, under 3 KB size, secure region */
 		info_image->bootdev.usb.read_buffer = CONFIG_PHY_IRAM_BASE + 0xc00;
-		info_image->bootdev.usb.secure = 1;
 
 	}
 
