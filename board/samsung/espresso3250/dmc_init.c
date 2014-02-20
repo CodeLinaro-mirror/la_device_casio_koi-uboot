@@ -42,6 +42,15 @@
 				Outp32(uAddr, (Inp32(uAddr) & ~((uMaskValue)<<(uBaseBit))) \
 				| (((uMaskValue)&(uSetValue))<<(uBaseBit)))
 
+#define PWMTIMER_BASE			(0x139D0000)
+
+#define rTCFG0					(PWMTIMER_BASE+0x00)
+#define rTCFG1					(PWMTIMER_BASE+0x04)
+#define rTCON					(PWMTIMER_BASE+0x08)
+#define rTCNTB0					(PWMTIMER_BASE+0x0C)
+#define rTCMPB0					(PWMTIMER_BASE+0x10)
+#define rTCNTO0					(PWMTIMER_BASE+0x14)
+#define rTINT_CSTAT				(PWMTIMER_BASE+0x44)
 #define dmcOutp32(a, d) Outp32(g_uBaseAddr+a, d)
 #define dmcInp32(a) Inp32(g_uBaseAddr+a)
 
@@ -89,18 +98,108 @@ static void DMC_Delay(u32 uFreqMhz, u32 uMicroSec)
 
 static const u32 IROM_ARM_CLK = 1;
 
-
-void DMC_Delay(u32 uFreqMhz, u32 uMicroSec)
+static void StartTimer0(void)
 {
-	volatile u32 uDelay;
-	volatile u32 uNop;
+	u32 uTimer=0;
+	u32 uTemp0,uTemp1;
+	u32 uEnInt=0;
+	u32 uDivider=0;
+	u32 uDzlen=0;
+	u32 uPrescaler=66;												//- Silicon : uPrescaler=66   /  FPGA : uPrescaler=24
+	u32 uEnDz=0;
+	u32 uAutoreload=1;
+	u32 uEnInverter=0;
+	u32 uTCNTB=0xffffffff;
+	u32 uTCMPB=(u32)(0xffffffff/2);
 
-	for(uDelay = 0; uDelay < (uFreqMhz * uMicroSec); uDelay++)
 	{
-		uNop = uNop + 1;
-		uNop = Inp32(0x105f0000+0x0048);
+		uTemp0 = Inp32(rTCFG1);						// 1 changed into 0xf; dohyun kim 090211
+		uTemp0 = (uTemp0 & (~ (0xf << 4*uTimer) )) | (uDivider<<4*uTimer);
+		// TCFG1			init. selected MUX 0~4, 	select 1/1~1/16
+
+		Outp32(rTCFG1,uTemp0);
+
+		uTemp0 = Inp32(rTINT_CSTAT);
+		uTemp0 = (uTemp0 & (~(1<<uTimer)))|(uEnInt<<(uTimer));
+		//		selected timer disable, 		selected timer enable or diable.
+		Outp32(rTINT_CSTAT,uTemp0);
+	}
+
+	{
+		uTemp0 = Inp32(rTCON);
+		uTemp0 = uTemp0 & (0xfffffffe);
+		Outp32(rTCON, uTemp0);								// Timer0 stop
+
+		uTemp0 = Inp32(rTCFG0);
+		uTemp0 = (uTemp0 & (~(0xff00ff))) | ((uPrescaler-1)<<0) |(uDzlen<<16);
+		//			init. except prescaler 1 value, 	set the Prescaler 0 value,	set the dead zone length.
+		Outp32(rTCFG0, uTemp0);
+
+		Outp32(rTCNTB0, uTCNTB);
+		Outp32(rTCMPB0, uTCMPB);
+
+
+		uTemp1 = Inp32(rTCON);
+		uTemp1 = (uTemp1 & (~(0x1f))) |(uEnDz<<4)|(uAutoreload<<3)|(uEnInverter<<2)|(1<<1)|(0<<0);
+		//		set all zero in the Tiemr 0 con., Deadzone En or dis, set autoload, 	set invert,  manual uptate, timer stop
+		Outp32(rTCON, uTemp1);									//timer0 manual update
+		uTemp1 = (uTemp1 & (~(0x1f))) |(uEnDz<<4)|(uAutoreload<<3)|(uEnInverter<<2)|(0<<1)|(1<<0);
+		//		set all zero in the Tiemr 0 con., Deadzone En or dis, set autoload, 	set invert,  manual uptate disable, timer start
+		Outp32(rTCON, uTemp1);									// timer0 start
 	}
 }
+
+static void PWM_stop(u32 uNum)
+{
+    u32 uTemp;
+
+    uTemp = Inp32(rTCON);
+
+    if(uNum == 0)
+		uTemp &= ~(0x1);
+    else
+		uTemp &= ~((0x10)<<(uNum*4));
+
+    Outp32(rTCON,uTemp);
+}
+
+static u32 StopTimer0(void)
+{
+	u32 uVal = 0;
+
+	PWM_stop(0);
+
+	uVal = Inp32(rTCNTO0);
+	uVal = 0xffffffff - uVal;
+
+	return uVal;
+}
+
+#if 0
+void DMC_Delay(int msec)
+{
+	volatile u32 i;
+	for(;msec > 0; msec--);
+		for(i=0; i<1000; i++) ;
+}
+#else
+void DMC_Delay(u32 usec)
+{
+	u32 uElapsedTime, uVal;
+
+	StartTimer0();
+
+	while(1){
+		uElapsedTime = Inp32(rTCNTO0);
+		uElapsedTime = 0xffffffff - uElapsedTime;
+
+		if(uElapsedTime > usec){
+			StopTimer0();
+			break;
+		}
+	}
+}
+#endif
 
 void Check_MRStatus(u32 ch, u32 cs)
 {
@@ -124,7 +223,7 @@ void Check_MRStatus(u32 ch, u32 cs)
 			loop_cnt--;
 
 			if(loop_cnt==0){
-				DMC_Delay(IROM_ARM_CLK, 10);	//- Although DAI is not completed during polling it, end the loop when 10us delay is time over.
+				DMC_Delay(10);							//- Although DAI is not completed during polling it, end the loop when 10us delay is time over.
 				break;
 			}
 		}while(resp);
@@ -136,7 +235,7 @@ void Check_MRStatus(u32 ch, u32 cs)
 			loop_cnt--;
 
 			if(loop_cnt==0){
-				DMC_Delay(IROM_ARM_CLK, 10);	//- Although DAI is not completed during polling it, end the loop when 10us delay is time over.
+				DMC_Delay(10);							//- Although DAI is not completed during polling it, end the loop when 10us delay is time over.
 				break;
 			}
 		}while(resp);
@@ -260,6 +359,7 @@ void phy_set_bl_rl_wl(u32 mem, u32 clk)  //mem:0=LPDDR3, 1=DDR3, 2 =LPDDR2
 	Outp32(PHY_BASE+0X006c, temp);
 }
 
+#if 0
 void dram_init_cm1(void)
 {
 #if defined(CONFIG_SMC_CMD)
@@ -1024,6 +1124,7 @@ void dram_init_cm1(void)
 	//;---------------------------------------------------------------------
 	Outp32(0x105C1094, 0x1);
 }
+#endif
 
 void dram_init_w1(u32 nMEMCLK)
 {
@@ -1098,7 +1199,7 @@ void dram_init_w1(u32 nMEMCLK)
 	temp= temp&0xFFFFFFDF; 					  // Auto Refresh counter disable
 	Outp32(DMC_BASE+0X0000, temp);
 
-	DMC_Delay(24, 1000);
+	DMC_Delay(10);
 	while(Inp32(0x105f0040)&0x00000008!=0x8); //wait dfi_init_complete
 	temp=temp&0xEFFFFFFF;
 	Outp32(DMC_BASE+0X0000, temp);
@@ -1364,13 +1465,18 @@ void dram_init_w1(u32 nMEMCLK)
 			}
 
 			Outp32(DMC_BASE+0X0010, nop);
-			DMC_Delay(IROM_ARM_CLK, 200); // wait 1ms
+			DMC_Delay(200);
 
 			Outp32(DMC_BASE+0X0010, mr63);
-			DMC_Delay(IROM_ARM_CLK, 1); // wait 100ms
+			#if 0
+			DMC_Delay(10);
+			#else
+			DMC_Delay(1);
 			Check_MRStatus(0,0);
+			#endif
 
 			Outp32(DMC_BASE+0X0010, mr10);
+			//DMC_Delay(1);
 
 			Outp32(DMC_BASE+0X0010, mr1);
 			Outp32(DMC_BASE+0X0010, mr2);
