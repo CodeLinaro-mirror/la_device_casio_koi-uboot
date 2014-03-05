@@ -244,10 +244,41 @@ void Check_MRStatus(u32 ch, u32 cs)
 	return ;
 }
 
+#define MPLL_USE_FOR_MIF
 void set_mem_clock(u32 uMemClk)
 {
 	u32 uBits;
 
+#if defined(MPLL_USE_FOR_MIF)
+	//Turn Off MPLL
+	//MPLL(12)
+	uBits = (1 << 12) | (1 << 8) | (1 << 4);
+	Outp32(0x105C0300, Inp32(0x105C0300) & ~uBits);	// rCLK_SRC_CORE
+
+	if ((uMemClk==533)||(uMemClk==400))
+		// DMC(1/2:27), DPHY(1/2:23), DMC_PRE(1/1:19), COREP(1/2:15), CORED(1/2:11), AUDIOCODEC(1/16:0)
+		uBits = (0 << 27) | (0 << 23) | (0 << 19) | (1 << 15) | (1 << 11) | (3<<0);
+	else if ((uMemClk==266)||(uMemClk==200))
+		// DMC(1/2:27), DPHY(1/2:23), DMC_PRE(1/2:19), COREP(1/2:15), CORED(1/2:11), AUDIOCODEC(1/16:0)
+		uBits = (0 << 27) | (0 << 23) | (1 << 19) | (1 << 15) | (1 << 11) | (3<<0);
+	else if ((uMemClk==133)||(uMemClk==100))
+		// DMC(1/2:27), DPHY(1/2:23), DMC_PRE(1/4:19), COREP(1/2:15), CORED(1/2:11), AUDIOCODEC(1/16:0)
+		uBits = (0 << 27) | (0 << 23) | (3 << 19) | (1 << 15) | (1 << 11) | (3<<0);
+	else if (uMemClk==50)
+		// DMC(1/2:27), DPHY(1/1:23), DMC_PRE(1/4:19), COREP(1/2:15), CORED(1/2:11), AUDIOCODEC(1/16:0)
+		uBits = (1 << 27) | (0 << 23) | (3 << 19) | (1 << 15) | (1 << 11) | (3<<0);
+
+	// Set CMU_CORE_L, MUX & DIV
+	Outp32(0x105C0504, uBits);	// rCLK_DIV_CORE_1
+
+	uBits = (1 << 12) | (0 << 10) | (0 << 8) | (0 << 4);	// use MPLL_MIF source for DPHY,DMC
+	Outp32(0x105C0300, Inp32(0x105C0300) | uBits); // rCLK_SRC_CORE
+	while(Inp32(0x105c0400)&((1<<18)|(1<<14)|(1<<10)|(1<<6)));
+
+	SetBits(0x10020024,0,0x1,0x0);	//CP_CTRL CP_CTRL[0] (addr:x1002_0024) 1b0
+	SetBits(0x105c0218,31,0x1,0x0);	//BPLL disable - CMU
+	SetBits(0x10020074,31,0x1,0x0);	//BPLL disable - alive
+#else
 	//Turn Off BPLL
 	//BPLL(0:10)
 	uBits = (1 << 10);
@@ -291,6 +322,7 @@ void set_mem_clock(u32 uMemClk)
 	// BPLL(0:10)
 	uBits = (1 << 10);
 	Outp32(0x105C0300, Inp32(0x105C0300) | uBits); // rCLK_SRC_CORE
+#endif // defined(MPLL_USE_FOR_MIF)
 }
 
 void phy_mem_type(u32 mem_type_data) //0=LPDDR3, 1=DDR3, 2 =LPDDR2
