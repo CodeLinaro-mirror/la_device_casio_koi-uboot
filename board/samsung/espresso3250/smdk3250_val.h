@@ -11,7 +11,28 @@
 #define FIN 	24000000
 #endif
 
-#define CONFIG_CLK_ARM_700
+#if (CONFIG_ARM_CLK == 100)
+	#define CONFIG_CLK_ARM_100
+#elif (CONFIG_ARM_CLK == 200)
+	#define CONFIG_CLK_ARM_200
+#elif (CONFIG_ARM_CLK == 300)
+	#define CONFIG_CLK_ARM_300
+#elif (CONFIG_ARM_CLK == 400)
+	#define CONFIG_CLK_ARM_400
+#elif (CONFIG_ARM_CLK == 500)
+	#define CONFIG_CLK_ARM_500
+#elif (CONFIG_ARM_CLK == 600)
+	#define CONFIG_CLK_ARM_600
+#elif (CONFIG_ARM_CLK == 700)
+	#define CONFIG_CLK_ARM_700
+#elif (CONFIG_ARM_CLK == 800)
+	#define CONFIG_CLK_ARM_800
+#elif (CONFIG_ARM_CLK == 900)
+	#define CONFIG_CLK_ARM_900
+#elif (CONFIG_ARM_CLK == 1000)
+	#define CONFIG_CLK_ARM_1000
+#endif
+
 #define CONFIG_CLK_BPLL_800
 #define CONFIG_CLK_MPLL_800
 #define CONFIG_CLK_EPLL_200
@@ -35,6 +56,47 @@
 /* UPLL_LOCK		*/
 #define UPLL_LOCK_VAL	(PLL_LOCKTIME)
 
+#if defined(CONFIG_CLK_ARM_100)
+#define APLL_MDIV       0xC8
+#define APLL_PDIV       0x3
+#define APLL_SDIV       0x4
+#endif
+
+#if defined(CONFIG_CLK_ARM_200)
+#define APLL_MDIV       0xC8
+#define APLL_PDIV       0x3
+#define APLL_SDIV       0x3
+#endif
+
+#if defined(CONFIG_CLK_ARM_300)
+#define APLL_MDIV       0x190
+#define APLL_PDIV       0x4
+#define APLL_SDIV       0x3
+#endif
+
+#if defined(CONFIG_CLK_ARM_400)
+#define APLL_MDIV       0xC8
+#define APLL_PDIV       0x3
+#define APLL_SDIV       0x2
+#endif
+
+#if defined(CONFIG_CLK_ARM_500)
+#define APLL_MDIV       0xFA
+#define APLL_PDIV       0x3
+#define APLL_SDIV       0x2
+#endif
+
+#if defined(CONFIG_CLK_ARM_600)
+#define APLL_MDIV       0x190
+#define APLL_PDIV       0x4
+#define APLL_SDIV       0x2
+#endif
+
+#if defined(CONFIG_CLK_ARM_900)
+#define APLL_MDIV       0x12C
+#define APLL_PDIV       0x4
+#define APLL_SDIV       0x1
+#endif
 
 #if defined(CONFIG_CLK_ARM_800)
 #if defined (CONFIG_SYS_FIN_26)

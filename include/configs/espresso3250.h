@@ -94,6 +94,8 @@
 #define CONFIG_SYS_CLK_FREQ		24000000		//backup clock in smdk
 #endif
 
+/*	Specify the ARM_CLK frequency in MHz	*/
+#define CONFIG_ARM_CLK			700
 /* MCLK_CDREX	*/
 #define MCLK_CDREX_400			1
 
