@@ -57,70 +57,84 @@
 #define UPLL_LOCK_VAL	(PLL_LOCKTIME)
 
 #if defined(CONFIG_CLK_ARM_100)
-#define APLL_MDIV       0xC8
-#define APLL_PDIV       0x3
-#define APLL_SDIV       0x4
+#if defined(CONFIG_SYS_FIN_24)
+#define APLL_MDIV	0xC8
+#define APLL_PDIV	0x3
+#define APLL_SDIV	0x4
+#endif
 #endif
 
 #if defined(CONFIG_CLK_ARM_200)
-#define APLL_MDIV       0xC8
-#define APLL_PDIV       0x3
-#define APLL_SDIV       0x3
+#if defined(CONFIG_SYS_FIN_24)
+#define APLL_MDIV	0xC8
+#define APLL_PDIV	0x3
+#define APLL_SDIV	0x3
+#endif
 #endif
 
 #if defined(CONFIG_CLK_ARM_300)
-#define APLL_MDIV       0x190
-#define APLL_PDIV       0x4
-#define APLL_SDIV       0x3
+#if defined(CONFIG_SYS_FIN_24)
+#define APLL_MDIV	0x190
+#define APLL_PDIV	0x4
+#define APLL_SDIV	0x3
+#endif
 #endif
 
 #if defined(CONFIG_CLK_ARM_400)
-#define APLL_MDIV       0xC8
-#define APLL_PDIV       0x3
-#define APLL_SDIV       0x2
+#if defined(CONFIG_SYS_FIN_24)
+#define APLL_MDIV	0xC8
+#define APLL_PDIV	0x3
+#define APLL_SDIV	0x2
+#endif
 #endif
 
 #if defined(CONFIG_CLK_ARM_500)
-#define APLL_MDIV       0xFA
-#define APLL_PDIV       0x3
-#define APLL_SDIV       0x2
+#if defined(CONFIG_SYS_FIN_24)
+#define APLL_MDIV	0xFA
+#define APLL_PDIV	0x3
+#define APLL_SDIV	0x2
+#endif
 #endif
 
 #if defined(CONFIG_CLK_ARM_600)
-#define APLL_MDIV       0x190
-#define APLL_PDIV       0x4
-#define APLL_SDIV       0x2
+#if defined(CONFIG_SYS_FIN_24)
+#define APLL_MDIV	0x190
+#define APLL_PDIV	0x4
+#define APLL_SDIV	0x2
+#endif
 #endif
 
-#if defined(CONFIG_CLK_ARM_900)
-#define APLL_MDIV       0x12C
-#define APLL_PDIV       0x4
-#define APLL_SDIV       0x1
+#if defined(CONFIG_CLK_ARM_700)
+#if defined(CONFIG_SYS_FIN_26)
+#define APLL_MDIV	0x2BC
+#define APLL_PDIV	0xD
+#define APLL_SDIV	0x1
 #endif
+#if defined(CONFIG_SYS_FIN_24)
+#define APLL_MDIV	0xAF
+#define APLL_PDIV	0x3
+#define APLL_SDIV	0x1
+#endif
+#endif
+
 
 #if defined(CONFIG_CLK_ARM_800)
-#if defined (CONFIG_SYS_FIN_26)
+#if defined(CONFIG_SYS_FIN_26)
 #define APLL_MDIV	0x320
 #define APLL_PDIV	0xD
 #define APLL_SDIV	0x1
 #endif
-#if defined (CONFIG_SYS_FIN_24)
+#if defined(CONFIG_SYS_FIN_24)
 #define APLL_MDIV	0xC8
 #define APLL_PDIV	0x3
 #define APLL_SDIV	0x1
 #endif
 #endif
 
-
-#if defined(CONFIG_CLK_ARM_700)
-#if defined (CONFIG_SYS_FIN_26)
-#define APLL_MDIV	0x2BC
-#define APLL_PDIV	0xD
-#define APLL_SDIV	0x1
-#endif
-#if defined (CONFIG_SYS_FIN_24)
-#define APLL_MDIV	0xAF
-#define APLL_PDIV	0x3
+#if defined(CONFIG_CLK_ARM_900)
+#if defined(CONFIG_SYS_FIN_24)
+#define APLL_MDIV	0x12C
+#define APLL_PDIV	0x4
 #define APLL_SDIV	0x1
 #endif
 #endif
