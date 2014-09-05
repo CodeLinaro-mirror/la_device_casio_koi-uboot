@@ -322,7 +322,7 @@
 #define CONFIG_PMIC_S5M8767A
 
 /* Bootloader Recovery */
-#define CONFIG_RECOVERY_MODE
+#undef CONFIG_RECOVERY_MODE
 
 /*   RAMDUMP MODE */
 #define CONFIG_RAMDUMP_MODE		0xD
