@@ -48,6 +48,7 @@
 #define WR_BUCK_VOLT_BUCK1(x)	((x < MIN_VOLT_BUCK1) ? 0 : \
 			((((x) * 100) - VDD_BASE_VOLT_BUCK1) / VDD_VOLT_STEP_BUCK1))
 
+#define VDD_BASE_OFFSET 0x20
 #define VDD_BASE_VOLT	60000
 #define VDD_VOLT_STEP	625
 #define MIN_VOLT	600
@@ -61,6 +62,7 @@
 #define WRSTBI			0x18
 #define LDO18_CTRL		0x34
 #define LDO23_CTRL		0x39
+#define BUCK2_OUT		0x1C
 
 /* LDO CTRL bit */
 #define OFF			(0x0)

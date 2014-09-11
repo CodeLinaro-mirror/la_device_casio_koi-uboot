@@ -12,6 +12,7 @@
 
 #include <common.h>
 #include "pmic.h"
+#include "smdk3250_val.h"
 
 void Delay(void)
 {
@@ -266,6 +267,8 @@ void pmic_init(void)
 	/* enable low_jitter, CP, AP at RTC_BUF */
 	IIC0_EWrite(S2MPS14_WR_ADDR, WRSTBI, 0x20);
 	IIC0_EWrite(S2MPS14_WR_ADDR, RTC_BUF, 0x17);
+	IIC0_EWrite(S2MPS14_WR_ADDR, BUCK2_OUT,
+			WR_BUCK_VOLT(CONFIG_ARM_VOLT) + VDD_BASE_OFFSET);
 }
 
 void pmic_enable_peric_dev(void)
