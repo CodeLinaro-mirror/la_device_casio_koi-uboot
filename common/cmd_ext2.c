@@ -288,8 +288,8 @@ int ext_format (int argc, char *argv[], char filesystem_type)
 			return 1;
 		}
 		part = (int)simple_strtoul(++ep, NULL, 16);
-		if (part > 4 || part < 1) {
-			puts ("** Partition Number shuld be 1 ~ 4 **\n");
+		if (part > 6 || part < 1) {
+			puts ("** Partition Number should be 1 ~ 6 **\n");  /* TBD. define max part */
 			return 1;
 		}
 	}

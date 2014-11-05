@@ -296,6 +296,49 @@ int make_mmc_partition(int total_block_count, unsigned char *mbr, int flag, char
 	return 0;
 }
 
+void print_mmc_blk(unsigned char* buf)
+{
+    int i;
+
+    for (i = 1; i <= 512; i++) {
+        printf("0x%02x ", buf[i-1]);
+        if (i % 16 == 0) {
+            printf("\n");
+        }
+    }
+}
+
+int dump_mmc(unsigned long start_blk, int end_blk)
+{
+    struct mmc* mmc;
+    lbaint_t blkcnt;
+    int rv;
+    unsigned char buf[512] = {0,};
+
+    mmc = find_mmc_device(0);
+    if (!mmc)
+    {
+		printf("mmc/sd device is NOT founded.\n");
+		return -1;
+    }
+
+    blkcnt = end_blk - start_blk + 1;
+
+    while (blkcnt--)
+    {
+        rv = mmc->block_dev.block_read(0, start_blk++, 1, buf);
+
+        if(rv != 1)
+        {
+            printf("mmc/sd device read fail.\n");
+            return -1;
+        }
+        print_mmc_blk(buf);
+    }
+
+    return 0;
+}
+
 /////////////////////////////////////////////////////////////////
 int get_mmc_block_count(char *device_name)
 {
@@ -377,8 +420,63 @@ int put_mmc_mbr(unsigned char *mbr, char *device_name)
 		return -1;
 }
 
+int get_boot_part_info(int dev, int part_num, unsigned int *block_start, unsigned int *block_count, unsigned char *part_Id)
+{
+	block_dev_desc_t *dev_desc;
+	char if_name[32] = "mmc";
+
+	dev_desc = get_dev(if_name, dev);
+	return get_mmc_part_info(dev_desc, dev, part_num, block_start, block_count, part_Id);
+}
+
+int get_mmc_part_info(block_dev_desc_t *dev_desc, int dev, int part_num, int *block_start, int *block_count, unsigned char *part_Id)
+{
+	struct mmc *mmc;
+
+	if (!dev_desc || !block_start || !block_count || !part_Id) {
+		printf("mmc/sd partition argument invalid.\n");
+		return -1;
+	}
+
+	if (dev_desc->part_type == PART_TYPE_DOS) {
+		return get_mmc_mbr_part_info(dev_desc, dev, part_num, block_start, block_count, part_Id);
+	}
+#ifdef CONFIG_EFI_PARTITION
+	else if (dev_desc->part_type == PART_TYPE_EFI) {
+		return get_mmc_gpt_part_info(dev_desc, dev, part_num, block_start, block_count, part_Id);
+	}
+#endif
+	else {
+		printf("mmc/sd unknown partition type : 0x%x.\n", dev_desc->part_type);
+		return -1;
+	}
+}
+
+#ifdef CONFIG_EFI_PARTITION
+int get_mmc_gpt_part_info(block_dev_desc_t *blkdev, int dev, int part_num, int *block_start, int *block_count, unsigned char *part_type)
+{
+	disk_partition_t info;
+
+	if (!blkdev || !block_start || !block_count || !part_type) {
+		printf("%s : argument invalid\n", __func__);
+	}
+
+	if (get_partition_info_efi(blkdev, part_num, &info))
+	{
+		printf("mmc/sd failed to get partition info.\n");
+		return -1;
+	}
+
+	*block_start = info.start;
+	*block_count = info.size;
+	*part_type = 0xee; /* this is efi part type for mbr */
+
+	return 0;
+}
+#endif
+
 /////////////////////////////////////////////////////////////////
-int get_mmc_part_info(char *device_name, int part_num, unsigned long long *block_start, unsigned long long *block_count, unsigned char *part_Id)
+int get_mmc_mbr_part_info(block_dev_desc_t *dev_desc, int dev, int part_num, int *block_start, int *block_count, unsigned char *part_Id)
 {
 	int		rv;
 	PartitionInfo	partInfo;
@@ -388,40 +486,14 @@ int get_mmc_part_info(char *device_name, int part_num, unsigned long long *block
 	unsigned char	mbr[512];
 #endif
 
-	rv = get_mmc_mbr(device_name, mbr);
-	if(rv !=0)
+	rv = dev_desc->block_read(dev, 0, 1, mbr);
+	if(!rv)
 		return -1;
 
-	switch(part_num)
-	{
-		case 1:
-			decode_partitionInfo(&mbr[0x1BE], &partInfo);
-			*block_start	= partInfo.block_start;
-			*block_count	= partInfo.block_count;
-			*part_Id 	= partInfo.partitionId;
-			break;
-		case 2:
-			decode_partitionInfo(&mbr[0x1CE], &partInfo);
-			*block_start	= partInfo.block_start;
-			*block_count	= partInfo.block_count;
-			*part_Id 	= partInfo.partitionId;
-			break;
-
-		case 3:
-			decode_partitionInfo(&mbr[0x1DE], &partInfo);
-			*block_start	= partInfo.block_start;
-			*block_count	= partInfo.block_count;
-			*part_Id 	= partInfo.partitionId;
-			break;
-		case 4:
-			decode_partitionInfo(&mbr[0x1EE], &partInfo);
-			*block_start	= partInfo.block_start;
-			*block_count	= partInfo.block_count;
-			*part_Id 	= partInfo.partitionId;
-			break;
-		default:
-			return -1;
-	}
+	decode_partitionInfo(&mbr[0x1AE + 0x10*part_num], &partInfo);
+		*block_start    = partInfo.block_start * (dev_desc->blksz/512);
+		*block_count    = partInfo.block_count * (dev_desc->blksz/512);
+		*part_Id        = partInfo.partitionId;
 
 	return 0;
 }
@@ -429,44 +501,32 @@ int get_mmc_part_info(char *device_name, int part_num, unsigned long long *block
 /////////////////////////////////////////////////////////////////
 int print_mmc_part_info(int argc, char *argv[])
 {
-	int		rv;
+	int		i;
+	int		dev;
+	block_dev_desc_t *dev_desc;
+	char if_name[32] = "mmc";
 
 	PartitionInfo	partInfo[4];
 
-	rv = get_mmc_part_info(argv[2], 1, &(partInfo[0].block_start), &(partInfo[0].block_count),
-			&(partInfo[0].partitionId) );
+	dev = simple_strtoul(argv[2], NULL, 10);
+	dev_desc = get_dev(if_name, dev);
+	if (!dev_desc)
+		return -1;
 
-	rv = get_mmc_part_info(argv[2], 2, &(partInfo[1].block_start), &(partInfo[1].block_count),
-			&(partInfo[1].partitionId) );
-
-	rv = get_mmc_part_info(argv[2], 3, &(partInfo[2].block_start), &(partInfo[2].block_count),
-			&(partInfo[2].partitionId) );
-
-	rv = get_mmc_part_info(argv[2], 4, &(partInfo[3].block_start), &(partInfo[3].block_count),
-			&(partInfo[3].partitionId) );
+	for ( i=0; i< 4; i++) {
+		get_mmc_part_info(dev_desc, dev, i+1, &(partInfo[i].block_start),
+				  &(partInfo[i].block_count), &(partInfo[i].partitionId) );
+	}
 
 	printf("\n");
-	printf("partion #    size(MB)     block start #    block count    partition_Id \n");
 
-	if ( (partInfo[0].block_start !=0) && (partInfo[0].block_count != 0) )
-		printf("   1        %6d         %8d        %8d          0x%.2X \n",
-			(partInfo[0].block_count / 2048), partInfo[0].block_start,
-			partInfo[0].block_count, partInfo[0].partitionId);
-
-	if ( (partInfo[1].block_start !=0) && (partInfo[1].block_count != 0) )
-		printf("   2        %6d         %8d        %8d          0x%.2X \n",
-			(partInfo[1].block_count / 2048), partInfo[1].block_start,
-			partInfo[1].block_count, partInfo[1].partitionId);
-
-	if ( (partInfo[2].block_start !=0) && (partInfo[2].block_count != 0) )
-		printf("   3        %6d         %8d        %8d          0x%.2X \n",
-			(partInfo[2].block_count / 2048), partInfo[2].block_start,
-			partInfo[2].block_count, partInfo[2].partitionId);
-
-	if ( (partInfo[3].block_start !=0) && (partInfo[3].block_count != 0) )
-		printf("   4        %6d         %8d        %8d          0x%.2X \n",
-			(partInfo[3].block_count / 2048), partInfo[3].block_start,
-			partInfo[3].block_count, partInfo[3].partitionId);
+	printf("partion #    size(MB)     block start #    block count    partition_Id (block size=%d)\n", dev_desc->blksz);
+	for ( i=0; i< 4; i++) {
+		if ( (partInfo[i].block_start !=0) && (partInfo[i].block_count != 0) )
+			printf("   %d        %6d         %8d        %8d          0x%02X\n",
+				i+1, (partInfo[i].block_count /2048),
+				partInfo[i].block_start, partInfo[i].block_count, partInfo[i].partitionId);
+	}
 
 	return 1;
 }

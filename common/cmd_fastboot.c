@@ -130,7 +130,7 @@ extern int do_nand(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[]);
 int do_movi(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[]);
 int do_mmcops(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[]);
 int do_mmcops_secure(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[]);
-int get_mmc_part_info(char *device_name, int part_num, int *start, int *count, unsigned char *pid);
+int get_boot_part_info(int dev_num, int part_num, int *start, int *count, unsigned char *pid);
 struct mmc *find_mmc_device(int dev_num);
 #endif
 
@@ -1007,8 +1007,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				struct fastboot_ptentry *ptn;
 				unsigned long long start, count;
 				unsigned char pid;
-				char dev_num[2];
-				sprintf(dev_num, "%d", DEV_NUM);
+				int dev_num = DEV_NUM;
 
 				if(!is_all)
 				{
@@ -1099,25 +1098,25 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 #endif
 				if (is_all || !strcmp(ptn->name, "system"))
 				{
-				get_mmc_part_info(dev_num, 2, &start, &count, &pid);
+				get_boot_part_info(dev_num, 2, &start, &count, &pid);
 					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 				if (is_all || !strcmp(ptn->name, "userdata"))
 				{
-				get_mmc_part_info(dev_num, 3, &start, &count, &pid);
+				get_boot_part_info(dev_num, 3, &start, &count, &pid);
 					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 				if (is_all || !strcmp(ptn->name, "cache"))
 				{
-				get_mmc_part_info(dev_num, 4, &start, &count, &pid);
+				get_boot_part_info(dev_num, 4, &start, &count, &pid);
 					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 				if (is_all || !strcmp(ptn->name, "fat"))
 				{
-				get_mmc_part_info(dev_num, 1, &start, &count, &pid);
+				get_boot_part_info(dev_num, 1, &start, &count, &pid);
 					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
@@ -1128,10 +1127,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				struct fastboot_ptentry *ptn;
 				unsigned long long start, count;
 				unsigned char pid;
-				char dev_num[2];
 				char *p[]={"fat","system","userdata","cache"};
 				int max_part = 1,i;
-				sprintf(dev_num, "%d", DEV_NUM);
+				int dev_num = DEV_NUM;
 
 				if(is_all)
 					max_part = 4;
@@ -1150,19 +1148,19 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					ret = 0;
 					goto send_tx_status;
 				} else if (!strcmp(ptn->name, "fat")) {
-					get_mmc_part_info(dev_num, 1, &start, &count, &pid);
+					get_boot_part_info(dev_num, 1, &start, &count, &pid);
 					if (pid == 0x0C)
 						strcpy(response + 4, "FAT");
 				} else if (!strcmp(ptn->name, "system")) {
-					get_mmc_part_info(dev_num, 2, &start, &count, &pid);
+					get_boot_part_info(dev_num, 2, &start, &count, &pid);
 					if (pid == 0x83)
 						strcpy(response + 5, "ext4");
 				} else if (!strcmp(ptn->name, "userdata")) {
-					get_mmc_part_info(dev_num, 3, &start, &count, &pid);
+					get_boot_part_info(dev_num, 3, &start, &count, &pid);
 					if (pid == 0x83)
 						strcpy(response + 5, "ext4");
 				} else if (!strcmp(ptn->name, "cache")) {
-					get_mmc_part_info(dev_num, 4, &start, &count, &pid);
+					get_boot_part_info(dev_num, 4, &start, &count, &pid);
 					if (pid == 0x83)
 						strcpy(response + 5, "ext4");
 				} else
@@ -1964,9 +1962,7 @@ static int set_partition_table_sdmmc()
 {
 	unsigned long long start, count;
 	unsigned char pid;
-	char dev_num[2];
-
-	sprintf(dev_num, "%d", DEV_NUM);
+	int dev_num = DEV_NUM;
 
 	pcount = 0;
 
@@ -2055,8 +2051,8 @@ static int set_partition_table_sdmmc()
 #endif
 
 	/* System */
-	get_mmc_part_info(dev_num, 2, &start, &count, &pid);
-	if (pid != 0x83)
+	get_boot_part_info(dev_num, 2, &start, &count, &pid);
+	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "system");
 	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
@@ -2065,8 +2061,8 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* Data */
-	get_mmc_part_info(dev_num, 3, &start, &count, &pid);
-	if (pid != 0x83)
+	get_boot_part_info(dev_num, 3, &start, &count, &pid);
+	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "userdata");
 	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
@@ -2075,8 +2071,8 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* Cache */
-	get_mmc_part_info(dev_num, 4, &start, &count, &pid);
-	if (pid != 0x83)
+	get_boot_part_info(dev_num, 4, &start, &count, &pid);
+	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "cache");
 	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
@@ -2085,8 +2081,8 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* fat */
-	get_mmc_part_info(dev_num, 1, &start, &count, &pid);
-	if (pid != 0xc)
+	get_boot_part_info(dev_num, 1, &start, &count, &pid);
+	if (pid != 0xc && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "fat");
 	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
@@ -2103,8 +2099,8 @@ static int set_partition_table_sdmmc()
 	return 0;
 
 part_type_error:
-	printf("Error: No MBR is found at SD/MMC.\n");
-	printf("Hint: use fdisk command to make partitions.\n");
+	printf("Error: No MBR or GPT is found at SD/MMC.\n");
+	printf("Hint: use fdisk or gpt command to make partitions.\n");
 
 	return -1;
 }
