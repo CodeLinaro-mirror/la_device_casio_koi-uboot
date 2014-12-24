@@ -44,8 +44,23 @@ static inline u32 exynos_smc_read(u32 cmd, u32 arg)
 
 	return reg1;
 }
+#if 1
+#ifdef CONFIG_EXYNOS_DA
+unsigned int bl2_mdelay(u32 mdelay)
+{
+	int i = 0;
+	int j = 0;
 
+#define DEF_CLK 800000000
 
+	for(i=0;i<mdelay*(DEF_CLK/1000);i++)
+	{
+		asm volatile("": : :"memory");
+		j++;
+	}
+}
+#endif /* CONFIG_EXYNOS_DA */
+#endif
 unsigned int load_uboot_image(u32 boot_device)
 {
 #if defined(CONFIG_SMC_CMD)
@@ -67,6 +82,9 @@ unsigned int load_uboot_image(u32 boot_device)
 	} else if (boot_device == USB) {
 
 		info_image->bootdev.usb.read_buffer = CONFIG_PHY_IRAM_NS_BASE + 0x800;
+#ifdef CONFIG_EXYNOS_DA
+		bl2_mdelay(500);
+#endif
 
 	}
 
@@ -74,7 +92,6 @@ unsigned int load_uboot_image(u32 boot_device)
 	info_image->size = (MOVI_UBOOT_BLKCNT * MOVI_BLKSIZE);
 	info_image->secure_context_base = SMC_SECURE_CONTEXT_BASE;
 	info_image->signature_size = SMC_UBOOT_SIGNATURE_SIZE;
-
 	return exynos_smc(SMC_CMD_LOAD_UBOOT,
 			boot_device, CONFIG_IMAGE_INFO_BASE, 0);
 #else
@@ -119,6 +136,9 @@ unsigned int coldboot(u32 boot_device)
 	} else if (boot_device == USB) {
 
 		info_image->bootdev.usb.read_buffer = CONFIG_PHY_IRAM_BASE + 0xc00;
+#ifdef CONFIG_EXYNOS_DA
+		bl2_mdelay(500);
+#endif
 
 	}
 

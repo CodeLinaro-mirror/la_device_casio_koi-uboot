@@ -40,8 +40,9 @@
 #define SECOND_BOOT_MODE	0xFEED0002
 #define SPI_SDMMC_DEV 0x2C
 #define SDMMC_SECOND_DEV	0x101
-#define USB_SECOND_DEV1		0x007
-#define USB_SECOND_DEV2		0x001
+
+#define FIRST_SD_SECOND_USB_DEV		0b100
+#define FIRST_EMMC_SECOND_USB_DEV	0b110
 
 /*
 * Copy U-boot from mmc to RAM:
@@ -52,12 +53,12 @@
 static int find_second_boot_dev(void)
 {
 	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;
-	unsigned int om_status =  readl(&pmu->om_stat) & 0x3f;
+	unsigned int om_status =  readl(&pmu->om_stat) & 0x3e;
 
 	if (om_status == SDMMC_SECOND_DEV) {
 		writel(0x1, CONFIG_SECONDARY_BOOT_INFORM_BASE);
 		return BOOT_SEC_DEV;
-	} else if ((om_status == USB_SECOND_DEV1) || (om_status == USB_SECOND_DEV2)) {
+	} else if ((om_status == FIRST_SD_SECOND_USB_DEV) || (om_status == FIRST_EMMC_SECOND_USB_DEV)) {
 		writel(0x2, CONFIG_SECONDARY_BOOT_INFORM_BASE);
 		return BOOT_USB;
 	} else

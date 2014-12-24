@@ -23,6 +23,7 @@
 
 #include <common.h>
 #include <asm/io.h>
+#include <asm/arch/power.h>
 
 void reset_cpu(ulong addr)
 {
@@ -31,3 +32,25 @@ void reset_cpu(ulong addr)
 #endif
 	writel(0x1, samsung_get_base_swreset());
 }
+
+#if defined(CONFIG_MACH_SHIRI)
+void power_off_cpu(ulong ignored)
+{
+	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;
+	uint ps_hold_val;
+
+	printf("power off... \n\n\n");
+
+	/* Exynos3250 Power Off */
+	ps_hold_val = readl(&pmu->ps_hold_control);
+	writel(ps_hold_val & ~(POWER_PS_HOLD_CONTROL_DATA), &pmu->ps_hold_control);
+
+	/* loop forever and wait for power off to happen */
+	while (1) {
+		if (serial_tstc()) {
+			serial_getc();
+			break;
+		}
+	}
+}
+#endif

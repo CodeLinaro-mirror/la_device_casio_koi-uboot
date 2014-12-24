@@ -33,6 +33,8 @@ COBJS	+= smc.o
 
 ifdef CONFIG_LCD
 COBJS	+= display.o
+else ifdef CONFIG_USE_LCD
+COBJS	+= display.o
 endif
 
 ifdef CONFIG_TZPC

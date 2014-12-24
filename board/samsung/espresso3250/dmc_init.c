@@ -75,7 +75,7 @@
 #define cs0_mask 0x7E0							//;;-ch0 mask address(chip size is 512MB, then chip_mask is 0x7E0)
 //;&cs0_mask=0x7C0						;;-ch0 mask address(chip size is 1GB, then chip_mask is 0x7C0); for 16Gb
 #define cs1_mask 0x7E0						//	;;-ch1 mask address(chip size is 512MB, then chip_mask is 0x7E0)
-//;&cs1_mask=0x7C0						;;-ch1 mask address(chip size is 1GB, then chip_mask 
+//;&cs1_mask=0x7C0						;;-ch1 mask address(chip size is 1GB, then chip_mask
 
 
 
@@ -565,7 +565,7 @@ void dram_init_cm1(void)
 	temp=temp|(0<<24);
 	temp=temp|(bl_var<<20);
 	temp=temp|(1<<16);
-	temp=temp|(mem_var<<8);	
+	temp=temp|(mem_var<<8);
 	temp=temp|(1<<6);
 	Outp32(DMC_BASE+0X0004, temp);
 
@@ -663,7 +663,7 @@ void dram_init_cm1(void)
 ////////////////////////////////20131106 	DMC_Delay(IROM_ARM_CLK, 1000); // wait 1m////////////////////////////////////added by WangCL 2013.11.01
 
 	//;----------timing switch setting-------------------------
-	//GOSUB timing_set_con  &timing_set_sw &timing_set_sw_con 
+	//GOSUB timing_set_con  &timing_set_sw &timing_set_sw_con
 	//;----------timing switch setting-------------------------
 	//&timing_set_sw=0x0	;0x0 = Use timing parameter set #0
 	//		;0x1 = Use timing parameter set #1
@@ -702,7 +702,7 @@ void dram_init_cm1(void)
 	//	data_param=(2<<28)|(2<<24)|(2<<20)|(3<<8)|(2<<4)|(6<<0);
 	//	power_param=(5<<26)|(14<<16)|(2<<8)|(2<<4)|(5<<0);
 
-	//	}	
+	//	}
 	//else if (mclk==266)
 	//	{
 	//	rfcpb=(8<<8)|(8<<0);
@@ -710,7 +710,7 @@ void dram_init_cm1(void)
 	//	data_param=(2<<28)|(2<<24)|(2<<20)|(3<<8)|(2<<4)|(6<<0);
 	//	power_param=(7<<26)|(19<<16)|(2<<8)|(2<<4)|(5<<0);
 
-	//	}	
+	//	}
 	if (mclk==400)
 		{
 		rfcpb=(12<<8)|(12<<0);
@@ -1349,6 +1349,7 @@ void dram_init_w1(u32 nMEMCLK)
 	temp = (0x0<<4)|0x0;
 	//GOSUB write &DMC_BASE+0x00E0 &temp
 	Outp32(DMC_BASE+0X00E0, temp);
+	SetBits(0x10020054,31,0x1,0x0);
 
 	//;---------------------------------------------------------------------------------
 	//;- Set timing_refpb, timing_row, timing_data, timing_power
@@ -1559,7 +1560,7 @@ void dram_init_w1(u32 nMEMCLK)
 
 		temp = Inp32(PHY_BASE+0X0030)&0xFFFFFF9F;
 		Outp32(PHY_BASE+0X0030, temp);
-		
+
 		temp = temp|0X20;
 		Outp32(PHY_BASE+0X0030, temp);
 		//DMC_Delay(IROM_ARM_CLK, 1000); // wait 1ms
@@ -1666,7 +1667,7 @@ void dram_init_w1(u32 nMEMCLK)
 	//;-------------------------------------------------------------------------------
 	//;- dmc_io_pd
 	//;-------------------------------------------------------------------------------
-		temp = Inp32(DMC_BASE+0X0000); 
+		temp = Inp32(DMC_BASE+0X0000);
 		temp=temp&0xFFFFFF3F;
 		temp=temp|(0x2<<6);			   // 0x2 = Automatic control for ctrl_pd in none read state,
 		Outp32(DMC_BASE+0X0000, temp); //"Set DREX0.ConControl.io_pd_con=&pd"
@@ -1702,7 +1703,7 @@ void dram_init_w1(u32 nMEMCLK)
 			{
 				pall=pall|0x100000;
 			}
-		
+
 			Outp32(DMC_BASE+0x0010, pall);
 
 			cs=cs+1;

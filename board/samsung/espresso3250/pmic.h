@@ -60,7 +60,9 @@
 
 #define RTC_BUF			0x0C
 #define WRSTBI			0x18
+#define LDO16_CTRL		0x32
 #define LDO18_CTRL		0x34
+#define LDO19_CTRL		0x35
 #define LDO23_CTRL		0x39
 #define BUCK2_OUT		0x1C
 

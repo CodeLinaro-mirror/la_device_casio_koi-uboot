@@ -77,6 +77,7 @@ int DNW;
 int is_fastboot = 0;
 int s3c_receive_done = 0;
 int s3c_got_header = 0;
+int g_dnw_version = -1;
 
 #ifdef CONFIG_USB_CPUMODE
 USB_OPMODE	op_mode = USB_CPU;
@@ -354,6 +355,7 @@ void s3c_usb_write_in_fifo(u8 *buf, int num);
 void s3c_usb_read_out_fifo(u8 *buf, int num);
 
 #include "fastboot.c"
+#include "dnw.c"
 
 void s3c_usb_init_phy(void)
 {
@@ -1155,7 +1157,11 @@ void s3c_usb_transfer_ep0(void)
 	const u8 *string_desc1, *string_desc2, *string_desc3;
 	u32 string_desc1_size, string_desc2_size, string_desc3_size;
 
-	if (is_fastboot) {
+	if (is_fastboot
+#ifdef CONFIG_DNW_VERSION
+			&& (DNW_v05 != g_dnw_version)
+#endif /* CONFIG_DNW_VERSION  */
+	   ) {
 		string_desc1 = fboot_string_desc1;
 		string_desc2 = fboot_string_desc2;
 		string_desc3 = fboot_string_desc3;
@@ -1171,6 +1177,12 @@ void s3c_usb_transfer_ep0(void)
 		string_desc1_size = sizeof(dnw_string_desc1);
 		string_desc2_size = sizeof(dnw_string_desc2);
 		string_desc3_size = sizeof(dnw_string_desc2);
+#ifdef CONFIG_DNW_VERSION
+		if ((DNW_v05 <= g_dnw_version)){
+			string_desc3 = fboot_string_desc3;
+			string_desc3_size = sizeof(fboot_string_desc3);
+		}
+#endif /* CONFIG_DNW_VERSION */
 	}
 
 	DBG_SETUP0("otg.ep0_state = %d\n", otg.ep0_state);
@@ -1950,12 +1962,26 @@ void s3c_usb_set_descriptors(void)
 	otg.desc.dev.bMaxPacketSize0=otg.ctrl_max_pktsize;
 	otg.desc.dev.idVendorL=0xE8;	/*0x45;*/
 	otg.desc.dev.idVendorH=0x04;	/*0x53;*/
-	otg.desc.dev.idProductL=0x34; /*0x00*/
-	otg.desc.dev.idProductH=0x12; /*0x64*/
+#ifdef CONFIG_DNW_VERSION
+	if(g_dnw_version >= DNW_v10) {
+		otg.desc.dev.idProductL=0x09;
+		otg.desc.dev.idProductH=0x29;
+	}
+	else
+#endif /* CONFIG_DNW_VERSION */
+	{
+		otg.desc.dev.idProductL=0x34; /*0x00*/
+		otg.desc.dev.idProductH=0x12; /*0x64*/
+	}
 	otg.desc.dev.bcdDeviceL=0x00;
 	otg.desc.dev.bcdDeviceH=0x01;
 	otg.desc.dev.iManufacturer=0x1; /* index of string descriptor */
 	otg.desc.dev.iProduct=0x2;	/* index of string descriptor */
+#ifdef CONFIG_DNW_VERSION
+	if(g_dnw_version >= DNW_v05)
+		otg.desc.dev.iSerialNumber=0x3;
+	else
+#endif /* CONFIG_DNW_VERSION */
 	otg.desc.dev.iSerialNumber=0x0;
 	otg.desc.dev.bNumConfigurations=0x1;
 	if (otg.speed == USB_FULL) {
@@ -2122,7 +2148,11 @@ int s3c_usb_set_init(void)
 	}
 
 	s3c_usb_set_endpoint();
-	if (is_fastboot)
+	if (is_fastboot
+#ifdef CONFIG_DNW_VERSION
+			&& (DNW_v05 != g_dnw_version)
+#endif /* CONFIG_DNW_VERSION */
+	   )
 		fboot_usb_set_descriptors();
 	else
 		s3c_usb_set_descriptors();
@@ -2231,6 +2261,10 @@ void s3c_usb_transfer(void)
 		if ( (ep_int_status&INTKN_TXFEMP) && otg.op_mode == USB_CPU) {
 			if (is_fastboot)
 				fboot_usb_int_bulkin();
+#ifdef CONFIG_DNW_VERSION
+			else if(DNW_v10 == g_dnw_version)
+				dnw_usb_handle_ep_in_xfer_complete();
+#endif /* CONFIG_DNW_VERSION */
 			else
 				s3c_usb_int_bulkin();
 		}
@@ -2264,6 +2298,10 @@ void s3c_usb_transfer(void)
 #else
 			if (is_fastboot)
 				fboot_usb_int_bulkout();
+#ifdef CONFIG_DNW_VERSION
+			else if(DNW_v10 == g_dnw_version)
+				dnw_usb_handle_ep_out_xfer_complete();
+#endif /* CONFIG_DNW_VERION */
 			else
 				s3c_usb_int_bulkout();
 #endif

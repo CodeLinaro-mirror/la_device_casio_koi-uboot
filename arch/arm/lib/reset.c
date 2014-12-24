@@ -51,3 +51,18 @@ int do_reset(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 	/*NOTREACHED*/
 	return 0;
 }
+
+#if defined(CONFIG_MACH_SHIRI)
+int do_power_off(cmd_tbl_t *cmtp, int flag, int argc, char * const argv[])
+{
+	puts ("Start Power Off ...\n");
+
+	udelay (50000);			/* wait 50 ms */
+
+	disable_interrupts();
+	power_off_cpu(0);
+
+	/*NOTREACHED*/
+	return 0;
+}
+#endif

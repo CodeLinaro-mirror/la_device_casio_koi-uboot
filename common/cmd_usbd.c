@@ -43,6 +43,8 @@
 #error "* CFG_ERROR : you have to setup right Samsung CPU configuration"
 #endif
 
+#include <dnw.h>
+
 int s3c_usbctl_init(void);
 #undef	CMD_USBD_DEBUG
 #ifdef	CMD_USBD_DEBUG
@@ -51,10 +53,100 @@ int s3c_usbctl_init(void);
 #define PRINTF(fmt,args...)
 #endif
 
+extern int g_dnw_version;
+extern unsigned int exynos_boot_da;
 static const char pszMe[] = "usbd: ";
 
+#ifdef CONFIG_DNW_VERSION
+int usdbd_dnw_start_usb(void){
+	s3c_usbctl_init();
+
+	if (!s3c_usb_wait_cable_insert()) {
+		printf("%s, usb conneciton ok\n", __func__);
+	}
+	mdelay(10);
+	printf("[dnw] after delay \n");
+
+	/* when operation is done, usbd must be stopped */
+	s3c_usb_stop();
+	mdelay(500); // for slow computer
+}
+
+int usbd_dnw_v10( cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
+{
+	int ret = 1;
+	uint64_t timeout_endtime = 0;
+	uint64_t timeout_ticks = 0;
+	int check_timeout = 0;
+	int continue_from_disconnect = 0;
+	char fboot_cmd[20];
+
+	printf("[dnw] Starting dnw \n");
+	setenv("bootcmd", CONFIG_BOOTCOMMAND);	// for bootcmd recovery
+
+	if ((argc > 1) && (0 == strcmp(argv[1], "v10"))){ // dnw v.1.0
+		g_dnw_version = DNW_v10;
+	}else if ((argc > 1) && (0 == strcmp(argv[1], "v05"))){ // dnw v.0.5
+		sprintf(fboot_cmd, "fastboot dnw");
+		g_dnw_version = DNW_v05;
+		return run_command(fboot_cmd, 0);
+	}
+
+
+	do{
+
+		/* Initialize the board specific support */
+		if (0 == dnw_init())
+		{
+			int poll_status;
+
+			/* If we got this far, we are a success */
+			ret = 0;
+
+			timeout_endtime = get_ticks();
+			timeout_endtime += timeout_ticks;
+
+#ifdef CONFIG_USE_LCD
+			LCD_turnon();
+#endif
+
+			while (1)
+			{
+				uint64_t current_time = 0;
+				poll_status = dnw_poll();
+
+				if (1 == check_timeout)
+					current_time = get_ticks();
+
+				if ( (poll_status != DNW_OK) && (ctrlc()))
+				{
+					printf("DNW ended by user\n");
+					continue_from_disconnect = 0;
+					break;
+				}
+
+				if (serial_tstc()) {
+					serial_getc();
+					break;
+				}
+			}
+		}
+		/* Reset the board specific support */
+		dnw_shutdown();
+
+		/* restart the loop if a disconnect was detected */
+	} while (continue_from_disconnect);
+
+}
+#endif /* CONFIG_DNW_VERSION */
 int do_usbd_dnw ( cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 {
+#ifdef CONFIG_DNW_VERSION
+	if  (((argc > 1) && (0 == strcmp(argv[1], "v10")) ) // dnw v.1.0
+		 || ((argc > 1) && (0 == strcmp(argv[1], "v05"))) ){ // dnw v.0.5
+		return usbd_dnw_v10(cmdtp, flag, argc, argv);
+	}
+#endif /* CONFIG_DNW_VERSION */
 
 	if (argv[0][0] == 'u') {
 		DNW = 0;

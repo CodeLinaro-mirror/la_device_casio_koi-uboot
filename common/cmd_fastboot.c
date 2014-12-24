@@ -126,11 +126,12 @@ int get_mmc_part_info(char *device_name, int part_num, int *start, int *count, u
 struct mmc *find_mmc_device(int dev_num);
 #endif
 
-/* LCD */
-void LCD_turnon(void) {}
-void LCD_setfgcolor(unsigned int color){}
-void LCD_setleftcolor(unsigned int color){}
-void LCD_setprogress(int percentage){}
+#ifdef CONFIG_USE_LCD
+extern void Display_Turnoff(void);
+extern void LCD_setfgcolor(unsigned int color);
+extern void LCD_setleftcolor(unsigned int color);
+extern void LCD_setprogress(int percentage);
+#endif
 
 /* Forward decl */
 static int rx_handler (const unsigned char *buffer, unsigned int buffer_size);
@@ -700,12 +701,26 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 #else
 			sprintf(ramdisk_size, "0x%x", size);
 #endif
-			setenv("rootfslen",ramdisk_size);
-			saveenv();
+			setenv("rootfslen", ramdisk_size);
+			saveenv_one_variable("rootfslen", ramdisk_size);
 #endif
 
 			argc++;
 		}
+#ifdef CONFIG_CHARGER_LOGO
+		else if (!strcmp(ptn->name, "charger"))
+		{
+			argv[2] = part;
+			strncpy(part, "charger", 7);
+		}
+#endif
+#ifdef CONFIG_BOOT_LOGO
+		else if (!strcmp(ptn->name, "bootlogo"))
+		{
+			argv[2] = part;
+			strncpy(part, "logo", 7);
+		}
+#endif
 		else	/* kernel */
 		{
 			argv[2] = ptn->name;
@@ -793,8 +808,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
 
 				printf("\ndownloading of %d bytes finished\n", download_bytes);
+#ifdef CONFIG_USE_LCD
 				LCD_setprogress(0);
-
+#endif
 #if defined(CONFIG_RAMDUMP_MODE)
 				if (is_ramdump) {
 					is_ramdump = 0;
@@ -815,9 +831,10 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				if (0 == (download_bytes %
 					  (80 * 0x100000)))
 					printf("\n");
-
+#ifdef CONFIG_USE_LCD
 				LCD_setfgcolor(0x2E8B57);
 				LCD_setprogress(download_bytes / (download_size/100));
+#endif
 			}
 		}
 		else
@@ -856,6 +873,10 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 			//udelay (1000000); /* 1 sec */
 
+#ifdef CONFIG_USE_LCD
+			/* Turning LCD off before SW reset. */
+			Display_Turnoff();
+#endif
 			do_reset (NULL, 0, 0, NULL);
 
 			/* This code is unreachable,
@@ -889,6 +910,33 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				if (interface.transfer_buffer_size)
 					sprintf(response + 4, "%08x", interface.transfer_buffer_size);
 			}
+#ifdef CONFIG_MACH_SHIRI
+			else if (!strcmp(cmdbuf + 7, "fdisk"))
+			{
+				ret = run_command("fdisk -c 0 400 2600 200", 0);
+				if(ret == 0)
+				{
+					strcpy(response + 4, "fdisk ok");
+				}
+				else
+				{
+					strcpy(response + 4, "fdisk fail");
+				}
+			}
+			else if (!strcmp(cmdbuf + 7, "ok"))
+			{
+				ret = run_command("fatformat mmc 0:1;ext3format mmc 0:2;ext3format mmc 0:3;ext3format mmc 0:4;", 0);
+				if(ret == 0)
+				{
+					strcpy(response + 4, "formati ok");
+				}
+				else
+				{
+					strcpy(response + 4, "format fail");
+				}
+			}
+#endif
+
 			else
 			{
 				fastboot_getvar(cmdbuf + 7, response + 4);
@@ -923,9 +971,10 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			printf("erasing '%s'\n", ptn->name);
 				}
 
+#ifdef CONFIG_USE_LCD
 			LCD_setfgcolor(0x7FFFD4);
 			LCD_setprogress(100);
-
+#endif
 
 			if (OmPin == BOOT_MMCSD) {
 				// Temporary (but, simplest) implementation
@@ -1146,8 +1195,10 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 
 			struct fastboot_ptentry *ptn;
 
+#ifdef CONFIG_USE_LCD
 			LCD_setfgcolor(0x8B4500);
 			LCD_setprogress(100);
+#endif
 
 			/* Special case: boot.img */
 			if (!strcmp("boot", cmdbuf + 6))
@@ -1357,7 +1408,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 send_tx_status:
 		fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
 
+#ifdef CONFIG_USE_LCD
 		LCD_setprogress(0);
+#endif
 	} /* End of command */
 
 	return ret;
@@ -1601,9 +1654,9 @@ static int set_partition_table()
 #if 1 // Debug
 	fastboot_flash_dump_ptn();
 #endif
-
+#ifdef CONFIG_USE_LCD
 	LCD_setleftcolor(0x1024C0);
-
+#endif
 	return 0;
 }
 #endif
@@ -1661,6 +1714,20 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
 	pcount++;
 
+#ifdef CONFIG_CHARGER_LOGO
+	strcpy(ptable[pcount].name, "charger");
+	ptable[pcount].start = 0;
+	ptable[pcount].length = PART_SIZE_CHARGER_LOGO;
+	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
+	pcount++;
+#endif
+#ifdef CONFIG_BOOT_LOGO
+	strcpy(ptable[pcount].name, "bootlogo");
+	ptable[pcount].start = 0;
+	ptable[pcount].length = PART_SIZE_BOOT_LOGO;
+	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
+	pcount++;
+#endif
 	/* System */
 	get_mmc_part_info(dev_num, 2, &start, &count, &pid);
 	if (pid != 0x83)
@@ -1704,9 +1771,9 @@ static int set_partition_table_sdmmc()
 #if 1 // Debug
 	fastboot_flash_dump_ptn();
 #endif
-
+#ifdef CONFIG_USE_LCD
 	LCD_setleftcolor(0x8a2be2);
-
+#endif
 	return 0;
 
 part_type_error:
@@ -1804,8 +1871,6 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 			timeout_endtime = get_ticks();
 			timeout_endtime += timeout_ticks;
 
-			LCD_turnon();
-
 			while (1)
 			{
 				uint64_t current_time = 0;
@@ -1862,9 +1927,11 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 		/* Reset the board specific support */
 		fastboot_shutdown();
 
+#ifdef CONFIG_USE_LCD
 		LCD_setfgcolor(0x000010);
 		LCD_setleftcolor(0x000010);
 		LCD_setprogress(100);
+#endif
 
 		/* restart the loop if a disconnect was detected */
 	} while (continue_from_disconnect);
@@ -1912,8 +1979,10 @@ static int update_from_sd (char *part, char *file)
 		block_dev_desc_t *dev_desc=NULL;
 
 		printf("Partition: %s, File: %s/%s\n", part, CFG_FASTBOOT_SDFUSE_DIR, file);
+#ifdef CONFIG_USE_LCD
 		LCD_setfgcolor(0x2E8B57);
 		LCD_setprogress(100);
+#endif
 		dev_desc = get_dev("mmc", CFG_FASTBOOT_SDFUSE_MMCDEV);
 		if (dev_desc == NULL) {
 			printf("** Invalid boot device **\n");
@@ -2006,7 +2075,9 @@ int do_sdfuse (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	}
 	else if ((argc == 2) && !strcmp(argv[1], "flashall"))
 	{
+#ifdef CONFIG_USE_LCD
 		LCD_turnon();
+#endif
 
 		if (update_from_sd("boot", "boot.img"))
 			goto err_sdfuse;
@@ -2022,7 +2093,9 @@ int do_sdfuse (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	}
 	else if ((argc == 4) && !strcmp(argv[1], "flash"))
 	{
+#ifdef CONFIG_USE_LCD
 		LCD_turnon();
+#endif
 
 		if (update_from_sd(argv[2], argv[3]))
 			goto err_sdfuse;
@@ -2031,7 +2104,9 @@ int do_sdfuse (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	}
 	else if ((argc == 3) && !strcmp(argv[1], "erase"))
 	{
+#ifdef CONFIG_USE_LCD
 		LCD_turnon();
+#endif
 
 		if (update_from_sd(argv[2], NULL))
 			goto err_sdfuse;
@@ -2047,9 +2122,11 @@ int do_sdfuse (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 
 
 err_sdfuse:
+#ifdef CONFIG_USE_LCD
 	LCD_setfgcolor(0x000010);
 	LCD_setleftcolor(0x000010);
 	LCD_setprogress(100);
+#endif
 
 	if (enable_reset)
 		do_reset (NULL, 0, 0, NULL);

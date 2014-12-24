@@ -144,23 +144,24 @@ struct exynos3_gpio_part1 {
 	struct s5p_gpio_bank d1;
 };
 struct exynos3_gpio_part2 {
+	struct s5p_gpio_bank res1[0x2];
 	struct s5p_gpio_bank k0;
 	struct s5p_gpio_bank k1;
 	struct s5p_gpio_bank k2;
-	struct s5p_gpio_bank res1;//In fact MMC3 channel didn't use
+	struct s5p_gpio_bank res2;//In fact MMC3 channel didn't use
 	struct s5p_gpio_bank l0;
-	struct s5p_gpio_bank res2[2];
+	struct s5p_gpio_bank res3[2];
 	struct s5p_gpio_bank e0;
 	struct s5p_gpio_bank e1;
-	struct s5p_gpio_bank res3;
+	struct s5p_gpio_bank res4;
 	struct s5p_gpio_bank e2;
-	struct s5p_gpio_bank res4[0x6];
+	struct s5p_gpio_bank res5[0x6];
 	struct s5p_gpio_bank M0;
 	struct s5p_gpio_bank M1;
 	struct s5p_gpio_bank M2;
 	struct s5p_gpio_bank M3;
 	struct s5p_gpio_bank M4;
-	struct s5p_gpio_bank res5[0x48];
+	struct s5p_gpio_bank res6[0x48];
 	struct s5p_gpio_bank x0;
 	struct s5p_gpio_bank x1;
 	struct s5p_gpio_bank x2;

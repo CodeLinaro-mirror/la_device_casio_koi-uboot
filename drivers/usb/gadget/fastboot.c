@@ -396,6 +396,8 @@ void fastboot_shutdown(void)
 {
 	/* when operation is done, usbd must be stopped */
 	s3c_usb_stop();
+	is_fastboot = 0;
+	g_dnw_version = -1;
 }
 int fastboot_fifo_size(void)
 {

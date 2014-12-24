@@ -287,3 +287,39 @@ void pmic_enable_peric_dev(void)
 	ldo_ctrl |= (1 << 6);
 	IIC0_EWrite(S2MPS14_WR_ADDR, 0x39, ldo_ctrl);
 }
+
+#ifdef CONFIG_USE_LCD
+void pmic_turnon_vdd_lcd(void)
+{
+	unsigned char ldo_ctrl;
+
+	IIC0_ESetport();
+
+	/* enable LDO16 : VCC_LCD_3.3V */
+	IIC0_ERead(S2MPS14_WR_ADDR, 0x32, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS14_WR_ADDR, 0x32, ldo_ctrl);
+
+	/* enable LDO19 : TSP_AVDD_1.8V */
+	IIC0_ERead(S2MPS14_WR_ADDR, 0x35, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS14_WR_ADDR, 0x35, ldo_ctrl);
+}
+
+void pmic_turnoff_vdd_lcd(void)
+{
+	unsigned char ldo_ctrl;
+
+	IIC0_ESetport();
+
+	/* disable LDO16 : VCC_LCD_3.3V */
+	IIC0_ERead(S2MPS14_WR_ADDR, 0x32, &ldo_ctrl);
+	ldo_ctrl &= ~OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS14_WR_ADDR, 0x32, ldo_ctrl);
+
+	/* disable LDO19 : TSP_AVDD_1.8V */
+	IIC0_ERead(S2MPS14_WR_ADDR, 0x35, &ldo_ctrl);
+	ldo_ctrl &= ~OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS14_WR_ADDR, 0x35, ldo_ctrl);
+}
+#endif

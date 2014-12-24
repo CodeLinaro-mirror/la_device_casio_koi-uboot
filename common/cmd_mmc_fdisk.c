@@ -19,9 +19,9 @@
 #define		_100MB				(100*1024*1024)
 #define		_8_4GB				(1023*254*63)
 
-#define		SYSTEM_PART_SIZE		(300*1024*1024)
-#define		USER_DATA_PART_SIZE		(300*1024*1024)
-#define		CACHE_PART_SIZE			(300*1024*1024)
+#define		SYSTEM_PART_SIZE		(400*1024*1024)
+#define		USER_DATA_PART_SIZE		(2917*1024*1024UL)
+#define		CACHE_PART_SIZE			(200*1024*1024)
 
 #define		CHS_MODE			0
 #define		LBA_MODE			!(CHS_MODE)
@@ -481,6 +481,11 @@ int create_mmc_fdisk(int argc, char *argv[])
 #else
 	unsigned char	mbr[512];
 #endif
+	struct mmc *mmc;
+	int dev_num;
+
+	dev_num = simple_strtoul(argv[2], NULL, 0);
+	mmc = find_mmc_device(dev_num);
 
 	memset(mbr, 0x00, 512);
 
@@ -493,6 +498,8 @@ int create_mmc_fdisk(int argc, char *argv[])
 	rv = put_mmc_mbr(mbr, argv[2]);
 	if (rv != 0)
 		return -1;
+
+	init_part(&mmc->block_dev);
 
 	printf("fdisk is completed\n");
 

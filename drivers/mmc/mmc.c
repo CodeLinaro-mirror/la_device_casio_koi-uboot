@@ -37,6 +37,10 @@
 #define CONFIG_SYS_MMC_MAX_BLK_COUNT 65535
 #endif
 
+#ifdef CONFIG_CMD_MOVINAND
+extern int init_raw_area_table (block_dev_desc_t * dev_desc, int location);
+#endif
+
 static struct list_head mmc_devices;
 static int cur_dev_num = -1;
 
@@ -1317,6 +1321,9 @@ int mmc_startup(struct mmc *mmc)
 			(mmc->cid[2] >> 24) & 0xf);
 	init_part(&mmc->block_dev);
 
+#ifdef CONFIG_CMD_MOVINAND
+	init_raw_area_table(&mmc->block_dev, 0);
+#endif
 	return 0;
 }
 

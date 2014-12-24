@@ -1269,12 +1269,18 @@ static unsigned long exynos4_get_lcd_clk(void)
 	sel = sel & 0xf;
 
 	/*
-	 * 0x6: SCLK_MPLL
+	 * 0x6: SCLK_MPLL * 3250 : SCLK_MPLL_PRE_DIV (MPLL/2)
 	 * 0x7: SCLK_EPLL
 	 * 0x8: SCLK_VPLL
 	 */
 	if (sel == 0x6)
+	{
+#ifdef CONFIG_CPU_EXYNOS3250
+		sclk = get_pll_clk(MPLL)/2;
+#else
 		sclk = get_pll_clk(MPLL);
+#endif
+	}
 	else if (sel == 0x7)
 		sclk = get_pll_clk(EPLL);
 	else if (sel == 0x8)
@@ -1352,7 +1358,11 @@ void exynos4_set_lcd_clk(void)
 	 * set fimd ratio
 	 */
 	cfg &= ~(0xf);
+#ifdef CONFIG_SHIRI_LCD
+	cfg |= 0xf;
+#else
 	cfg |= 0x1;
+#endif
 	writel(cfg, &clk->div_lcd0);
 }
 
@@ -1412,7 +1422,11 @@ void exynos4_set_mipi_clk(void)
 	 * set mipi ratio
 	 */
 	cfg &= ~(0xf << 16);
+#ifdef CONFIG_SHIRI_LCD
+	cfg |= (0x0 << 16);
+#else
 	cfg |= (0x1 << 16);
+#endif
 	writel(cfg, &clk->div_lcd0);
 }
 

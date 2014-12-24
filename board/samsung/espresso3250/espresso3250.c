@@ -35,6 +35,7 @@
 #include "pmic.h"
 
 #define DEBOUNCE_DELAY	10000
+#define OM_1stSDMMC_2ndUSB	0x2
 
 DECLARE_GLOBAL_DATA_PTR;
 unsigned int OmPin;
@@ -264,19 +265,227 @@ int board_early_init_f(void)
 }
 #endif
 
-//Evan Tan
-unsigned char gIsGoCpFactoryMode = 0;
-#define GPE1CON	0x11000140
-#define GPE1DAT	0x11000144
-#define GPE1PUD	0x11000148
+#if defined(CONFIG_EMERGENCY_MODE) || defined(CONFIG_FASTBOOT_MODE)
+#define SCAN_KEY_CNT	10
+unsigned int check_key(void)
+{
+	unsigned int scan_cnt = 0;
+	unsigned int cur_key_val = 0;
+	unsigned int old_key_val = 0;
+	unsigned int total_scan_cnt = 0;
+	int err;
+	struct exynos3_gpio_part2 *gpio2 = (struct exynos3_gpio_part2 *)samsung_get_base_gpio_part2();
+
+	unsigned int pwr, home, back;
+
+	/* GPX1_6 : Back Key */
+	s5p_gpio_direction_input(&gpio2->x1, 6);
+	s5p_gpio_set_pull(&gpio2->x1, 6, GPIO_PULL_UP);
+
+	/* GPX2_7 : Power Key */
+	s5p_gpio_direction_input(&gpio2->x2, 7);
+	s5p_gpio_set_pull(&gpio2->x2, 7, GPIO_PULL_UP);
+
+	/* GPX0_3 : Home Key */
+	s5p_gpio_direction_input(&gpio2->x0, 3);
+	s5p_gpio_set_pull(&gpio2->x0, 3, GPIO_PULL_UP);
+
+	/* Fix me : Add the code to scan key */
+
+	mdelay(10);
+
+	old_key_val = cur_key_val = s5p_gpio_get_value(&gpio2->x2, 7) << 2 |
+				s5p_gpio_get_value(&gpio2->x0, 3) << 1 |
+				s5p_gpio_get_value(&gpio2->x1, 6);
+
+	while (1) {
+		if (total_scan_cnt >= SCAN_KEY_CNT) {
+			cur_key_val = 7;
+			break;
+		}
+
+		mdelay(10);
+
+		cur_key_val = s5p_gpio_get_value(&gpio2->x2, 7) << 2 |
+					s5p_gpio_get_value(&gpio2->x0, 3) << 1 |
+					s5p_gpio_get_value(&gpio2->x1, 6);
+
+		if (cur_key_val == old_key_val) {
+			scan_cnt++;
+		} else {
+			scan_cnt = 0;
+			old_key_val = cur_key_val;
+			total_scan_cnt++;
+		}
+
+		if (scan_cnt >= SCAN_KEY_CNT) {
+			break;
+		}
+	}
+
+	return cur_key_val;
+}
+#endif
+
+#ifdef CONFIG_EMERGENCY_MODE
+#define RECOVERY_MENU_CNT	3
+char func_name[RECOVERY_MENU_CNT][30] = {"Reset", "Wipe", "Update"};
+
+int menu_select(int i)
+{
+	switch(i) {
+	case 0:
+		setenv("bootcmd", "reset");
+		break;
+	case 1:
+#ifdef CONFIG_CMD_LCD
+		run_command("lcd 0", 0);
+	        run_command("lcd 2", 0);
+#endif
+#ifdef CONFIG_CMD_LCDTEXT
+		run_command("lcdtext 0 30 \"Formatting ...\"", 0);
+#endif
+		run_command(CONFIG_FACTORY_RESET_COMMAND, 0);
+		break;
+	case 2:
+		setenv("bootcmd", CONFIG_BOOTCOMMAND_VIA_SCRIPT);
+		break;
+	}
+	return 0;
+}
+
+int menu_up(int i)
+{
+	int ret;
+
+	if (i <= 0)
+		ret = RECOVERY_MENU_CNT - 1;
+	else
+		ret = i - 1;
+
+	return ret;
+}
+
+int menu_down(int i)
+{
+	int ret;
+
+	if (i >= RECOVERY_MENU_CNT - 1)
+		ret = 0;
+	else
+		ret = i + 1;
+
+	return ret;
+}
+
+int recovery_mode(void)
+{
+	int i = 0, init = 1;
+	unsigned int cur_key_val = 0, old_key_val = 7, temp_key_val = 0;
+
+#ifdef CONFIG_CMD_LCD
+	run_command("lcd 0", 0);
+	run_command("lcd 2", 0);
+#endif
+	while (1) {
+		temp_key_val = check_key();
+		if (temp_key_val != 0x7 || init) {
+			init = 0;
+			old_key_val = cur_key_val;
+			cur_key_val = temp_key_val;
+#ifdef CONFIG_CMD_LCD
+			run_command("lcd 2", 0);
+#endif
+			switch(cur_key_val) {
+			case 0x3:		// Power Key Pressed : Select
+				menu_select(i);
+				return 0;
+			case 0x5:		// Home Key Pressed : Up
+				i = menu_up(i);
+				break;
+			case 0x6:		// Back Key Pressed : Down
+				i = menu_down(i);
+				break;
+			}
+#ifdef CONFIG_CMD_LCDTEXT
+			if (i == 0)
+				run_command("lcdtext 0 30 \"v Reset\"", 0);
+			else
+				run_command("lcdtext 0 30 \"  Reset\"", 0);
+
+			if (i == 1)
+				run_command("lcdtext \"v Wipe the partition\"", 0);
+			else
+				run_command("lcdtext \"  Wipe the partition\"", 0);
+
+			if (i == 2)
+				run_command("lcdtext \"v Update from SDcard\"", 0);
+			else
+				run_command("lcdtext \"  Update from SDcard\"", 0);
+#endif
+			printf("%s \n", func_name[i]);
+		}
+	}
+	return 0;
+}
+#endif
 
 int board_late_init(void)
 {
 	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;
 	uint rst_stat;
+	unsigned int pressed_key = ~0;
+	unsigned om_status = readl(&pmu->om_stat) & 0x3f;
 
 	rst_stat = readl(&pmu->rst_stat);
 	printf("rst_stat : 0x%x\n", rst_stat);
+
+#if defined(CONFIG_EMERGENCY_MODE) || defined(CONFIG_FASTBOOT_MODE)
+	pressed_key = check_key();
+	switch(pressed_key) {
+#ifdef CONFIG_EMERGENCY_MODE
+	case 0x1:
+		if ((om_status >> 1) == OM_1stSDMMC_2ndUSB) {
+			printf("RecoveryMode from microSD \n");
+#ifdef CONFIG_CMD_LCD
+			run_command("lcd 0", 0);
+			run_command("lcd 2", 0);
+#endif
+#ifdef CONFIG_CMD_LCDTEXT
+			run_command("lcdtext \"Copying Bootloaders\"", 0);
+			run_command("lcdtext \"   from microSD to eMMC...\"", 0);
+#endif
+			run_command(CONFIG_RECOVERYCOMMAND_1st_SDMMC, 0);
+#ifdef CONFIG_CMD_LCDTEXT
+			run_command("lcdtext \"Done...\"", 0);
+#endif
+			mdelay(1000);
+			setenv("bootcmd", " ");
+			setenv("bootdelay", "0");
+#ifdef CONFIG_CMD_LCDTEXT
+			run_command("lcd 1", 0);
+#endif
+		} else {
+			printf("Recovery Mode \n");
+			setenv("bootdelay", "0");
+			recovery_mode();
+		}
+		break;
+#endif
+#ifdef CONFIG_FASTBOOT_MODE
+	case 0x2:
+		printf("Download Mode \n");
+#ifdef CONFIG_CMD_LCD
+		run_command("lcd 0", 0);
+#endif
+#ifdef CONFIG_CMD_LCDTEXT
+		run_command("lcdtext \"Downlaod Mode\"", 0);
+#endif
+		run_command("fastboot", 0);
+		break;
+#endif
+	}
+#endif
 
 #ifdef CONFIG_RECOVERY_MODE
 	u32 second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
@@ -285,11 +494,18 @@ int board_late_init(void)
 		printf("###Recovery Mode(SDMMC)###\n");
 		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
 		setenv("bootcmd", CONFIG_RECOVERYCOMMAND_SDMMC);
-	} else if (second_boot_info == 2) {
-		printf("###Recovery Mode(USB)###\n");
-		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
-		setenv("bootcmd", CONFIG_RECOVERYCOMMAND_USB);
 	}
+#ifdef CONFIG_EXYNOS_DA
+	second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
+	if (second_boot_info == 2) {
+		printf("###USB Download### om:%d\n", readl(&pmu->inform3));
+		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
+		writel(BOOT_EMMC_4_4, &pmu->inform3);
+		run_command(CFG_DNW_AUTO_CFG_PARTITION, 0); // make partition
+		setenv("bootcmd", "dnw v05");
+		printf("###USB Download### om:%d\n", readl(&pmu->inform3));
+	}
+#endif
 #endif
 
 	if ((readl(&pmu->inform4)) == CONFIG_FACTORY_RESET_MODE) {

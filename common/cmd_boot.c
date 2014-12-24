@@ -76,3 +76,13 @@ U_BOOT_CMD(
 	"Perform RESET of the CPU",
 	""
 );
+
+#if defined(CONFIG_MACH_SHIRI)
+extern int do_power_off (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[]);
+
+U_BOOT_CMD(
+	poweroff, 1, 0, do_power_off,
+	"Perform Power off of the CPU",
+	""
+);
+#endif

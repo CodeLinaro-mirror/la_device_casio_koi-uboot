@@ -25,6 +25,7 @@ raw_area_t raw_area_control;
 int init_raw_area_table(block_dev_desc_t * dev_desc, int location)
 {
 	int i;
+	int part_num = 0;
 	member_t *image;
 
 	/* init raw_area will be 16MB */
@@ -37,71 +38,95 @@ int init_raw_area_table(block_dev_desc_t * dev_desc, int location)
 	/* For eMMC partition BLOCK Change*/
 
 	/* image 0 should be fwbl1 */
-	image[0].start_blk = location;
-	image[0].used_blk = MOVI_BL1_BLKCNT;
-	image[0].size = PART_SIZE_BL1;
-	image[0].attribute = 0x0;
-	strcpy(image[0].description, "bl1");
-	dbg("fwbl1: %d\n", image[0].start_blk);
+	image[part_num].start_blk = location;
+	image[part_num].used_blk = MOVI_BL1_BLKCNT;
+	image[part_num].size = PART_SIZE_BL1;
+	image[part_num].attribute = 0x0;
+	strcpy(image[part_num].description, "bl1");
+	dbg("fwbl1: %d\n", image[part_num].start_blk);
+	part_num++;
 
 	/* image 1 should be bl2 */
-	image[1].start_blk = image[0].start_blk + MOVI_BL1_BLKCNT;
-	image[1].used_blk = MOVI_BL2_BLKCNT;
-	image[1].size = PART_SIZE_BL2;
-	image[1].attribute = 0x1;
-	strcpy(image[1].description, "bl2");
-	dbg("bl2: %d\n", image[1].start_blk);
+	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_BL1_BLKCNT;
+	image[part_num].used_blk = MOVI_BL2_BLKCNT;
+	image[part_num].size = PART_SIZE_BL2;
+	image[part_num].attribute = 0x1;
+	strcpy(image[part_num].description, "bl2");
+	dbg("bl2: %d\n", image[part_num].start_blk);
+	part_num++;
 
 	/* image 2 should be u-boot */
-	image[2].start_blk = image[1].start_blk + MOVI_BL2_BLKCNT;
-	image[2].used_blk = MOVI_UBOOT_BLKCNT;
-	image[2].size = PART_SIZE_UBOOT;
-	image[2].attribute = 0x2;
-	strcpy(image[2].description, "u-boot");
-	dbg("u-boot: %d\n", image[2].start_blk);
+	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_BL2_BLKCNT;
+	image[part_num].used_blk = MOVI_UBOOT_BLKCNT;
+	image[part_num].size = PART_SIZE_UBOOT;
+	image[part_num].attribute = 0x2;
+	strcpy(image[part_num].description, "u-boot");
+	dbg("u-boot: %d\n", image[part_num].start_blk);
+	part_num++;
 
 	/* image 3 should be TrustZone S/W */
-	image[3].start_blk = image[2].start_blk + MOVI_UBOOT_BLKCNT;
-	image[3].used_blk = MOVI_TZSW_BLKCNT;
-	image[3].size = PART_SIZE_TZSW;
-	image[3].attribute = 0x3;
-	strcpy(image[3].description, "TrustZone S/W");
-	dbg("TrustZone S/W: %d\n", image[3].start_blk);
+	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_UBOOT_BLKCNT;
+	image[part_num].used_blk = MOVI_TZSW_BLKCNT;
+	image[part_num].size = PART_SIZE_TZSW;
+	image[part_num].attribute = 0x3;
+	strcpy(image[part_num].description, "TrustZone S/W");
+	dbg("TrustZone S/W: %d\n", image[part_num].start_blk);
+	part_num++;
 
 	/* image 4 should be environment */
-	image[4].start_blk = image[3].start_blk + MOVI_TZSW_BLKCNT;
-	image[4].used_blk = MOVI_ENV_BLKCNT;
-	image[4].size = CONFIG_ENV_SIZE;
-	image[4].attribute = 0x4;
-	strcpy(image[4].description, "environment");
-	dbg("env: %d\n", image[4].start_blk);
+	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_TZSW_BLKCNT;
+	image[part_num].used_blk = MOVI_ENV_BLKCNT;
+	image[part_num].size = CONFIG_ENV_SIZE;
+	image[part_num].attribute = 0x4;
+	strcpy(image[part_num].description, "environment");
+	dbg("env: %d\n", image[part_num].start_blk);
 
 
 	/* For eMMC partition BLOCK Change*/
 	if (location == 0)
-		image[4].start_blk = image[4].start_blk + 1;
+		image[part_num].start_blk = image[part_num].start_blk + 1;
+	part_num++;
 
 	/* image 5 should be kernel */
-	image[5].start_blk = image[4].start_blk + MOVI_ENV_BLKCNT;
-	image[5].used_blk = MOVI_ZIMAGE_BLKCNT;
-	image[5].size = PART_SIZE_KERNEL;
-	image[5].attribute = 0x5;
-	strcpy(image[5].description, "kernel");
-	dbg("knl: %d\n", image[5].start_blk);
+	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_ENV_BLKCNT;
+	image[part_num].used_blk = MOVI_ZIMAGE_BLKCNT;
+	image[part_num].size = PART_SIZE_KERNEL;
+	image[part_num].attribute = 0x5;
+	strcpy(image[part_num].description, "kernel");
+	dbg("knl: %d\n", image[part_num].start_blk);
+	part_num++;
 
 	/* image 6 should be RFS */
-	image[6].start_blk = image[5].start_blk + MOVI_ZIMAGE_BLKCNT;
-	image[6].used_blk = MOVI_ROOTFS_BLKCNT;
-	image[6].size = PART_SIZE_ROOTFS;
-	image[6].attribute = 0x6;
-	strcpy(image[6].description, "rfs");
-	dbg("rfs: %d\n", image[6].start_blk);
+	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_ZIMAGE_BLKCNT;
+	image[part_num].used_blk = MOVI_ROOTFS_BLKCNT;
+	image[part_num].size = PART_SIZE_ROOTFS;
+	image[part_num].attribute = 0x6;
+	strcpy(image[part_num].description, "rfs");
+	dbg("rfs: %d\n", image[part_num].start_blk);
+	part_num++;
 
-	for (i=8; i<15; i++) {
+#ifdef CONFIG_CHARGER_LOGO
+	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_ROOTFS_BLKCNT;
+	image[part_num].used_blk = MOVI_CHARGER_LOGO_BLKCNT;
+	image[part_num].size = PART_SIZE_CHARGER_LOGO;
+	image[part_num].attribute = 0x7;
+	strcpy(image[part_num].description, "charger");
+	dbg("charger: %d\n", image[part_num].start_blk);
+	part_num++;
+#endif
+#ifdef CONFIG_BOOT_LOGO
+	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_CHARGER_LOGO_BLKCNT;
+	image[part_num].used_blk = MOVI_BOOT_LOGO_BLKCNT;
+	image[part_num].size = PART_SIZE_BOOT_LOGO;
+	image[part_num].attribute = 0x8;
+	strcpy(image[part_num].description, "bootlogo");
+	dbg("bootlogo: %d\n", image[part_num].start_blk);
+	part_num++;
+#endif
+	for (i = part_num; i < 15; i++) {
 		raw_area_control.image[i].start_blk = 0;
 		raw_area_control.image[i].used_blk = 0;
 	}
-
 	return 0;
 }
 
