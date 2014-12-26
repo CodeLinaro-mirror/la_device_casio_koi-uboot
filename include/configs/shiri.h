@@ -392,6 +392,9 @@
 
 #define CONFIG_BOOT_LOGO
 #define CONFIG_CHARGER_LOGO
+#define CONFIG_BOOT
+#define CONFIG_MISC
+#define CONFIG_RECOVERY
 
 #include <asm/arch/movi_partition.h>
 
