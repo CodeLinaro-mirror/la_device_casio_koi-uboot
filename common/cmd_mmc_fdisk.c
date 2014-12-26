@@ -20,8 +20,18 @@
 #define		_8_4GB				(1023*254*63)
 
 #define		SYSTEM_PART_SIZE		(400*1024*1024)
+
+#if defined(CONFIG_RECOVERY)
+#define		USER_DATA_PART_SIZE		(2417*1024*1024UL)
+#else
 #define		USER_DATA_PART_SIZE		(2917*1024*1024UL)
+#endif
+
 #define		CACHE_PART_SIZE			(200*1024*1024)
+
+#if defined(CONFIG_RECOVERY)
+#define		RECOVERY_PART_SIZE		(500*1024*1024)
+#endif
 
 #define		CHS_MODE			0
 #define		LBA_MODE			!(CHS_MODE)
@@ -230,7 +240,11 @@ int make_mmc_partition(int total_block_count, unsigned char *mbr, int flag, char
 	int		block_start = 0, block_offset;
 
 	SDInfo		sdInfo;
+#if defined(CONFIG_RECOVERY)
+	PartitionInfo	partInfo[5];
+#else
 	PartitionInfo	partInfo[4];
+#endif
 
 ///////////////////////////////////////////////////////////
 	memset((unsigned char *)&sdInfo, 0x00, sizeof(SDInfo));
@@ -275,15 +289,34 @@ int make_mmc_partition(int total_block_count, unsigned char *mbr, int flag, char
 
 	make_partitionInfo(block_start, block_offset, sdInfo, &partInfo[2]);
 
+#if defined(CONFIG_RECOVERY)
+///////////////////////////////////////////////////////////
+	block_start += block_offset;
+	if (flag)
+		block_offset = calc_unit((unsigned long long)simple_strtoul(argv[6], NULL, 0)*1024*1024, sdInfo);
+	else
+		block_offset = calc_unit(RECOVERY_PART_SIZE, sdInfo);
+
+	partInfo[3].bootable    = 0x00;
+	partInfo[3].partitionId = 0x83;
+
+	make_partitionInfo(block_start, block_offset, sdInfo, &partInfo[3]);
+#endif
 ///////////////////////////////////////////////////////////
 	block_start += block_offset;
 	block_offset = BLOCK_END;
 
+#if defined(CONFIG_RECOVERY)
+	partInfo[4].bootable	= 0x00;
+	partInfo[4].partitionId	= 0x0C;
+
+	make_partitionInfo(block_start, block_offset, sdInfo, &partInfo[4]);
+#else
 	partInfo[3].bootable	= 0x00;
-	partInfo[3].partitionId	= 0x0C;
+	partInfo[3].partitionId = 0x0C;
 
 	make_partitionInfo(block_start, block_offset, sdInfo, &partInfo[3]);
-
+#endif
 ///////////////////////////////////////////////////////////
 	memset(mbr, 0x00, sizeof(mbr));
 	mbr[510] = 0x55; mbr[511] = 0xAA;
@@ -291,7 +324,12 @@ int make_mmc_partition(int total_block_count, unsigned char *mbr, int flag, char
 	encode_partitionInfo(partInfo[0], &mbr[0x1CE]);
 	encode_partitionInfo(partInfo[1], &mbr[0x1DE]);
 	encode_partitionInfo(partInfo[2], &mbr[0x1EE]);
+#if defined(CONFIG_RECOVERY)
+	encode_partitionInfo(partInfo[3], &mbr[0x1AE]);
+	encode_partitionInfo(partInfo[4], &mbr[0x1BE]);
+#else
 	encode_partitionInfo(partInfo[3], &mbr[0x1BE]);
+#endif
 
 	return 0;
 }
@@ -419,6 +457,14 @@ int get_mmc_part_info(char *device_name, int part_num, unsigned long long *block
 			*block_count	= partInfo.block_count;
 			*part_Id 	= partInfo.partitionId;
 			break;
+#if defined(CONFIG_RECOVERY)
+		case 5:
+			decode_partitionInfo(&mbr[0x1AE], &partInfo);
+			*block_start	= partInfo.block_start;
+			*block_count	= partInfo.block_count;
+			*part_Id	= partInfo.partitionId;
+			break;
+#endif
 		default:
 			return -1;
 	}
@@ -431,7 +477,11 @@ int print_mmc_part_info(int argc, char *argv[])
 {
 	int		rv;
 
+#if defined(CONFIG_RECOVERY)
+	PartitionInfo	partInfo[5];
+#else
 	PartitionInfo	partInfo[4];
+#endif
 
 	rv = get_mmc_part_info(argv[2], 1, &(partInfo[0].block_start), &(partInfo[0].block_count),
 			&(partInfo[0].partitionId) );
@@ -444,6 +494,11 @@ int print_mmc_part_info(int argc, char *argv[])
 
 	rv = get_mmc_part_info(argv[2], 4, &(partInfo[3].block_start), &(partInfo[3].block_count),
 			&(partInfo[3].partitionId) );
+
+#if defined(CONFIG_RECOVERY)
+	rv = get_mmc_part_info(argv[2], 5, &(partInfo[4].block_start), &(partInfo[4].block_count),
+			&(partInfo[4].partitionId));
+#endif
 
 	printf("\n");
 	printf("partion #    size(MB)     block start #    block count    partition_Id \n");
@@ -467,6 +522,13 @@ int print_mmc_part_info(int argc, char *argv[])
 		printf("   4        %6d         %8d        %8d          0x%.2X \n",
 			(partInfo[3].block_count / 2048), partInfo[3].block_start,
 			partInfo[3].block_count, partInfo[3].partitionId);
+
+#if defined(CONFIG_RECOVERY)
+	if ((partInfo[4].block_start != 0) && (partInfo[4].block_count != 0))
+		printf("   5        %6d         %8d        %8d          0x%.2X \n",
+			(partInfo[4].block_count / 2048), partInfo[4].block_start,
+			partInfo[4].block_count, partInfo[4].partitionId);
+#endif
 
 	return 1;
 }
@@ -493,7 +555,11 @@ int create_mmc_fdisk(int argc, char *argv[])
 	if (total_block_count < 0)
 		return -1;
 
+#if defined(CONFIG_RECOVERY)
+	make_mmc_partition(total_block_count, mbr, (argc == 7 ? 1 : 0), argv);
+#else
 	make_mmc_partition(total_block_count, mbr, (argc==6?1:0), argv);
+#endif
 
 	rv = put_mmc_mbr(mbr, argv[2]);
 	if (rv != 0)
@@ -511,7 +577,11 @@ int create_mmc_fdisk(int argc, char *argv[])
 /////////////////////////////////////////////////////////////////
 int do_fdisk(cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 {
+#if defined(CONFIG_RECOVERY)
+	if (argc == 3 || argc == 7)
+#else
 	if ( argc == 3 || argc ==6 )
+#endif
 	{
 		if ( strcmp(argv[1], "-c") == 0 )
 			return create_mmc_fdisk(argc, argv);
@@ -522,15 +592,28 @@ int do_fdisk(cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	else
 	{
 		printf("Usage:\nfdisk <-p> <device_num>\n");
+#if defined(CONFIG_RECOVERY)
+		printf("fdisk <-c> <device_num> [<sys. part size(MB)> <user data part size> <cache part size> <recovery part size>]\n");
+#else
 		printf("fdisk <-c> <device_num> [<sys. part size(MB)> <user data part size> <cache part size>]\n");
+#endif
 	}
 	return 0;
 }
 
+#if defined(CONFIG_RECOVERY)
+U_BOOT_CMD(
+	fdisk, 7, 0, do_fdisk,
+	"fdisk\t- fdisk for sd/mmc.\n",
+	"fdisk -p <device_num>\t- print partition information\n"
+	"fdisk -c <device_num> [<sys. part size(MB)> <user data part size> <cache part size> <recovery part size>]\t- create partition.\n"
+);
+#else
 U_BOOT_CMD(
 	fdisk, 6, 0, do_fdisk,
 	"fdisk\t- fdisk for sd/mmc.\n",
 	"fdisk -p <device_num>\t- print partition information\n"
 	"fdisk -c <device_num> [<sys. part size(MB)> <user data part size> <cache part size>]\t- create partition.\n"
 );
+#endif
 

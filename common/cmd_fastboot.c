@@ -1777,6 +1777,17 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
 	pcount++;
 
+#if defined(CONFIG_RECOVERY)
+	/* Recovery */
+	get_mmc_part_info(dev_num, 5, &start, &count, &pid);
+	if (pid != 0x83)
+		goto part_type_error;
+	strcpy(ptable[pcount].name, "recovery");
+	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
+	pcount++;
+#endif
 	/* fat */
 	get_mmc_part_info(dev_num, 1, &start, &count, &pid);
 	if (pid != 0xc)
