@@ -95,6 +95,10 @@ DECLARE_GLOBAL_DATA_PTR;
 #define OmPin	readl(EXYNOS5_POWER_BASE + INFORM3_OFFSET)
 #endif
 
+#ifdef CONFIG_LOCKING
+#define FASTBOOT_UNLOCKED_ENV_NAME   "fastboot_locked"
+#endif
+
 #if defined(CONFIG_FASTBOOT)
 
 /* Use do_reset for fastboot's 'reboot' command */
@@ -767,6 +771,8 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 	   null gets dropped
 	   strcpy's need the extra byte */
 	char response[65];
+	char *fastboot_unlocked_env;
+	unsigned long lock =0;
 
 	if (download_size)
 	{
@@ -1186,6 +1192,17 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 		   Flash what was downloaded */
 		if (memcmp(cmdbuf, "flash:", 6) == 0)
 		{
+#ifdef CONFIG_LOCKING
+		fastboot_unlocked_env = getenv(FASTBOOT_UNLOCKED_ENV_NAME);
+
+		if (fastboot_unlocked_env)
+			lock = simple_strtoul(fastboot_unlocked_env, NULL, 10);
+		else
+			lock = 0;
+
+		if(!lock)
+		{
+#endif
 			if (download_bytes == 0)
 			{
 				sprintf(response, "FAILno image downloaded");
@@ -1349,6 +1366,11 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 
 				}
 			}
+#ifdef CONFIG_LOCKING
+			}
+			else
+				sprintf(response, "FAILcannot flash images,locked");
+#endif
 			ret = 0;
 			goto send_tx_status;
 		}
@@ -1359,6 +1381,82 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 
 		/* oem
 		   oem command. */
+#ifdef CONFIG_LOCKING
+		if (memcmp(cmdbuf, "oem ", 4) == 0) {
+
+			static int unlock_accept = 0;
+
+			if (memcmp(cmdbuf + 4, "unlock", 6) == 0)
+			{
+
+				fastboot_unlocked_env = getenv(FASTBOOT_UNLOCKED_ENV_NAME);
+				if (fastboot_unlocked_env)
+					lock = simple_strtoul(fastboot_unlocked_env, NULL, 10);
+				else
+					lock = 0;
+
+				if (strcmp(cmdbuf + 10, " accept") == 0) {
+
+					if (!lock)
+						sprintf(response, "FAIL Already unlocked");
+					else if (!unlock_accept)
+						sprintf(response, "FAIL Unlock command is not given");
+					else if (unlock_accept && lock) {
+
+						sprintf(response, "INFO Doing factory reset and unlocking the device");
+						fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+
+						run_command("ext3format mmc 0:3;ext3format mmc 0:4;", 0);
+
+						setenv(FASTBOOT_UNLOCKED_ENV_NAME, "0");
+						saveenv_one_variable(FASTBOOT_UNLOCKED_ENV_NAME, "0");
+
+						unlock_accept = 0;
+						sprintf(response, "OKAY");
+					}
+				}
+				else {
+
+					if (!lock)
+						sprintf(response, "FAIL Device is already unlocked");
+					else {
+
+						sprintf(response, "INFO Unlock requested, enter oem unlock accept\n");
+						fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+						printf("Device may encounter problem with unofficial images\n");
+						printf("If sure to continue, enter oem unlock accept command\n");
+
+						unlock_accept = 1;
+						sprintf(response, "OKAY");
+					}
+				}
+			}
+			else if (strcmp(cmdbuf + 4, "lock") == 0) {
+
+				fastboot_unlocked_env = getenv(FASTBOOT_UNLOCKED_ENV_NAME);
+				if (fastboot_unlocked_env)
+					lock = simple_strtoul(fastboot_unlocked_env, NULL, 10);
+				else
+					lock = 0;
+
+				if (lock)
+					sprintf(response, "FAIL Device is already locked");
+				else {
+					setenv(FASTBOOT_UNLOCKED_ENV_NAME, "1");
+					saveenv_one_variable(FASTBOOT_UNLOCKED_ENV_NAME, "1");
+
+					sprintf(response, "INFO Locking the device, can't flash images");
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
+					sprintf(response, "OKAY");
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
+
+					return 0;
+				}
+			}
+			ret = 0;
+			goto send_tx_status;
+		}
+#else
 		if (memcmp(cmdbuf, "oem", 3) == 0)
 		{
 			sprintf(response,"INFOunknown OEM command");
@@ -1369,6 +1467,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 
 			return 0;
 		}
+#endif
 
 #if defined(CONFIG_RAMDUMP_MODE)
 		if (memcmp(cmdbuf, "ramdump:", 8) == 0)
