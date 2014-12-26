@@ -123,6 +123,17 @@ int init_raw_area_table(block_dev_desc_t * dev_desc, int location)
 	dbg("bootlogo: %d\n", image[part_num].start_blk);
 	part_num++;
 #endif
+
+#ifdef CONFIG_BOOT
+	image[part_num].start_blk = image[part_num - 1].start_blk + image[part_num - 1].used_blk;
+	image[part_num].used_blk = MOVI_BOOT_BLKCNT;
+	image[part_num].size = PART_SIZE_BOOT;
+	image[part_num].attribute = 0x9;
+	strcpy(image[part_num].description, "boot");
+	dbg("boot: %d\n", image[part_num].start_blk);
+	part_num++;
+#endif
+
 	for (i = part_num; i < 15; i++) {
 		raw_area_control.image[i].start_blk = 0;
 		raw_area_control.image[i].used_blk = 0;
