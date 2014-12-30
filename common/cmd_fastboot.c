@@ -772,7 +772,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 	/* Use 65 instead of 64
 	   null gets dropped
 	   strcpy's need the extra byte */
-	char response[65];
+	char response[256] __attribute__ ((aligned(8)));
 	char *fastboot_unlocked_env;
 	unsigned long lock =0;
 	int is_all = 0;
