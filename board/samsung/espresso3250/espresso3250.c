@@ -443,7 +443,8 @@ int board_late_init(void)
 	printf("rst_stat : 0x%x\n", rst_stat);
 
 	memset(buf,0,sizeof(buf));
-	strcpy(buf, cmdline);
+	if(cmdline)
+		strcpy(buf, cmdline);
 
 	if(rst_stat & WRESET)
 		reason = "watchdog_reset";
@@ -457,6 +458,7 @@ int board_late_init(void)
         strcat(buf, " androidboot.mode=");
         strcat(buf, reason);
         setenv("bootargs", buf);
+
 
 #if defined(CONFIG_EMERGENCY_MODE) || defined(CONFIG_FASTBOOT_MODE)
 	pressed_key = check_key();
