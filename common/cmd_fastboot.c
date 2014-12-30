@@ -78,6 +78,7 @@
 #include <mmc.h>
 #endif
 #include <decompress_ext4.h>
+#include <version.h>
 
 #if defined(CONFIG_S5P6450)
 DECLARE_GLOBAL_DATA_PTR;
@@ -98,6 +99,8 @@ DECLARE_GLOBAL_DATA_PTR;
 #ifdef CONFIG_LOCKING
 #define FASTBOOT_UNLOCKED_ENV_NAME   "fastboot_locked"
 #endif
+
+#define BASEBAND_VERSION "N/A"
 
 #if defined(CONFIG_FASTBOOT)
 
@@ -450,7 +453,7 @@ static int write_to_ptn(struct fastboot_ptentry *ptn, unsigned int addr, unsigne
 	}
 	else
 	{
-	        if (strcmp(ptn->name, "bootloader"))
+		if (strcmp(ptn->name, "bootloader"))
                 {
 		sprintf(length, "0x%x", ptn->length);
 		CFG_FASTBOOT_FLASHCMD(NULL, 0, 4, argv_erase);
@@ -766,13 +769,13 @@ static void start_ramdump(void *buf)
 static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 {
 	int ret = 1;
-
 	/* Use 65 instead of 64
 	   null gets dropped
 	   strcpy's need the extra byte */
 	char response[65];
 	char *fastboot_unlocked_env;
 	unsigned long lock =0;
+	int is_all = 0;
 
 	if (download_size)
 	{
@@ -895,30 +898,273 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 		   Board has a chance to handle other variables */
 		if (memcmp(cmdbuf, "getvar:", 7) == 0)
 		{
-			strcpy(response,"OKAY");
 
-			if (!strcmp(cmdbuf + 7, "version"))
+			if (!strcmp(cmdbuf + 7, "all"))
+				is_all = 1;
+
+			if (is_all || !strcmp(cmdbuf + 7, "version"))
 			{
-				strcpy(response + 4, FASTBOOT_VERSION);
+				sprintf(response,"INFO version:" FASTBOOT_VERSION );
+				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				udelay(1000);
 			}
-			else if (!strcmp(cmdbuf + 7, "product"))
+			if (is_all || !strcmp(cmdbuf + 7, "product"))
 			{
-				if (interface.product_name)
-					strcpy(response + 4, interface.product_name);
+				if (interface.product_name) {
+					sprintf(response, "INFO product:%s",interface.product_name);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					}
+				udelay(1000);
 			}
-			else if (!strcmp(cmdbuf + 7, "serialno"))
+			if (is_all || !strcmp(cmdbuf + 7, "serialno"))
 			{
 				if (interface.serial_no)
-					strcpy(response + 4, interface.serial_no);
+				{
+					sprintf(response, "INFO serialno:%s", interface.serial_no);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				}
+				udelay(1000);
 			}
-			else if (!strcmp(cmdbuf + 7, "downloadsize"))
+			if (is_all || !strcmp(cmdbuf + 7, "downloadsize"))
 			{
 				if (interface.transfer_buffer_size)
-					sprintf(response + 4, "%08x", interface.transfer_buffer_size);
+				{
+					sprintf(response, "INFO downloadsize:%08x", interface.transfer_buffer_size);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				}
+				udelay(1000);
+			}
+			if (is_all || !strcmp(cmdbuf + 7, "version-bootloader"))
+			{
+				sprintf(response, "INFO version-bootloader:" U_BOOT_VERSION);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				udelay(1000);
+			}
+			if (is_all || !strcmp(cmdbuf + 7, "version-baseband"))
+			{
+				sprintf(response , "INFO version-baseband:" BASEBAND_VERSION);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				udelay(1000);
+			}
+#ifdef CONFIG_LOCKING
+			if (is_all || !strcmp(cmdbuf + 7, "secure"))
+			{
+				fastboot_unlocked_env = getenv(FASTBOOT_UNLOCKED_ENV_NAME);
+
+				if (fastboot_unlocked_env)
+					lock = simple_strtoul(fastboot_unlocked_env, NULL, 10);
+				else
+					lock = 0;
+
+					if (lock)
+						sprintf(response,"INFO secure:yes");
+					else
+						sprintf(response, "INFO secure:no");
+
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				udelay(1000);
+			}
+			if (is_all || !strcmp(cmdbuf + 7, "unlocked"))
+			{
+				fastboot_unlocked_env = getenv(FASTBOOT_UNLOCKED_ENV_NAME);
+
+                                if (fastboot_unlocked_env)
+					lock = simple_strtoul(fastboot_unlocked_env, NULL, 10);
+				else
+					lock = 0;
+
+					if (!lock)
+						sprintf(response, "INFO unlocked:yes");
+					else
+						sprintf(response, "INFO unlocked:no");
+
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				udelay(1000);
+			}
+#endif
+			if (is_all || memcmp(cmdbuf + 7, "partition-size:", 15) == 0)
+			{
+				struct fastboot_ptentry *ptn;
+				unsigned long long start, count;
+				unsigned char pid;
+				char dev_num[2];
+				sprintf(dev_num, "%d", DEV_NUM);
+
+				if(!is_all)
+				{
+					ptn = fastboot_flash_find_ptn(cmdbuf + 22);
+				if (ptn == 0)
+				{
+					sprintf(response, "FAILpartition does not exist");
+					ret = 0;
+					goto send_tx_status;
+				}
+				}
+
+				if (is_all || !strcmp(ptn->name, "fwbl1"))
+				{
+					sprintf(response, "INFO partition-size:fwbl1 %x", PART_SIZE_BL1);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					udelay(1000);
+				}
+				if (is_all || !strcmp(ptn->name, "bl2"))
+				{
+					sprintf(response, "INFO partition-size:bl2 %x",PART_SIZE_BL2 );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					udelay(1000);
+				}
+				if (is_all || !strcmp(ptn->name, "bootloader"))
+				{
+					sprintf(response, "INFO partition-size:bootloader %x",PART_SIZE_UBOOT );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					udelay(1000);
+				}
+				if (is_all || !strcmp(ptn->name, "tzsw"))
+				{
+					sprintf(response, "INFO partition-size:tzsw %x",PART_SIZE_TZSW );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					udelay(1000);
+				}
+				if (is_all || !strcmp(ptn->name, "kernel"))
+				{
+					sprintf(response, "INFO partition-size:kernel %x", PART_SIZE_KERNEL);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					udelay(1000);
+				}
+				if (is_all || !strcmp(ptn->name, "ramdisk"))
+				{
+					sprintf(response, "INFO partition-size:ramdisk %x",PART_SIZE_ROOTFS );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					udelay(1000);
+				}
+#ifdef CONFIG_CHARGER_LOGO
+				if (is_all || !strcmp(ptn->name, "charger"))
+				{
+					sprintf(response, "INFO partition-size:charger %x",PART_SIZE_CHARGER_LOGO);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					udelay(1000);
+				}
+#endif
+#ifdef CONFIG_BOOT_LOGO
+				if (is_all || !strcmp(ptn->name, "bootlogo"))
+				{
+					sprintf(response, "INFO partition-size:bootlogo %x",PART_SIZE_BOOT_LOGO);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					udelay(1000);
+				}
+#endif
+#ifdef CONFIG_BOOT
+				if (is_all || !strcmp(ptn->name, "boot"))
+				{
+					sprintf(response, "INFO partition-size:boot %x",PART_SIZE_BOOT);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					udelay(1000);
+				}
+#endif
+#ifdef CONFIG_MISC
+				if (is_all || !strcmp(ptn->name, "misc"))
+				{
+					sprintf(response, "INFO partition-size:misc %x",PART_SIZE_MISC);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					udelay(1000);
+				}
+#endif
+				if (is_all || !strcmp(ptn->name, "system"))
+				{
+				get_mmc_part_info(dev_num, 2, &start, &count, &pid);
+					sprintf(response, "INFO partition-size:system %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				}
+				if (is_all || !strcmp(ptn->name, "userdata"))
+				{
+				get_mmc_part_info(dev_num, 3, &start, &count, &pid);
+					sprintf(response, "INFO partition-size:userdata %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				}
+				if (is_all || !strcmp(ptn->name, "cache"))
+				{
+				get_mmc_part_info(dev_num, 4, &start, &count, &pid);
+					sprintf(response, "INFO partition-size:cache %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				}
+#ifdef CONFIG_RECOVERY
+				if (is_all || !strcmp(ptn->name, "recovery"))
+				{
+				get_mmc_part_info(dev_num, 5, &start, &count, &pid);
+					sprintf(response, "INFO partition-size:recovery %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				}
+#endif
+				if (is_all || !strcmp(ptn->name, "fat"))
+				{
+				get_mmc_part_info(dev_num, 1, &start, &count, &pid);
+					sprintf(response, "INFO partition-size:fat %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				}
+			}
+			if (is_all || memcmp(cmdbuf + 7, "partition-type:", 15) == 0)
+			{
+
+				struct fastboot_ptentry *ptn;
+				unsigned long long start, count;
+				unsigned char pid;
+				char dev_num[2];
+				char *p[]={"fat","system","userdata","cache","recovery"};
+				int max_part = 1,i;
+				sprintf(dev_num, "%d", DEV_NUM);
+
+				if(is_all)
+#ifdef CONFIG_RECOVERY
+					max_part = 5;
+#else
+					max_part = 4;
+#endif
+
+				for (i = 0; i < max_part; i++) {
+				if (is_all)
+					ptn = fastboot_flash_find_ptn(p[i]);
+				else
+					ptn = fastboot_flash_find_ptn(cmdbuf + 22);
+
+				sprintf(response, "INFO");
+
+				if (ptn == 0 && !is_all)
+				{
+					sprintf(response, "FAIL partition does not exist");
+					ret = 0;
+					goto send_tx_status;
+				} else if (!strcmp(ptn->name, "fat")) {
+					get_mmc_part_info(dev_num, 1, &start, &count, &pid);
+					if (pid == 0x0C)
+						strcpy(response + 4, " partition-type:fat: FAT");
+				} else if (!strcmp(ptn->name, "system")) {
+					get_mmc_part_info(dev_num, 2, &start, &count, &pid);
+					if (pid == 0x83)
+						strcpy(response + 4, " partition-type:system: EXT3");
+				} else if (!strcmp(ptn->name, "userdata")) {
+					get_mmc_part_info(dev_num, 3, &start, &count, &pid);
+					if (pid == 0x83)
+						strcpy(response + 4, " partition-type:userdata: EXT3");
+				} else if (!strcmp(ptn->name, "cache")) {
+					get_mmc_part_info(dev_num, 4, &start, &count, &pid);
+					if (pid == 0x83)
+						strcpy(response + 4, " partition-type:cache: EXT3");
+#ifdef CONFIG_RECOVERY
+				} else if (!strcmp(ptn->name, "recovery")) {
+					get_mmc_part_info(dev_num, 5, &start, &count, &pid);
+					if (pid == 0x83)
+						strcpy(response + 4, " partition-type:recovery: EXT3");
+#endif
+				} else
+					strcpy(response + 4, " NO FILE SYSTEM PRESENT");
+
+				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				}
 			}
 #ifdef CONFIG_MACH_SHIRI
-			else if (!strcmp(cmdbuf + 7, "fdisk"))
+			if (!strcmp(cmdbuf + 7, "fdisk"))
 			{
+				sprintf(response,"INFO");
 				ret = run_command("fdisk -c 0 400 2600 200", 0);
 				if(ret == 0)
 				{
@@ -928,9 +1174,11 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				{
 					strcpy(response + 4, "fdisk fail");
 				}
+				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 			}
-			else if (!strcmp(cmdbuf + 7, "ok"))
+			if (!strcmp(cmdbuf + 7, "ok"))
 			{
+				sprintf(response,"INFO");
 				ret = run_command("fatformat mmc 0:1;ext3format mmc 0:2;ext3format mmc 0:3;ext3format mmc 0:4;", 0);
 				if(ret == 0)
 				{
@@ -940,14 +1188,15 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				{
 					strcpy(response + 4, "format fail");
 				}
+				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 			}
 #endif
-
 			else
 			{
 				fastboot_getvar(cmdbuf + 7, response + 4);
 			}
 			ret = 0;
+			sprintf(response,"OKAY");
 			goto send_tx_status;
 		}
 
