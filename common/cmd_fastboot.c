@@ -1159,6 +1159,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					strcpy(response + 4, " NO FILE SYSTEM PRESENT");
 
 				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				mdelay(10);
 				}
 			}
 #ifdef CONFIG_MACH_SHIRI
