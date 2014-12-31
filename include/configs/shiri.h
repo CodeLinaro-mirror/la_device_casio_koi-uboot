@@ -291,6 +291,8 @@
 #define CONFIG_FACTORY_RESET_COMMAND			\
 		"ext3format mmc 0:3;ext3format mmc 0:4;reset;"
 
+#define CONFIG_BOOTARGS			"console=ttySAC2,115200"
+
 /* Miscellaneous configurable options */
 #define CONFIG_SYS_LONGHELP		/* undef to save memory */
 #define CONFIG_SYS_HUSH_PARSER		/* use "hush" command parser	*/

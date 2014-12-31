@@ -436,15 +436,12 @@ int board_late_init(void)
 	uint rst_stat;
 	unsigned int pressed_key = ~0;
 	unsigned om_status = readl(&pmu->om_stat) & 0x3f;
-	char *cmdline = getenv("bootargs");
 	char buf[256],*reason;
 
 	rst_stat = readl(&pmu->rst_stat);
 	printf("rst_stat : 0x%x\n", rst_stat);
 
 	memset(buf,0,sizeof(buf));
-	if(cmdline)
-		strcpy(buf, cmdline);
 
 	if(rst_stat & WRESET)
 		reason = "watchdog_reset";
@@ -455,10 +452,11 @@ int board_late_init(void)
 	else
 		reason = "undefined";
 
-        strcat(buf, " androidboot.mode=");
-        strcat(buf, reason);
-        setenv("bootargs", buf);
-
+	strcat(buf, " androidboot.mode=");
+	strcat(buf, reason);
+	strcat(buf, " ");
+	strcat(buf, CONFIG_BOOTARGS);
+	setenv("bootargs", buf);
 
 #if defined(CONFIG_EMERGENCY_MODE) || defined(CONFIG_FASTBOOT_MODE)
 	pressed_key = check_key();
