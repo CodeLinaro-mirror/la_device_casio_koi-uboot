@@ -398,6 +398,8 @@
 #define CONFIG_MISC
 #define CONFIG_RECOVERY
 
+#define CONFIG_LOCKING
+
 #include <asm/arch/movi_partition.h>
 
 /* Configuration of ROOTFS_ATAGS */
