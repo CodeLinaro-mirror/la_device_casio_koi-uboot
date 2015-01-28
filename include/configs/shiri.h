@@ -450,4 +450,8 @@
 #define SYS_WDTRESET		(1 << 20)
 #define PINRESET		(1 << 16)
 
+/* Additional Features */
+/* Charger IC, BQ2160 */
+#define CONFIG_BQ24160_POWER
+
 #endif	/* __CONFIG_H */

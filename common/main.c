@@ -277,6 +277,16 @@ int abortboot(int bootdelay)
 
 /****************************************************************************/
 
+void charger_run(void)
+{
+#if defined(CONFIG_BQ24160_POWER)
+	bq24160_charging_loop();
+#else
+	printf("Battery Charging: There is no charger IC\n");
+#endif
+	return;
+}
+
 void main_loop (void)
 {
 #ifndef CONFIG_SYS_HUSH_PARSER
@@ -360,6 +370,17 @@ void main_loop (void)
 	Backlight_Turnon();
 #endif
 
+{
+	char *s;
+	if( (s = getenv ("bootcmd")) != NULL) {
+		printf("%s bootcmd: %s\n", __func__, s);
+		if(!strcmp( CONFIG_BOOTCOMMAND, s)) {
+			printf("%s bootcmd is default\n", __func__);
+			run_command("charger", 0);
+		}
+	}
+}
+
 #if defined(CONFIG_BOOTDELAY) && (CONFIG_BOOTDELAY >= 0)
 	s = getenv ("bootdelay");
 	bootdelay = s ? (int)simple_strtol(s, NULL, 10) : CONFIG_BOOTDELAY;
@@ -416,6 +437,12 @@ void main_loop (void)
 	}
 #endif /* CONFIG_MENUKEY */
 #endif /* CONFIG_BOOTDELAY */
+
+
+#ifdef CONFIG_CONTORL_ARM_FREQUENCY
+	change_A7_freq_level(A7_CHARGING_MODE);
+	turnoff_unused_ip_for_charging_mode();
+#endif
 
 	/*
 	 * Main Loop for Monitor Command Processing

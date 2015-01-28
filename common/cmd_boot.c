@@ -77,6 +77,20 @@ U_BOOT_CMD(
 	""
 );
 
+int do_charger (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	charger_run();
+	return 0;
+}
+
+U_BOOT_CMD(
+	/* original code is "reset, 1, 0, do_reset," 
+	 * To set lcd power off before SW reset, do_reset_lcd_off is added. */
+	charger, 1, 0,	do_charger,
+	"Enter charging mode",
+	""
+);
+
 #if defined(CONFIG_MACH_SHIRI)
 extern int do_power_off (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[]);
 

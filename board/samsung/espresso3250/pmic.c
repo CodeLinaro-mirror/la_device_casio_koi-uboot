@@ -288,6 +288,22 @@ void pmic_enable_peric_dev(void)
 	IIC0_EWrite(S2MPS14_WR_ADDR, 0x39, ldo_ctrl);
 }
 
+int get_boot_cause(void)
+{
+	unsigned int temp = SW_RST_STAT_REG;
+	printf("Boot Cause =0x%x\n",temp);
+
+	if(temp & (1<<PINRESET_RESET))
+		return PINRESET_RESET;
+	else if(temp & (1<<WARM_RESET))
+		return WARM_RESET;
+	else if(temp & (1<<SOFTWARE_RESET))
+		return SOFTWARE_RESET;
+	else
+		return -1;
+	return -1;
+}
+
 #ifdef CONFIG_USE_LCD
 void pmic_turnon_vdd_lcd(void)
 {

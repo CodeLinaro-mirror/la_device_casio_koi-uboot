@@ -22,6 +22,16 @@
 #ifndef _EXYNOS4_CPU_H
 #define _EXYNOS4_CPU_H
 
+#ifdef	CONFIG_CPU_EXYNOS5410
+#include "cpu_exynos5410.h"
+#elif defined (CONFIG_CPU_EXYNOS5260)
+#include "cpu_exynos5260.h"
+#elif defined (CONFIG_CPU_EXYNOS5430)
+#include "cpu_exynos5430.h"
+#elif defined (CONFIG_CPU_EXYNOS3250)
+#include "cpu_exynos3250.h"
+#endif
+
 #define DEVICE_NOT_AVAILABLE		0
 
 #define EXYNOS_CPU_NAME			"Exynos"
