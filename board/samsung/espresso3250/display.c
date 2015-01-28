@@ -222,15 +222,15 @@ static void get_logo_info(vidinfo_t *vid)
 #elif defined(CONFIG_SHIRI_LCD)
 static void lcd_reset(void)
 {
-	struct exynos3_gpio_part2 *gpio2 =
-		(struct exynos3_gpio_part2 *)samsung_get_base_gpio_part2();
+	struct exynos3_gpio_part1 *gpio1 =
+		(struct exynos3_gpio_part1 *)samsung_get_base_gpio_part1();
 
-	/* reset : gpm0[4] */
-	s5p_gpio_direction_output(&gpio2->M0, 4, 1);
+	/* reset : gpc0[1] */
+	s5p_gpio_direction_output(&gpio1->c0, 1, 1);
 	udelay(20000);
-	s5p_gpio_direction_output(&gpio2->M0, 4, 0);
+	s5p_gpio_direction_output(&gpio1->c0, 1, 0);
 	udelay(20000);
-	s5p_gpio_direction_output(&gpio2->M0, 4, 1);
+	s5p_gpio_direction_output(&gpio1->c0, 1, 1);
 }
 
 static int lcd_power(void)
@@ -249,12 +249,12 @@ int backlight_en(int en)
 	struct exynos3_gpio_part1 *gpio1 =
 		(struct exynos3_gpio_part1 *)samsung_get_base_gpio_part1();
 
-	/* backlight GPD0-0 */
-	s5p_gpio_direction_output(&gpio1->d0, 0, 0);
+	/* backlight GPD0-1 */
+	s5p_gpio_direction_output(&gpio1->c0, 4, 0);
 	if(en)
 	{
 		mdelay(50);
-		s5p_gpio_direction_output(&gpio1->d0, 0, 1);
+		s5p_gpio_direction_output(&gpio1->c0, 4, 1);
 	}
 	
 	return 0;		
