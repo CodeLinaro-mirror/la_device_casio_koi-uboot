@@ -30,8 +30,14 @@
 #else
 #define CFG_LCD_FBUFFER		(0x59000000)
 #endif
+
+#ifdef CONFIG_JDI_LCD
+#define LCD_WIDTH	320
+#define LCD_HEIGHT	300
+#else
 #define LCD_WIDTH	240
 #define LCD_HEIGHT	240
+#endif
 
 #define RGB2888(r, g, b)	(unsigned int)((r) << 16 | (g) << 8 | (b))
 

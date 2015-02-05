@@ -70,6 +70,24 @@ DECLARE_GLOBAL_DATA_PTR;
 #define ESPRESSO3250_DEFAULT_BPP  24
 #define ESPRESSO3250_DEFAULT_FREQ 60
 
+#elif defined(CONFIG_JDI_LCD)
+#define ESPRESSO3250_LCD_TYPE "jdi_mipi_lcd"
+#define ESPRESSO3250_HBP    1
+#define ESPRESSO3250_HFP    1
+#define ESPRESSO3250_VBP    1
+#define ESPRESSO3250_VFP    1
+#define ESPRESSO3250_HSP    1
+#define ESPRESSO3250_VSW    1
+#define ESPRESSO3250_XRES   320
+#define ESPRESSO3250_YRES   300
+#define ESPRESSO3250_VIRTUAL_X  320
+#define ESPRESSO3250_VIRTUAL_Y  300
+#define ESPRESSO3250_WIDTH    34
+#define ESPRESSO3250_HEIGHT   32
+#define ESPRESSO3250_MAX_BPP  32
+#define ESPRESSO3250_DEFAULT_BPP  24
+#define ESPRESSO3250_DEFAULT_FREQ 60
+
 #elif defined(CONFIG_SHIRI_LCD)
 #define ESPRESSO3250_LCD_TYPE "shiri_mipi_lcd"
 #define ESPRESSO3250_HBP    1
@@ -107,6 +125,15 @@ DECLARE_GLOBAL_DATA_PTR;
 #define DSIM_P	2
 #define DSIM_M  80
 #define DSIM_S	1
+#define DSIM_ESC_CLK	20 * 1000000 /* escape clk : 20MHz */
+
+#elif defined(CONFIG_JDI_LCD)
+#define	DSIM_DATA_LANE	DSIM_DATA_LANE_1
+#define DSIM_PLL_OUT_DIV DSIM_PLL_OUT_DIV8
+#define DSIM_BURST_MODE	DSIM_BURST
+#define DSIM_P  3
+#define DSIM_M  166
+#define DSIM_S  3
 #define DSIM_ESC_CLK	20 * 1000000 /* escape clk : 20MHz */
 
 #elif defined(CONFIG_SHIRI_LCD)
@@ -395,6 +422,8 @@ void init_panel_info(vidinfo_t *vid)
 	s6e8ax0_init();
 #elif defined(CONFIG_NT35510)
 	nt35510_init();
+#elif defined(CONFIG_JDI_LCD)
+	jdi_mipi_lcd_init();
 #elif defined(CONFIG_SHIRI_LCD)
 	shiri_mipi_lcd_init();
 #endif
@@ -404,6 +433,8 @@ void init_panel_info(vidinfo_t *vid)
 	setenv("lcdinfo", "lcd=s6e8ax0");
 #elif defined(CONFIG_NT35510)
 	setenv("lcdinfo", "lcd=nt35510");
+#elif defined(CONFIG_JDI_LCD)
+	setenv("lcdinfo", "lcd=jdi_mipi_lcd");
 #elif defined(CONFIG_SHIRI_LCD)
 	setenv("lcdinfo", "lcd=shiri_mipi_lcd");
 #endif

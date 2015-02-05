@@ -20,8 +20,14 @@
 #else
 #define CFG_LCD_FBUFFER		(0x46000000)
 #endif
+#ifdef  CONFIG_JDI_LCD
+#define LCD_WIDTH	320
+#define LCD_HEIGHT	300
+#else
 #define LCD_WIDTH	240
 #define LCD_HEIGHT	240
+#endif
+
 #define LCD_BGCOLOR	0x1428A0
 
 void LCD_Backlight_Off(void);
