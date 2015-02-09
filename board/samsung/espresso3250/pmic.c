@@ -311,16 +311,16 @@ void pmic_turnon_vdd_lcd(void)
 
 	IIC0_ESetport();
 
-	/* enable LDO16 : VCC_LCD_3.3V */
-	IIC0_ERead(S2MPS14_WR_ADDR, 0x32, &ldo_ctrl);
-	ldo_ctrl = 52;	/* PET nishino ADD 52=(3.1V-1.8V)/0.025V */
-	ldo_ctrl |= OUTPUT_PWREN_ON;
-	IIC0_EWrite(S2MPS14_WR_ADDR, 0x32, ldo_ctrl);
-
 	/* enable LDO20 : VCC_1.8V_LCD */
 	IIC0_ERead(S2MPS14_WR_ADDR, 0x36, &ldo_ctrl);
 	ldo_ctrl |= OUTPUT_PWREN_ON;
 	IIC0_EWrite(S2MPS14_WR_ADDR, 0x36, ldo_ctrl);
+
+	/* enable LDO16 : VCC_LCD_3.1V */
+	IIC0_ERead(S2MPS14_WR_ADDR, 0x32, &ldo_ctrl);
+	ldo_ctrl = 52;	/* PET nishino ADD 52=(3.1V-1.8V)/0.025V */
+	ldo_ctrl |= OUTPUT_PWREN_ON;
+	IIC0_EWrite(S2MPS14_WR_ADDR, 0x32, ldo_ctrl);
 }
 
 void pmic_turnoff_vdd_lcd(void)

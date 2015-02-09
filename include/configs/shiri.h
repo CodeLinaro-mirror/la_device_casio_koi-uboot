@@ -435,6 +435,7 @@
 #define CONFIG_FB_ADDR		0x46000000
 
 /* #define CONFIG_JDI_LCD */
+/* #define CONFIG_SHARP_LCD */
 #define CONFIG_SHIRI_LCD
 #define CONFIG_EXYNOS_MIPI_DSIM
 #define CONFIG_CMD_LCD

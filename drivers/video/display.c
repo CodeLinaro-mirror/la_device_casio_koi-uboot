@@ -20,7 +20,7 @@
 #else
 #define CFG_LCD_FBUFFER		(0x46000000)
 #endif
-#ifdef  CONFIG_JDI_LCD
+#if defined(CONFIG_JDI_LCD) || defined(CONFIG_SHARP_LCD)
 #define LCD_WIDTH	320
 #define LCD_HEIGHT	300
 #else

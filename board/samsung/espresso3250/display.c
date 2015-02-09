@@ -88,6 +88,24 @@ DECLARE_GLOBAL_DATA_PTR;
 #define ESPRESSO3250_DEFAULT_BPP  24
 #define ESPRESSO3250_DEFAULT_FREQ 60
 
+#elif defined(CONFIG_SHARP_LCD)
+#define ESPRESSO3250_LCD_TYPE "sharp_mipi_lcd"
+#define ESPRESSO3250_HBP    1
+#define ESPRESSO3250_HFP    1
+#define ESPRESSO3250_VBP    1
+#define ESPRESSO3250_VFP    1
+#define ESPRESSO3250_HSP    1
+#define ESPRESSO3250_VSW    1
+#define ESPRESSO3250_XRES   320
+#define ESPRESSO3250_YRES   300
+#define ESPRESSO3250_VIRTUAL_X  320
+#define ESPRESSO3250_VIRTUAL_Y  300
+#define ESPRESSO3250_WIDTH    34
+#define ESPRESSO3250_HEIGHT   32
+#define ESPRESSO3250_MAX_BPP  32
+#define ESPRESSO3250_DEFAULT_BPP  24
+#define ESPRESSO3250_DEFAULT_FREQ 60
+
 #elif defined(CONFIG_SHIRI_LCD)
 #define ESPRESSO3250_LCD_TYPE "shiri_mipi_lcd"
 #define ESPRESSO3250_HBP    1
@@ -127,7 +145,7 @@ DECLARE_GLOBAL_DATA_PTR;
 #define DSIM_S	1
 #define DSIM_ESC_CLK	20 * 1000000 /* escape clk : 20MHz */
 
-#elif defined(CONFIG_JDI_LCD)
+#elif defined(CONFIG_JDI_LCD) || defined(CONFIG_SHARP_LCD)
 #define	DSIM_DATA_LANE	DSIM_DATA_LANE_1
 #define DSIM_PLL_OUT_DIV DSIM_PLL_OUT_DIV8
 #define DSIM_BURST_MODE	DSIM_BURST
@@ -244,6 +262,81 @@ static void get_logo_info(vidinfo_t *vid)
 	vid->logo_width		= 305;
 	vid->logo_height	= 50;
 	vid->logo_addr		= (ulong)gzip_bmp_logo;
+}
+
+#elif defined(CONFIG_SHARP_LCD)
+static void lcd_reset(void)
+{
+	struct exynos3_gpio_part1 *gpio1 =
+		(struct exynos3_gpio_part1 *)samsung_get_base_gpio_part1();
+
+	/* reset : gpc0[1] */
+	udelay(10000);
+	s5p_gpio_direction_output(&gpio1->c0, 1, 1);
+	udelay(10000);
+	s5p_gpio_direction_output(&gpio1->c0, 1, 0);
+	udelay(10);
+	s5p_gpio_direction_output(&gpio1->c0, 1, 1);
+	udelay(10000);
+}
+
+static int lcd_power(void)
+{
+	struct exynos3_gpio_part1 *gpio1 =
+		(struct exynos3_gpio_part1 *)samsung_get_base_gpio_part1();
+
+	lcd_reset();
+
+	return 0;
+}
+
+extern int backlight_en(int en);
+int backlight_en(int en)
+{
+	struct exynos3_gpio_part1 *gpio1 =
+		(struct exynos3_gpio_part1 *)samsung_get_base_gpio_part1();
+	int i;
+
+	/* backlight GPD0-0 */
+	s5p_gpio_direction_output(&gpio1->d0, 0, 0);
+	if(en)
+	{
+		s5p_gpio_direction_output(&gpio1->d0, 0, 1);
+		mdelay(1);
+		for (i = 0; i < 11; i++) {
+			s5p_gpio_direction_output(&gpio1->d0, 0, 0);
+			s5p_gpio_direction_output(&gpio1->d0, 0, 1);
+		}
+		mdelay(1);
+	}
+
+	return 0;
+}
+static int mipi_power(void)
+{
+ /*
+	*	MIPI power already enabled on smdk4270 board as default
+	*	LDO7: VDD10 1.0v , LDO8: VDD18 1.8v
+	*/
+	return 0;
+}
+
+extern void SWTrigger_for_te(void);
+void SWTrigger_for_te(void)
+{
+	u32 val, i = 0;
+
+	val = readl(0x11000c04);
+	val = ((val >> 4) & 1);
+
+	while(!val && i <= 300)
+	{
+		val = readl(0x11000c04);
+		val = ((val >> 4) & 1);
+		i++;
+		mdelay(1);
+	}
+	exynos_set_trigger();
 }
 
 #elif defined(CONFIG_JDI_LCD)
@@ -497,6 +590,8 @@ void init_panel_info(vidinfo_t *vid)
 	nt35510_init();
 #elif defined(CONFIG_JDI_LCD)
 	jdi_mipi_lcd_init();
+#elif defined(CONFIG_SHARP_LCD)
+	sharp_mipi_lcd_init();
 #elif defined(CONFIG_SHIRI_LCD)
 	shiri_mipi_lcd_init();
 #endif
@@ -508,6 +603,8 @@ void init_panel_info(vidinfo_t *vid)
 	setenv("lcdinfo", "lcd=nt35510");
 #elif defined(CONFIG_JDI_LCD)
 	setenv("lcdinfo", "lcd=jdi_mipi_lcd");
+#elif defined(CONFIG_SHARP_LCD)
+	setenv("lcdinfo", "lcd=sharp_mipi_lcd");
 #elif defined(CONFIG_SHIRI_LCD)
 	setenv("lcdinfo", "lcd=shiri_mipi_lcd");
 #endif
