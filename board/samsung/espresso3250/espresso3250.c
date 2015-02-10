@@ -277,25 +277,25 @@ unsigned int check_key(void)
 
 	unsigned int pwr, home, back;
 
-	/* GPX1_6 : Back Key */
-	s5p_gpio_direction_input(&gpio2->x1, 6);
-	s5p_gpio_set_pull(&gpio2->x1, 6, GPIO_PULL_UP);
+	/* GPX1_7 : Volume Down (F1) Key */
+	s5p_gpio_direction_input(&gpio2->x1, 7);
+	s5p_gpio_set_pull(&gpio2->x1, 7, GPIO_PULL_UP);
 
 	/* GPX2_7 : Power Key */
 	s5p_gpio_direction_input(&gpio2->x2, 7);
 	s5p_gpio_set_pull(&gpio2->x2, 7, GPIO_PULL_UP);
 
-	/* GPX0_3 : Home Key */
-	s5p_gpio_direction_input(&gpio2->x0, 3);
-	s5p_gpio_set_pull(&gpio2->x0, 3, GPIO_PULL_UP);
+	/* GPX0_0 : Volume Up (F2) Key */
+	s5p_gpio_direction_input(&gpio2->x0, 0);
+	s5p_gpio_set_pull(&gpio2->x0, 0, GPIO_PULL_UP);
 
 	/* Fix me : Add the code to scan key */
 
 	mdelay(10);
 
 	old_key_val = cur_key_val = s5p_gpio_get_value(&gpio2->x2, 7) << 2 |
-				s5p_gpio_get_value(&gpio2->x0, 3) << 1 |
-				s5p_gpio_get_value(&gpio2->x1, 6);
+				s5p_gpio_get_value(&gpio2->x0, 0) << 1 |
+				s5p_gpio_get_value(&gpio2->x1, 7);
 
 	while (1) {
 		if (total_scan_cnt >= SCAN_KEY_CNT) {
@@ -306,8 +306,8 @@ unsigned int check_key(void)
 		mdelay(10);
 
 		cur_key_val = s5p_gpio_get_value(&gpio2->x2, 7) << 2 |
-					s5p_gpio_get_value(&gpio2->x0, 3) << 1 |
-					s5p_gpio_get_value(&gpio2->x1, 6);
+					s5p_gpio_get_value(&gpio2->x0, 0) << 1 |
+					s5p_gpio_get_value(&gpio2->x1, 7);
 
 		if (cur_key_val == old_key_val) {
 			scan_cnt++;
