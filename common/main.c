@@ -217,9 +217,23 @@ static int menukey = 0;
 #ifndef CONFIG_MENU
 static inline
 #endif
+
+#define ARM_CORE1_CONFIG	0x10022080
+#define ARM_CORE1_STATUS	0x10022084
+#define PMU_SPARE2	0x10020908
+#define PMU_SWRESET	0x10020400
+
 int abortboot(int bootdelay)
 {
 	int abort = 0;
+
+	*((volatile unsigned int *)ARM_CORE1_CONFIG) |= 3;
+
+	while(*((volatile unsigned int *)PMU_SPARE2) == 0)
+		udelay(10);
+	udelay(10);
+	*((volatile unsigned int *)ARM_CORE1_STATUS) |= (0x3 << 8);
+	*((volatile unsigned int *)PMU_SWRESET) = (1<<5);
 
 #ifdef CONFIG_MENUPROMPT
 	printf(CONFIG_MENUPROMPT);
