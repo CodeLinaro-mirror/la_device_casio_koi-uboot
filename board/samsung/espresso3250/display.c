@@ -347,10 +347,6 @@ static void lcd_reset(void)
 
 	/* reset : gpc0[1] */
 	s5p_gpio_direction_output(&gpio1->c0, 1, 1);
-	udelay(20000);
-	s5p_gpio_direction_output(&gpio1->c0, 1, 0);
-	udelay(20000);
-	s5p_gpio_direction_output(&gpio1->c0, 1, 1);
 }
 
 static int lcd_power(void)
@@ -368,20 +364,9 @@ int backlight_en(int en)
 {
 	struct exynos3_gpio_part1 *gpio1 =
 		(struct exynos3_gpio_part1 *)samsung_get_base_gpio_part1();
-	int i;
 
 	/* backlight GPD0-0 */
-	s5p_gpio_direction_output(&gpio1->d0, 0, 0);
-	if(en)
-	{
-		s5p_gpio_direction_output(&gpio1->d0, 0, 1);
-		mdelay(1);
-		for (i = 0; i < 11; i++) {
-			s5p_gpio_direction_output(&gpio1->d0, 0, 0);
-			s5p_gpio_direction_output(&gpio1->d0, 0, 1);
-		}
-		mdelay(1);
-	}
+	s5p_gpio_direction_input(&gpio1->d0, 0);
 	
 	return 0;		
 }
