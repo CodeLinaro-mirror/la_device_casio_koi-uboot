@@ -230,7 +230,11 @@ static int board_uart_init(void)
 {
 	int err;
 
+#if 0	//PET yasui deleted
 	err = exynos_pinmux_config(PERIPH_ID_UART0, PINMUX_FLAG_NONE);
+#else
+	err = 0;
+#endif
 	if (err) {
 		debug("UART0 not configured\n");
 		return err;
