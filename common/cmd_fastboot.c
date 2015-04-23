@@ -73,6 +73,7 @@
 #include <common.h>
 #include <command.h>
 #include <asm/arch/movi_partition.h>
+#include <asm/arch/power.h>
 #include <fastboot.h>
 #if defined(CFG_FASTBOOT_SDMMCBSP)
 #include <mmc.h>
@@ -168,7 +169,6 @@ static unsigned int download_error;
 static fastboot_ptentry ptable[MAX_PTN];
 static unsigned int pcount;
 static int static_pcount = -1;
-static unsigned int gflag_reboot;
 
 /* Default partition table (see cpu/.../fastboot.c) */
 extern fastboot_ptentry *ptable_default;
@@ -768,6 +768,7 @@ static void start_ramdump(void *buf)
 
 static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 {
+	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;	
 	int ret = 1;
 	/* Use 65 instead of 64
 	   null gets dropped
@@ -871,10 +872,12 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			if (!strcmp(cmdbuf + 6, "-bootloader"))
 			{
 				gflag_reboot = 1;
-				return 0;
+				if((readl(&pmu->inform4))!= 0xD)
+					writel(0xD, &pmu->inform4);
 			}
 			else
 			{
+				writel(0x0, &pmu->inform4);
 				memset(interface.transfer_buffer, 0x0, FASTBOOT_REBOOT_MAGIC_SIZE);
 			}
 
@@ -2173,7 +2176,6 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	int continue_from_disconnect = 0;
 	struct fastboot_ptentry *ptn;
 	unsigned int addr, size;
-	gflag_reboot = 0;
 /* checking boot mode before to set partition table	*/
 	switch(OmPin) {
 		case BOOT_ONENAND:
@@ -2259,7 +2261,7 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 					current_time = get_ticks();
 
 				/* Check if the user wanted to terminate with ^C */
-				if ( ((poll_status != FASTBOOT_OK) && (ctrlc())) || gflag_reboot)
+				if ( ((poll_status != FASTBOOT_OK) && (ctrlc())))
 				{
 					printf("Fastboot ended by user\n");
 					continue_from_disconnect = 0;

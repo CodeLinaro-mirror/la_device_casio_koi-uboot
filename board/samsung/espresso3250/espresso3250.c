@@ -40,7 +40,6 @@
 DECLARE_GLOBAL_DATA_PTR;
 unsigned int OmPin;
 
-
 int board_init(void)
 {
 	u8 read_vol_arm;
@@ -530,6 +529,13 @@ int board_late_init(void)
 		writel(0x0, &pmu->inform4);
 		setenv("bootcmd", CONFIG_FACTORY_RESET_BOOTCOMMAND);
 	}
+
+	if((readl(&pmu->inform4)) == CONFIG_RAMDUMP_MODE) {
+		writel(0x0, &pmu->inform4);
+		run_command("fastboot", 0);
+		printf("board late init fastboot execute!!\n");
+	}
+
 
 #ifdef CONFIG_RAMDUMP_MODE
 	/*   check reset status for ramdump */
