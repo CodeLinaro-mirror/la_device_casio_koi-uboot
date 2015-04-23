@@ -871,7 +871,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 		{
 			if (!strcmp(cmdbuf + 6, "-bootloader"))
 			{
-				gflag_reboot = 1;
 				if((readl(&pmu->inform4))!= 0xD)
 					writel(0xD, &pmu->inform4);
 			}
