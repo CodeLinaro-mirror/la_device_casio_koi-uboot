@@ -281,11 +281,6 @@ void pmic_enable_peric_dev(void)
 
 	IIC0_ESetport();
 
-	/* enable LDO18 : VCC_2.8V_PERI */
-	IIC0_ERead(S2MPS14_WR_ADDR, 0x34, &ldo_ctrl);
-	ldo_ctrl |= (1 << 6);
-	IIC0_EWrite(S2MPS14_WR_ADDR, 0x34, ldo_ctrl);
-
 	/* enable LDO23 : VCC_1.8V_PERI */
 	IIC0_ERead(S2MPS14_WR_ADDR, 0x39, &ldo_ctrl);
 	ldo_ctrl |= (1 << 6);
