@@ -1631,10 +1631,10 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 		/* continue */
 		/* powerdown */
 
-		/* oem is change flashing
+		/* oem
 		   oem command. */
 #ifdef CONFIG_LOCKING
-		if (memcmp(cmdbuf, "flashing ", 4) == 0) {
+		if (memcmp(cmdbuf, "oem ", 4) == 0) {
 
 			static int unlock_accept = 0;
 
@@ -1673,10 +1673,10 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 						sprintf(response, "FAIL Device is already unlocked");
 					else {
 
-						sprintf(response, "INFO Unlock requested, enter flashing unlock accept\n");
+						sprintf(response, "INFO Unlock requested, enter oem unlock accept\n");
 						fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 						printf("Device may encounter problem with unofficial images\n");
-						printf("If sure to continue, enter flashing unlock accept command\n");
+						printf("If sure to continue, enter oem unlock accept command\n");
 
 						unlock_accept = 1;
 						sprintf(response, "OKAY");
@@ -1709,7 +1709,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			goto send_tx_status;
 		}
 #else
-		if (memcmp(cmdbuf, "flashing", 3) == 0)
+		if (memcmp(cmdbuf, "oem", 3) == 0)
 		{
 			sprintf(response,"INFOunknown OEM command");
 			fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
