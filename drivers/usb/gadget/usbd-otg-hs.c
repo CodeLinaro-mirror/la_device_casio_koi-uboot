@@ -790,6 +790,8 @@ void s3c_usb_get_desc(void)
 	case STRING_DESCRIPTOR :
 		DBG_SETUP1("STRING_DESCRIPTOR \n");
 
+		otg.req_length = (u32)((otg.dev_req.wLength_H << 8) |
+			otg.dev_req.wLength_L);
 		switch(otg.dev_req.wValue_L) {
 		case 0:
 			otg.ep0_state = EP0_STATE_GD_STR_I0;
@@ -1346,7 +1348,10 @@ void s3c_usb_transfer_ep0(void)
 		writel(EPEN_CNAK_EP0_8, S5P_OTG_DIEPCTL0);
 		s3c_usb_write_ep0_fifo((u8 *)string_desc0, sizeof(string_desc0));
 #else
-		s3c_usb_ctrl_inep_setdma((u8 *)string_desc0, sizeof(string_desc0));
+		if(otg.req_length<sizeof(string_desc0))
+			s3c_usb_ctrl_inep_setdma((u8 *)string_desc0, otg.req_length);
+		else
+			s3c_usb_ctrl_inep_setdma((u8 *)string_desc0, sizeof(string_desc0));
 #endif
 		otg.ep0_state = EP0_STATE_INIT;
 		break;
@@ -1371,7 +1376,10 @@ void s3c_usb_transfer_ep0(void)
 			otg.ep0_substate = 0;
 		}
 #else
-		s3c_usb_ctrl_inep_setdma((u8 *)string_desc1, string_desc1_size);
+		if(otg.req_length<string_desc1_size)
+			s3c_usb_ctrl_inep_setdma((u8 *)string_desc1, otg.req_length);
+		else
+			s3c_usb_ctrl_inep_setdma((u8 *)string_desc1, string_desc1_size);
 		otg.ep0_state = EP0_STATE_INIT;
 #endif
 		break;
@@ -1396,7 +1404,10 @@ void s3c_usb_transfer_ep0(void)
 		}
 		DBG_SETUP1("EP0_STATE_GD_STR_I2 %d", otg.ep0_substate);
 #else
-		s3c_usb_ctrl_inep_setdma((u8 *)string_desc2, string_desc2_size);
+		if(otg.req_length<string_desc2_size)
+			s3c_usb_ctrl_inep_setdma((u8 *)string_desc2, otg.req_length);
+		else
+			s3c_usb_ctrl_inep_setdma((u8 *)string_desc2, string_desc2_size);
 		otg.ep0_state = EP0_STATE_INIT;
 #endif
 		break;
@@ -1420,7 +1431,10 @@ void s3c_usb_transfer_ep0(void)
 			otg.ep0_substate = 0;
 		}
 #else
-		s3c_usb_ctrl_inep_setdma((u8 *)string_desc3, string_desc3_size);
+		if(otg.req_length<string_desc3_size)
+			s3c_usb_ctrl_inep_setdma((u8 *)string_desc3, otg.req_length);
+		else
+			s3c_usb_ctrl_inep_setdma((u8 *)string_desc3, string_desc3_size);
 		otg.ep0_state = EP0_STATE_INIT;
 #endif
 		DBG_SETUP1("EP0_STATE_GD_STR_I3 %d", otg.ep0_substate);
