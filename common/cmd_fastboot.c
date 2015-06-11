@@ -774,6 +774,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 	   null gets dropped
 	   strcpy's need the extra byte */
 	char response[256] __attribute__ ((aligned(8)));
+	char response_tmp[256] __attribute__ ((aligned(8)));
 	char *fastboot_unlocked_env;
 	unsigned long lock =0;
 	int is_all = 0;
@@ -1199,7 +1200,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				fastboot_getvar(cmdbuf + 7, response + 4);
 			}
 			ret = 0;
+			strcpy(response_tmp, response);
 			sprintf(response,"OKAY");
+			strcpy(response + 4, response_tmp + 4);
 			goto send_tx_status;
 		}
 
