@@ -1142,20 +1142,20 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				} else if (!strcmp(ptn->name, "system")) {
 					get_mmc_part_info(dev_num, 2, &start, &count, &pid);
 					if (pid == 0x83)
-						strcpy(response + 4, " partition-type:system: EXT3");
+						strcpy(response + 4, " partition-type:system: EXT4");
 				} else if (!strcmp(ptn->name, "userdata")) {
 					get_mmc_part_info(dev_num, 3, &start, &count, &pid);
 					if (pid == 0x83)
-						strcpy(response + 4, " partition-type:userdata: EXT3");
+						strcpy(response + 4, " partition-type:userdata: EXT4");
 				} else if (!strcmp(ptn->name, "cache")) {
 					get_mmc_part_info(dev_num, 4, &start, &count, &pid);
 					if (pid == 0x83)
-						strcpy(response + 4, " partition-type:cache: EXT3");
+						strcpy(response + 4, " partition-type:cache: EXT4");
 #ifdef CONFIG_RECOVERY
 				} else if (!strcmp(ptn->name, "recovery")) {
 					get_mmc_part_info(dev_num, 5, &start, &count, &pid);
 					if (pid == 0x83)
-						strcpy(response + 4, " partition-type:recovery: EXT3");
+						strcpy(response + 4, " partition-type:recovery: EXT4");
 #endif
 				} else
 					strcpy(response + 4, " NO FILE SYSTEM PRESENT");
@@ -1182,7 +1182,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			if (!strcmp(cmdbuf + 7, "ok"))
 			{
 				sprintf(response,"INFO");
-				ret = run_command("fatformat mmc 0:1;ext3format mmc 0:2;ext3format mmc 0:3;ext3format mmc 0:4;", 0);
+				ret = run_command("fatformat mmc 0:1;ext4format mmc 0:2;ext4format mmc 0:3;ext4format mmc 0:4;", 0);
 				if(ret == 0)
 				{
 					strcpy(response + 4, "formati ok");
@@ -1240,12 +1240,12 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				status = 1;
 				if (!strcmp(ptn->name, "userdata"))
 				{
-					sprintf(run_cmd, "ext3format mmc 0:3");
+					sprintf(run_cmd, "ext4format mmc 0:3");
 					status = run_command(run_cmd, 0);
 				}
 				else if (!strcmp(ptn->name, "cache"))
 				{
-					sprintf(run_cmd, "ext3format mmc 0:4");
+					sprintf(run_cmd, "ext4format mmc 0:4");
 					status = run_command(run_cmd, 0);
 				}
 				else if (!strcmp(ptn->name, "fat"))
@@ -1257,10 +1257,10 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				char run_cmd[80];
 				status = 1;
 				if (!strcmp(ptn->name, "userdata")) {
-					sprintf(run_cmd, "ext3format mmc 0:3");
+					sprintf(run_cmd, "ext4format mmc 0:3");
 					status = run_command(run_cmd, 0);
 				} else if (!strcmp(ptn->name, "cache")) {
-					sprintf(run_cmd, "ext3format mmc 0:4");
+					sprintf(run_cmd, "ext4format mmc 0:4");
 					status = run_command(run_cmd, 0);
 				} else if (!strcmp(ptn->name, "fat")) {
 					sprintf(run_cmd, "fatformat mmc 0:1");
@@ -1658,7 +1658,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 						sprintf(response, "INFO Doing factory reset and unlocking the device");
 						fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 
-						run_command("ext3format mmc 0:3;ext3format mmc 0:4;", 0);
+						run_command("ext4format mmc 0:3;ext4format mmc 0:4;", 0);
 
 						setenv(FASTBOOT_UNLOCKED_ENV_NAME, "0");
 						saveenv_one_variable(FASTBOOT_UNLOCKED_ENV_NAME, "0");
