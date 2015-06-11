@@ -50,7 +50,8 @@
 
 enum _FS_TYPE{
 	FS_TYPE_EXT2,
-	FS_TYPE_EXT3
+	FS_TYPE_EXT3,
+	FS_TYPE_EXT4
 };
 
 /* #define	EXT2_DEBUG */
@@ -295,6 +296,7 @@ int ext_format (int argc, char *argv[], char filesystem_type)
 	printf("Start format MMC%d partition%d ....\n", dev, part);
 
 	switch (filesystem_type) {
+	case FS_TYPE_EXT4:
 	case FS_TYPE_EXT3:
 	case FS_TYPE_EXT2:
 		if (ext2fs_format(dev_desc, part, filesystem_type) != 0)
@@ -330,4 +332,16 @@ U_BOOT_CMD(
 	"ext3format - disk format by ext3\n",
 	"<interface(only support mmc)> <dev:partition num>\n"
 	"    - format by ext3 on 'interface'\n"
+);
+
+int do_ext4_format (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
+{
+	return ext_format(argc, argv, FS_TYPE_EXT4);
+}
+
+U_BOOT_CMD(
+	ext4format,	3,	0,	do_ext4_format,
+	"ext4format - disk format by ext4\n",
+	"<interface(only support mmc)> <dev:partition num>\n"
+	"    - format by ext4 on 'interface'\n"
 );
