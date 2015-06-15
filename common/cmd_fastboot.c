@@ -1241,7 +1241,12 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				// Temporary (but, simplest) implementation
 				char run_cmd[80];
 				status = 1;
-				if (!strcmp(ptn->name, "userdata"))
+				if (!strcmp(ptn->name, "system"))
+				{
+					sprintf(run_cmd, "ext4format mmc 0:2");
+					status = run_command(run_cmd, 0);
+				}
+				else if (!strcmp(ptn->name, "userdata"))
 				{
 					sprintf(run_cmd, "ext4format mmc 0:3");
 					status = run_command(run_cmd, 0);
@@ -1259,7 +1264,10 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			} else if(OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
 				char run_cmd[80];
 				status = 1;
-				if (!strcmp(ptn->name, "userdata")) {
+				if (!strcmp(ptn->name, "system")) {
+					sprintf(run_cmd, "ext4format mmc 0:2");
+					status = run_command(run_cmd, 0);
+				} else if (!strcmp(ptn->name, "userdata")) {
 					sprintf(run_cmd, "ext4format mmc 0:3");
 					status = run_command(run_cmd, 0);
 				} else if (!strcmp(ptn->name, "cache")) {
