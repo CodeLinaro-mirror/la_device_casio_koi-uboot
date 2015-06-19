@@ -1256,6 +1256,11 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					sprintf(run_cmd, "ext4format mmc 0:4");
 					status = run_command(run_cmd, 0);
 				}
+				else if (!strcmp(ptn->name, "recovery"))
+				{
+					sprintf(run_cmd, "ext4format mmc 0:5");
+					status = run_command(run_cmd, 0);
+				}
 				else if (!strcmp(ptn->name, "fat"))
 				{
 					sprintf(run_cmd, "fatformat mmc 0:1");
@@ -1272,6 +1277,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					status = run_command(run_cmd, 0);
 				} else if (!strcmp(ptn->name, "cache")) {
 					sprintf(run_cmd, "ext4format mmc 0:4");
+					status = run_command(run_cmd, 0);
+				} else if (!strcmp(ptn->name, "recovery")) {
+					sprintf(run_cmd, "ext4format mmc 0:5");
 					status = run_command(run_cmd, 0);
 				} else if (!strcmp(ptn->name, "fat")) {
 					sprintf(run_cmd, "fatformat mmc 0:1");
