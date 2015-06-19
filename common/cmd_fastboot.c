@@ -1143,15 +1143,15 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				} else if (!strcmp(ptn->name, "system")) {
 					get_mmc_part_info(dev_num, 2, &start, &count, &pid);
 					if (pid == 0x83)
-						strcpy(response + 4, "ext4");
+						strcpy(response + 5, "ext4");
 				} else if (!strcmp(ptn->name, "userdata")) {
 					get_mmc_part_info(dev_num, 3, &start, &count, &pid);
 					if (pid == 0x83)
-						strcpy(response + 4, "ext4");
+						strcpy(response + 5, "ext4");
 				} else if (!strcmp(ptn->name, "cache")) {
 					get_mmc_part_info(dev_num, 4, &start, &count, &pid);
 					if (pid == 0x83)
-						strcpy(response + 4, "ext4");
+						strcpy(response + 5, "ext4");
 #ifdef CONFIG_RECOVERY
 				} else if (!strcmp(ptn->name, "recovery")) {
 					get_mmc_part_info(dev_num, 5, &start, &count, &pid);
