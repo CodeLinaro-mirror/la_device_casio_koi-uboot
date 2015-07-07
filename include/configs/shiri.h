@@ -289,7 +289,7 @@
 		"movi read rootfs 0 41000000 100000;"			\
 		"bootz 40008000 41000000"
 #define CONFIG_FACTORY_RESET_COMMAND			\
-		"ext3format mmc 0:3;ext3format mmc 0:4;reset;"
+		"ext4format mmc 0:3;ext4format mmc 0:4;reset;"
 
 #define CONFIG_BOOTARGS			"console=ttySAC2,115200"
 
@@ -397,6 +397,12 @@
 #define CONFIG_BOOT
 #define CONFIG_MISC
 #define CONFIG_RECOVERY
+#define CONFIG_KERNEL_RECOVERY_MODE
+
+#ifdef CONFIG_KERNEL_RECOVERY_MODE
+#define CONFIG_READ_RECOVERY_PARTITION_CMD "movi read Recovery 0 0x48000000"
+#define CONFIG_RECOVERY_RAM_ADDR 0x48000000
+#endif
 
 #define CONFIG_LOCKING
 
@@ -410,7 +416,7 @@
 /* Configuration for Partition */
 #define CONFIG_DOS_PARTITION
 #define CONFIG_NVDATA_PARTITION
-#define CFG_PARTITION_START     0x6400000
+#define CFG_PARTITION_START     0x8300000
 #define CONFIG_IRAM_STACK	0x02060000
 
 #define CONFIG_SYS_INIT_SP_ADDR	(CONFIG_SYS_LOAD_ADDR - 0x1000000)

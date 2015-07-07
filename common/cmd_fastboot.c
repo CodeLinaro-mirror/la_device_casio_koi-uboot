@@ -728,6 +728,23 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 			strncpy(part, "logo", 7);
 		}
 #endif
+#ifdef CONFIG_BOOT
+		else if (!strcmp(ptn->name, "boot"))
+		{
+			argv[2] = part;
+			strncpy(part, "Boot", 8);
+
+		}
+#endif
+
+#ifdef CONFIG_KERNEL_RECOVERY_MODE
+		else if (!strcmp(ptn->name, "recovery"))
+		{
+			argv[2] = part;
+			strncpy(part, "Recovery", 8);
+
+		}
+#endif
 		else	/* kernel */
 		{
 			argv[2] = ptn->name;
@@ -1072,6 +1089,14 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					udelay(1000);
 				}
 #endif
+#ifdef CONFIG_KERNEL_RECOVERY_MODE
+				if (is_all || !strcmp(ptn->name, "recovery"))
+				{
+					sprintf(response, "INFO%x",PART_SIZE_RECOVERY_MODE);
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+					udelay(1000);
+				}
+#endif
 				if (is_all || !strcmp(ptn->name, "system"))
 				{
 				get_mmc_part_info(dev_num, 2, &start, &count, &pid);
@@ -1090,14 +1115,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-#ifdef CONFIG_RECOVERY
-				if (is_all || !strcmp(ptn->name, "recovery"))
-				{
-				get_mmc_part_info(dev_num, 5, &start, &count, &pid);
-					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
-					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-				}
-#endif
 				if (is_all || !strcmp(ptn->name, "fat"))
 				{
 				get_mmc_part_info(dev_num, 1, &start, &count, &pid);
@@ -1112,16 +1129,12 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				unsigned long long start, count;
 				unsigned char pid;
 				char dev_num[2];
-				char *p[]={"fat","system","userdata","cache","recovery"};
+				char *p[]={"fat","system","userdata","cache"};
 				int max_part = 1,i;
 				sprintf(dev_num, "%d", DEV_NUM);
 
 				if(is_all)
-#ifdef CONFIG_RECOVERY
-					max_part = 5;
-#else
 					max_part = 4;
-#endif
 
 				for (i = 0; i < max_part; i++) {
 				if (is_all)
@@ -1152,12 +1165,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					get_mmc_part_info(dev_num, 4, &start, &count, &pid);
 					if (pid == 0x83)
 						strcpy(response + 5, "ext4");
-#ifdef CONFIG_RECOVERY
-				} else if (!strcmp(ptn->name, "recovery")) {
-					get_mmc_part_info(dev_num, 5, &start, &count, &pid);
-					if (pid == 0x83)
-						strcpy(response + 4, "ext4");
-#endif
 				} else
 					strcpy(response + 4, " NO FILE SYSTEM PRESENT");
 
@@ -1186,7 +1193,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				ret = run_command("fatformat mmc 0:1;ext4format mmc 0:2;ext4format mmc 0:3;ext4format mmc 0:4;", 0);
 				if(ret == 0)
 				{
-					strcpy(response + 4, "formati ok");
+					strcpy(response + 4, "format ok");
 				}
 				else
 				{
@@ -1256,11 +1263,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					sprintf(run_cmd, "ext4format mmc 0:4");
 					status = run_command(run_cmd, 0);
 				}
-				else if (!strcmp(ptn->name, "recovery"))
-				{
-					sprintf(run_cmd, "ext4format mmc 0:5");
-					status = run_command(run_cmd, 0);
-				}
 				else if (!strcmp(ptn->name, "fat"))
 				{
 					sprintf(run_cmd, "fatformat mmc 0:1");
@@ -1277,9 +1279,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					status = run_command(run_cmd, 0);
 				} else if (!strcmp(ptn->name, "cache")) {
 					sprintf(run_cmd, "ext4format mmc 0:4");
-					status = run_command(run_cmd, 0);
-				} else if (!strcmp(ptn->name, "recovery")) {
-					sprintf(run_cmd, "ext4format mmc 0:5");
 					status = run_command(run_cmd, 0);
 				} else if (!strcmp(ptn->name, "fat")) {
 					sprintf(run_cmd, "fatformat mmc 0:1");
@@ -1491,82 +1490,11 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			/* Special case: boot.img */
 			if (!strcmp("boot", cmdbuf + 6))
 			{
-				int pageoffset_ramdisk;
-
-				struct fastboot_boot_img_hdr *fb_hdr =
-					(struct fastboot_boot_img_hdr *) interface.transfer_buffer;
-				image_header_t *hdr =
-					(image_header_t *)
-					&interface.transfer_buffer[CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE];
-
-				printf("Kernel size: %08x\n", fb_hdr->kernel_size);
-				printf("Ramdisk size: %08x\n", fb_hdr->ramdisk_size);
-
-				ptn = fastboot_flash_find_ptn("kernel");
-				if (ptn->length && fb_hdr->kernel_size > ptn->length)
-				{
-					sprintf(response, "FAILimage too large for partition");
-					goto send_tx_status;
-				}
-
-				if (OmPin == BOOT_ONENAND) {
-#if defined(CFG_FASTBOOT_ONENANDBSP)
-					ret = write_to_ptn(ptn,
-						(unsigned int)interface.transfer_buffer + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE,
-						fb_hdr->kernel_size);
-#endif
-				} else if (OmPin == BOOT_MMCSD) {
-					ret = write_to_ptn_sdmmc(ptn,
-						(unsigned int)interface.transfer_buffer + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE,
-						fb_hdr->kernel_size);
-				} else if (OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
-					ret = write_to_ptn_sdmmc(ptn,
-						(unsigned int)interface.transfer_buffer + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE,
-						fb_hdr->kernel_size);
-				}
-
-				pageoffset_ramdisk =
-					1 + (fb_hdr->kernel_size + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE - 1)
-						/ CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE;
-				ptn = fastboot_flash_find_ptn("ramdisk");
-				if (ptn->length && fb_hdr->ramdisk_size > ptn->length)
-				{
-					sprintf(response, "FAILimage too large for partition");
-					goto send_tx_status;
-				}
-
-				if (OmPin == BOOT_ONENAND) {
-#if defined(CFG_FASTBOOT_ONENANDBSP)
-					ret |= write_to_ptn(ptn,
-						(unsigned int)interface.transfer_buffer + (pageoffset_ramdisk * CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE),
-						fb_hdr->ramdisk_size);
-#endif
-				} else if (OmPin == BOOT_MMCSD) {
-					ret |= write_to_ptn_sdmmc(ptn,
-						(unsigned int)interface.transfer_buffer + (pageoffset_ramdisk * CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE),
-						fb_hdr->ramdisk_size);
-				} else if (OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
-					ret |= write_to_ptn_sdmmc(ptn,
-						(unsigned int)interface.transfer_buffer + (pageoffset_ramdisk * CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE),
-						fb_hdr->ramdisk_size);
-				}
-				if (ret)
-				{
-					printf("flashing '%s' failed\n", "kernel+ramdisk");
-					sprintf(response, "FAILfailed to flash partition");
-				}
-				else
-				{
-					printf("partition '%s' flashed\n", "kernel+ramdisk");
-					sprintf(response, "OKAY");
-				}
-
-				ret = 0;
-				goto send_tx_status;
+				write_from_image(interface.transfer_buffer, 1);
 			}
 
 			ptn = fastboot_flash_find_ptn(cmdbuf + 6);
-			if (ptn == 0)
+			if (ptn == NULL)
 			{
 				sprintf(response, "FAILpartition does not exist");
 			}
@@ -2117,6 +2045,15 @@ static int set_partition_table_sdmmc()
 	pcount++;
 #endif
 
+#if defined(CONFIG_KERNEL_RECOVERY_MODE)
+	/* Recovery */
+	strcpy(ptable[pcount].name, "recovery");
+	ptable[pcount].start = 0;
+	ptable[pcount].length = PART_SIZE_RECOVERY_MODE;
+	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
+	pcount++;
+#endif
+
 	/* System */
 	get_mmc_part_info(dev_num, 2, &start, &count, &pid);
 	if (pid != 0x83)
@@ -2172,6 +2109,85 @@ part_type_error:
 	return -1;
 }
 #endif
+void write_from_image(unsigned char *buffer, int flag)
+{
+	int pageoffset_ramdisk;
+	struct fastboot_ptentry *ptn;
+	struct fastboot_boot_img_hdr tmp;
+	struct fastboot_boot_img_hdr *fb_hdr = 	(struct fastboot_boot_img_hdr *) buffer;
+	image_header_t *hdr = (image_header_t *) &buffer[CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE];
+	int ret = 1;
+
+	printf("Kernel size: %08x\n", fb_hdr->kernel_size);
+	printf("Ramdisk size: %08x\n", fb_hdr->ramdisk_size);
+
+	if(!flag)
+	{
+#if defined(CFG_FASTBOOT_SDMMCBSP)
+	set_partition_table_sdmmc();
+#else
+	set_partition_table();
+#endif
+	}
+
+	ptn = fastboot_flash_find_ptn("kernel");
+
+	if(ptn == NULL)
+		printf("kernel: can't find partition number!\n");
+
+	if (ptn->length && fb_hdr->kernel_size > ptn->length)
+	{
+		printf("FAIL image too large for partition");
+	}
+
+	if (OmPin == BOOT_ONENAND) {
+#if defined(CFG_FASTBOOT_ONENANDBSP)
+		ret = write_to_ptn(ptn,	(unsigned int)buffer + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE,
+						fb_hdr->kernel_size);
+#endif
+	} else if (OmPin == BOOT_MMCSD) {
+		ret = write_to_ptn_sdmmc(ptn, (unsigned int)buffer + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE,
+						fb_hdr->kernel_size);
+	} else if (OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
+		ret = write_to_ptn_sdmmc(ptn, (unsigned int)buffer + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE, fb_hdr->kernel_size);
+	}
+
+	pageoffset_ramdisk = 1 + (fb_hdr->kernel_size + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE - 1)
+					/ CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE;
+
+	ptn = fastboot_flash_find_ptn("ramdisk");
+
+	if(ptn == NULL)
+		printf("ramdisk: can't find partition number!\n");
+
+	if (ptn->length && fb_hdr->ramdisk_size > ptn->length)
+	{
+		printf("FAIL image too large for partition");
+	}
+
+	if (OmPin == BOOT_ONENAND) {
+#if defined(CFG_FASTBOOT_ONENANDBSP)
+		ret |= write_to_ptn(ptn, (unsigned int)buffer +
+		(pageoffset_ramdisk * CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE),fb_hdr->ramdisk_size);
+#endif
+	} else if (OmPin == BOOT_MMCSD) {
+		ret |= write_to_ptn_sdmmc(ptn,
+		(unsigned int)buffer + (pageoffset_ramdisk *
+			CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE), fb_hdr->ramdisk_size);
+	} else if (OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
+		ret |= write_to_ptn_sdmmc(ptn,
+		(unsigned int)buffer + (pageoffset_ramdisk *
+			CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE), fb_hdr->ramdisk_size);
+	}
+
+	if (ret)
+	{
+		printf("flashing '%s' failed\n", "kernel+ramdisk");
+	} else {
+		printf("partition '%s' flashed\n", "kernel+ramdisk");
+	}
+
+}
 
 int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 {
@@ -2493,7 +2509,7 @@ int do_sdfuse (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	else if ((argc == 3) && !strcmp(argv[1], "erase"))
 	{
 #ifdef CONFIG_USE_LCD
-		LCD_turnon();
+               LCD_turnon();
 #endif
 
 		if (update_from_sd(argv[2], NULL))
@@ -2506,8 +2522,6 @@ int do_sdfuse (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 		printf("Usage:\n%s\n", cmdtp->usage);
 		return 1;
 	}
-
-
 
 err_sdfuse:
 #ifdef CONFIG_USE_LCD
@@ -2523,7 +2537,7 @@ err_sdfuse:
 }
 
 U_BOOT_CMD(
-	sdfuse,		4,	1,	do_sdfuse,
+	sdfuse,         4,      1,      do_sdfuse,
 	"sdfuse  - read images from FAT partition of SD card and write them to booting device.\n",
 	"info                             - print primitive infomation.\n"
 	"sdfuse flashall                         - flash boot.img, system.img,\n"
@@ -2531,7 +2545,7 @@ U_BOOT_CMD(
 	"sdfuse flash <partition> [ <filename> ] - write a file to a partition.\n"
 	"sdfuse erase <partition>                - erase (format) a partition.\n"
 );
-#endif	// CONFIG_FASTBOOT_SDFUSE
+#endif // CONFIG_FASTBOOT_SDFUSE
 
 
 /*

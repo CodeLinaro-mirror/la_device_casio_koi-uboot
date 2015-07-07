@@ -288,8 +288,8 @@ int ext_format (int argc, char *argv[], char filesystem_type)
 			return 1;
 		}
 		part = (int)simple_strtoul(++ep, NULL, 16);
-		if (part > 5 || part < 1) {
-			puts ("** Partition Number shuld be 1 ~ 5 **\n");
+		if (part > 4 || part < 1) {
+			puts ("** Partition Number shuld be 1 ~ 4 **\n");
 			return 1;
 		}
 	}

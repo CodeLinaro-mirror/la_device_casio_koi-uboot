@@ -33,6 +33,7 @@
 #include <asm/arch/sromc.h>
 #include <asm/arch/sysreg.h>
 #include "pmic.h"
+#include <fastboot.h>
 
 #define DEBOUNCE_DELAY	10000
 #define OM_1stSDMMC_2ndUSB	0x2
@@ -531,8 +532,13 @@ int board_late_init(void)
 
 	if ((readl(&pmu->inform4)) == CONFIG_FACTORY_RESET_MODE) {
 		writel(0x0, &pmu->inform4);
-		setenv("bootcmd", CONFIG_FACTORY_RESET_BOOTCOMMAND);
+
+		run_command(CONFIG_READ_RECOVERY_PARTITION_CMD,0);
+		write_from_image((unsigned char *) CONFIG_RECOVERY_RAM_ADDR, 0);
+		run_command(CONFIG_BOOTCOMMAND, 0);
+
 	}
+
 
 	if((readl(&pmu->inform4)) == CONFIG_RAMDUMP_MODE) {
 		writel(0x0, &pmu->inform4);

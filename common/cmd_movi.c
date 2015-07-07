@@ -113,7 +113,7 @@ int do_movi(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[])
 		break;
 #endif
 #ifdef CONFIG_BOOT
-	case 'o':
+	case 'B':
 		if (argc != (6 - location))
 			goto usage;
 		attribute = 0x9;
@@ -126,6 +126,14 @@ int do_movi(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[])
 		attribute = 0x10;
 		break;
 #endif
+#ifdef CONFIG_KERNEL_RECOVERY_MODE
+	case 'R':
+		if (argc != (6 - location))
+			goto usage;
+		attribute = 0x11;
+		break;
+#endif
+
 	default:
 		goto usage;
 	}
@@ -313,6 +321,25 @@ int do_movi(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[])
 		start_blk = image[i].start_blk;
 		blkcnt = image[i].used_blk;
 		printf("%s misc..  %d Start %ld, Count %ld ", rw ? "writing" : "reading",
+			dev_num, start_blk, blkcnt);
+		sprintf(run_cmd, "mmc %s %d 0x%lx 0x%lx 0x%lx",
+			rw ? "write" : "read", dev_num,
+			addr, start_blk, blkcnt);
+		run_command(run_cmd, dev_num);
+		printf("completed\n");
+		return 1;
+	}
+#endif
+#ifdef CONFIG_KERNEL_RECOVERY_MODE
+	/* Misc r/w */
+	if (attribute == 0x11) {
+		for (i = 0, image = raw_area_control.image; i < 15; i++) {
+			if (image[i].attribute == attribute)
+				break;
+		}
+		start_blk = image[i].start_blk;
+		blkcnt = image[i].used_blk;
+		printf("%s kernel recovery..  %d Start %ld, Count %ld ", rw ? "writing" : "reading",
 			dev_num, start_blk, blkcnt);
 		sprintf(run_cmd, "mmc %s %d 0x%lx 0x%lx 0x%lx",
 			rw ? "write" : "read", dev_num,

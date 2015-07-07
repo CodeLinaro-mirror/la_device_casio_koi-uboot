@@ -106,6 +106,7 @@ int init_raw_area_table(block_dev_desc_t * dev_desc, int location)
 	part_num++;
 
 #ifdef CONFIG_CHARGER_LOGO
+	/* image 7 should be Charger */
 	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_ROOTFS_BLKCNT;
 	image[part_num].used_blk = MOVI_CHARGER_LOGO_BLKCNT;
 	image[part_num].size = PART_SIZE_CHARGER_LOGO;
@@ -115,6 +116,7 @@ int init_raw_area_table(block_dev_desc_t * dev_desc, int location)
 	part_num++;
 #endif
 #ifdef CONFIG_BOOT_LOGO
+	/* image 8 should be Boot Logo */
 	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_CHARGER_LOGO_BLKCNT;
 	image[part_num].used_blk = MOVI_BOOT_LOGO_BLKCNT;
 	image[part_num].size = PART_SIZE_BOOT_LOGO;
@@ -125,6 +127,7 @@ int init_raw_area_table(block_dev_desc_t * dev_desc, int location)
 #endif
 
 #ifdef CONFIG_BOOT
+	/* image 9 should be Boot */
 	image[part_num].start_blk = image[part_num - 1].start_blk + image[part_num - 1].used_blk;
 	image[part_num].used_blk = MOVI_BOOT_BLKCNT;
 	image[part_num].size = PART_SIZE_BOOT;
@@ -134,6 +137,7 @@ int init_raw_area_table(block_dev_desc_t * dev_desc, int location)
 	part_num++;
 #endif
 #ifdef CONFIG_MISC
+	/* image 10 should be MISC */
 	image[part_num].start_blk = image[part_num - 1].start_blk + image[part_num - 1].used_blk;
 	image[part_num].used_blk = MOVI_MISC_BLKCNT;
 	image[part_num].size = PART_SIZE_MISC;
@@ -142,6 +146,17 @@ int init_raw_area_table(block_dev_desc_t * dev_desc, int location)
 	dbg("misc: %d\n", image[part_num].start_blk);
 	part_num++;
 #endif
+#ifdef CONFIG_KERNEL_RECOVERY_MODE
+	/* image 11 should be Recovery */
+	image[part_num].start_blk = image[part_num - 1].start_blk + image[part_num - 1].used_blk;
+	image[part_num].used_blk = MOVI_RECOVERY_BLKCNT;
+	image[part_num].size = PART_SIZE_RECOVERY_MODE;
+	image[part_num].attribute = 0x11;
+	strcpy(image[part_num].description, "recovery");
+	dbg("recovery: %d\n", image[part_num].start_blk);
+	part_num++;
+#endif
+
 
 	for (i = part_num; i < 15; i++) {
 		raw_area_control.image[i].start_blk = 0;
