@@ -52,7 +52,7 @@ int do_reset(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 	return 0;
 }
 
-#if defined(CONFIG_MACH_SHIRI)
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 int do_power_off(cmd_tbl_t *cmtp, int flag, int argc, char * const argv[])
 {
 	puts ("Start Power Off ...\n");

@@ -559,7 +559,7 @@ void init_panel_info(vidinfo_t *vid)
 	vid->rgb_mode	= MODE_RGB_P;
 #ifdef CONFIG_TIZEN
 	get_tizen_logo_info(vid);
-#elseif !defined(CONFIG_MACH_SHIRI)
+#elseif !defined(CONFIG_MACH_SHIRI) || !defined(CONFIG_MACH_KOI)
 	get_logo_info(vid);
 #endif
 

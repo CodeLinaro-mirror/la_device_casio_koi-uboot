@@ -1172,7 +1172,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				mdelay(10);
 				}
 			}
-#ifdef CONFIG_MACH_SHIRI
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 			if (!strcmp(cmdbuf + 7, "fdisk"))
 			{
 				sprintf(response,"INFO");

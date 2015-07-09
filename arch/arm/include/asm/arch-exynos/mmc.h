@@ -76,8 +76,5 @@ static inline unsigned int s5p_mmc_init(int index, int bus_width)
 
         if(mshc_ver_main_id == MSHC_VERSION_MAIN_ID)
                 return s5p_mshc_init(base, index);
-        else
-	        return s5p_sdhci_init(base, 52000000, 400000, index);
-
 }
 #endif

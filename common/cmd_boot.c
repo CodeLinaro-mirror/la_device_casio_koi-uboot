@@ -91,7 +91,7 @@ U_BOOT_CMD(
 	""
 );
 
-#if defined(CONFIG_MACH_SHIRI)
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 extern int do_power_off (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[]);
 
 U_BOOT_CMD(

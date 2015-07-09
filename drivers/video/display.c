@@ -35,7 +35,7 @@ void LCD_Backlight_On(void);
 void LCD_Stop(void);
 void LCD_turnoff(void);
 void LCD_turnon(void);
-#ifdef CONFIG_MACH_SHIRI
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 static void SWTrigger_for_te(void);
 #endif
 
@@ -128,7 +128,7 @@ void LCD_setleftcolor(unsigned int color)
 void LCD_clear_content(void)
 {
 	memset((void*)CFG_LCD_FBUFFER, 0x00, LCD_WIDTH*LCD_HEIGHT*4);	
-#ifdef CONFIG_MACH_SHIRI
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 	SWTrigger_for_te();
 #endif
 }
@@ -172,7 +172,7 @@ void LCD_setprogress(int percentage)
 			*(pBuffer+(j*LCD_WIDTH+i)) = gLeftColor;
 		}
 	}
-#ifdef CONFIG_MACH_SHIRI
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 	SWTrigger_for_te();
 #endif
 }
@@ -199,7 +199,7 @@ void s5p_lcd_draw_bitmap32(const unsigned char *buf)
 			pBitmap++;				
 		}
 	}
-#ifdef CONFIG_MACH_SHIRI
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 	SWTrigger_for_te();
 #endif
 }
@@ -350,7 +350,7 @@ void s5p_lcd_draw_bootlogo(void)
 	}
 #endif
 #endif
-#ifdef CONFIG_MACH_SHIRI
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 	SWTrigger_for_te();
 #endif
 }
@@ -400,7 +400,7 @@ void Lcd_read_bootlogo(void)
 #endif
 #endif
 #endif
-#ifdef CONFIG_MACH_SHIRI
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 	SWTrigger_for_te();
 #endif
 }

@@ -153,7 +153,7 @@ int do_draw_text (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 			dbg("\n");
 		}
 	}
-#ifdef CONFIG_MACH_SHIRI
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 	SWTrigger_for_te();
 #endif
 	return 0;

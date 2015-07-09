@@ -16,7 +16,7 @@
 
 #undef FEATURE_BQ24160_DEBUG
 
-#if defined(CONFIG_MACH_SHIRI)
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 //I2C	-	SDA	-	GPA0_6,	SCL	-	GPA0_7
 #define GPA0CON		*(volatile unsigned long *)(0x11400000)
 #define GPA0DAT		*(volatile unsigned long *)(0x11400004)

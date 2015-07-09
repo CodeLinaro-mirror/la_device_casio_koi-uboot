@@ -33,7 +33,7 @@ void reset_cpu(ulong addr)
 	writel(0x1, samsung_get_base_swreset());
 }
 
-#if defined(CONFIG_MACH_SHIRI)
+#if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 void power_off_cpu(ulong ignored)
 {
 	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;
