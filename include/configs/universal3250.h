@@ -29,7 +29,7 @@
 #define CONFIG_SAMSUNG					/* in a SAMSUNG core */
 #define CONFIG_S5P						/* S5P Family */
 #define CONFIG_ARCH_EXYNOS
-#define CONFIG_ARCH_EXYNOS4
+#define CONFIG_ARCH_EXYNOS3
 #define CONFIG_CPU_EXYNOS3250			/* which is in a Exynos3250 */
 #define CONFIG_MACH_SMDK3250
 

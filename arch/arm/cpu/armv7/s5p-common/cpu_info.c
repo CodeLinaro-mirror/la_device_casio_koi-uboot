@@ -50,8 +50,8 @@ u32 get_device_type(void)
 #ifdef CONFIG_DISPLAY_CPUINFO
 int print_cpuinfo(void)
 {
-#if defined(CONFIG_EXYNOS5) || defined(CONFIG_ARCH_EXYNOS5)
 	unsigned int cpuid;
+#if defined(CONFIG_EXYNOS5) || defined(CONFIG_ARCH_EXYNOS5) || defined(CONFIG_ARCH_EXYNOS3)
 	unsigned int subrev;
 
 	__asm__ __volatile__("mrc p15, 0, %0, c0, c0, 0":"=r"(cpuid));
@@ -82,20 +82,26 @@ int print_cpuinfo(void)
 					mem_pll/1000000, bus_pll/1000000);
 
 #endif
+#if defined(CONFIG_ARCH_EXYNOS3)
+	printf("APLL = %ldMHz, MPLL = %ldMHz\n",
+			get_pll_clk(APLL)/1000000, get_pll_clk(MPLL)/1000000);
+#endif
 #else
 	char buf[32];
 
-	if (s5p_cpu_id == 0x4412 || s5p_cpu_id == 0x4212 || s5p_cpu_id == 0x3250) {
+	if (s5p_cpu_id == 0x4412 || s5p_cpu_id == 0x4212) {
 		printf("CPU: %s%X [Samsung SOC on SMP Platform Base on ARM CortexA9]\n",
 			s5p_get_cpu_name(), s5p_cpu_id);
-		printf("APLL = %ldMHz, MPLL = %ldMHz\n",
-			get_pll_clk(APLL)/1000000, get_pll_clk(MPLL)/1000000);
-	}
-	else
+	} else {
 		printf("CPU:\t%s%X@%sMHz\n",
 			s5p_get_cpu_name(), s5p_cpu_id,
 			strmhz(buf, get_arm_clk()));
+	}
+
+	printf("APLL = %ldMHz, MPLL = %ldMHz\n",
+			get_pll_clk(APLL)/1000000, get_pll_clk(MPLL)/1000000);
 #endif
+
 
 	return 0;
 }
