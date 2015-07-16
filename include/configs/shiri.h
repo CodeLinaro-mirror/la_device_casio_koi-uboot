@@ -226,12 +226,26 @@
 #define CFG_FASTBOOT_ADDR_RAMDISK               (0x41000000)
 #define CFG_FASTBOOT_PAGESIZE                   (2048)  // Page size of booting device
 #define CFG_FASTBOOT_SDMMC_BLOCKSIZE            (512)   // Block size of sdmmc
-#undef CONFIG_EFI_PARTITION
+
+/* Configuration for Partition */
+#define CONFIG_EFI_PARTITION
+
 #ifdef CONFIG_EFI_PARTITION
-#define CONFIG_PRI_GPT_SIZE	(34 * 512)
-#define CONFIG_SEC_GPT_SIZE	(33 * 512)
-#define CONFIG_16GEMMC_BLK  (30535680)
+#define CONFIG_CMD_GPT
+#define HAVE_BLOCK_DEVICE
+#define CONFIG_LIB_UUID
 #endif
+
+#define CONFIG_PARTITION_UUIDS
+
+#define CONFIG_GPT_ENV \
+		"uuid_disk=12345678-1234-1234-1234-123456789012;"\
+		"name=recovery,size=50MiB,start=0x920000,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;"\
+		"name=system,size=400MiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;"\
+		"name=userdata,size=2700MiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;"\
+		"name=cache,size=256MiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;" \
+		"name=misc,size=8KiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;" \
+		"name=boot,size=30MiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4\0"
 
 #ifdef CONFIG_CPU_EXYNOS3250
 /* CFG_FASTBOOT_TRANSFER_BUFFER + CFG_FASTBOOT_TRANSFER_BUFFER_SIZE */
@@ -396,12 +410,18 @@
 #define CONFIG_CHARGER_LOGO
 #define CONFIG_BOOT
 #define CONFIG_MISC
-#define CONFIG_RECOVERY
+/*#define CONFIG_RECOVERY*/
 #define CONFIG_KERNEL_RECOVERY_MODE
 
 #ifdef CONFIG_KERNEL_RECOVERY_MODE
 #define CONFIG_READ_RECOVERY_PARTITION_CMD "movi read Recovery 0 0x48000000"
 #define CONFIG_RECOVERY_RAM_ADDR 0x48000000
+#define CONFIG_RECOVERY_BOOT_CMD "bootz 40008000 41000000"
+#define CONFIG_KERNEL_BASE_RAM_ADDR 0x40008000
+#define CONFIG_RAMDISK_BASE_RAM_ADDR 0x41000000
+
+#define CONFIG_READ_BOOT_PARTITION_CMD "movi read Boot 0 0x48000000"
+#define CONFIG_UPDATE_RESET_MODE		0x6
 #endif
 
 #define CONFIG_LOCKING
@@ -411,7 +431,9 @@
 /* Configuration of ROOTFS_ATAGS */
 #define CONFIG_ROOTFS_ATAGS
 #ifdef CONFIG_ROOTFS_ATAGS
-#define CONFIG_EXTRA_ENV_SETTINGS       "rootfslen= 100000"
+#define CONFIG_EXTRA_ENV_SETTINGS       "rootfslen= 100000\0" \
+					"partitions=" CONFIG_GPT_ENV \
+					"make_gpt_part= gpt write mmc 0 $partitions\0"
 #endif
 /* Configuration for Partition */
 #define CONFIG_DOS_PARTITION
