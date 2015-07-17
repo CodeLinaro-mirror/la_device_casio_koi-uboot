@@ -55,8 +55,8 @@ typedef struct
 	int		H_end;
 	int		S_end;
 
-	int		block_start;
-	int		block_count;
+	unsigned long 	block_start;
+	unsigned long 	block_count;
 	int		block_end;
 } PartitionInfo;
 
@@ -420,7 +420,7 @@ int put_mmc_mbr(unsigned char *mbr, char *device_name)
 		return -1;
 }
 
-int get_boot_part_info(int dev, int part_num, unsigned int *block_start, unsigned int *block_count, unsigned char *part_Id)
+int get_boot_part_info(int dev, int part_num, unsigned long *block_start, unsigned long *block_count, unsigned char *part_Id)
 {
 	block_dev_desc_t *dev_desc;
 	char if_name[32] = "mmc";
@@ -429,7 +429,7 @@ int get_boot_part_info(int dev, int part_num, unsigned int *block_start, unsigne
 	return get_mmc_part_info(dev_desc, dev, part_num, block_start, block_count, part_Id);
 }
 
-int get_mmc_part_info(block_dev_desc_t *dev_desc, int dev, int part_num, int *block_start, int *block_count, unsigned char *part_Id)
+int get_mmc_part_info(block_dev_desc_t *dev_desc, int dev, int part_num, unsigned long *block_start, unsigned long *block_count, unsigned char *part_Id)
 {
 	struct mmc *mmc;
 
@@ -453,7 +453,7 @@ int get_mmc_part_info(block_dev_desc_t *dev_desc, int dev, int part_num, int *bl
 }
 
 #ifdef CONFIG_EFI_PARTITION
-int get_mmc_gpt_part_info(block_dev_desc_t *blkdev, int dev, int part_num, int *block_start, int *block_count, unsigned char *part_type)
+int get_mmc_gpt_part_info(block_dev_desc_t *blkdev, int dev, int part_num, unsigned long *block_start, unsigned long *block_count, unsigned char *part_type)
 {
 	disk_partition_t info;
 
@@ -476,7 +476,7 @@ int get_mmc_gpt_part_info(block_dev_desc_t *blkdev, int dev, int part_num, int *
 #endif
 
 /////////////////////////////////////////////////////////////////
-int get_mmc_mbr_part_info(block_dev_desc_t *dev_desc, int dev, int part_num, int *block_start, int *block_count, unsigned char *part_Id)
+int get_mmc_mbr_part_info(block_dev_desc_t *dev_desc, int dev, int part_num, unsigned long *block_start, unsigned long *block_count, unsigned char *part_Id)
 {
 	int		rv;
 	PartitionInfo	partInfo;

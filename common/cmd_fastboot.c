@@ -1960,7 +1960,7 @@ static int set_partition_table()
 #if defined(CFG_FASTBOOT_SDMMCBSP)
 static int set_partition_table_sdmmc()
 {
-	unsigned long long start, count;
+	unsigned long start, count;
 	unsigned char pid;
 	int dev_num = DEV_NUM;
 
@@ -2601,11 +2601,11 @@ void fastboot_flash_dump_ptn(void)
 #else
 		printf("ptn %d name='%s' ", n, ptn->name);
 		if (n == 0 || ptn->start)
-			printf("start=0x%llX ", ptn->start);
+			printf("start=0x%lX ", ptn->start);
 		else
 			printf("start=N/A ");
 		if (ptn->length)
-			printf("len=0x%llX (%lld KB) ", ptn->length, ptn->length>>10);
+			printf("len=0x%lX (%ld KB) ", ptn->length, ptn->length>>10);
 		else
 			printf("len=N/A ");
 
