@@ -2022,33 +2022,15 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
 	pcount++;
 #endif
-
-#ifdef CONFIG_BOOT
-	/* Boot */
-	strcpy(ptable[pcount].name, "boot");
-	ptable[pcount].start = 0;
-	ptable[pcount].length = PART_SIZE_BOOT;
-	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
-	pcount++;
-#endif
-
-#ifdef CONFIG_MISC
-	/* Misc */
-	strcpy(ptable[pcount].name, "misc");
-	ptable[pcount].start = 0;
-	ptable[pcount].length = PART_SIZE_MISC;
-	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
-	pcount++;
-#endif
-
-#if defined(CONFIG_KERNEL_RECOVERY_MODE)
-	/* Recovery */
+	/* recovery */
+	get_boot_part_info(dev_num, 1, &start, &count, &pid);
+	if (pid != 0x83 && pid != 0xee)
+		goto part_type_error;
 	strcpy(ptable[pcount].name, "recovery");
-	ptable[pcount].start = 0;
-	ptable[pcount].length = PART_SIZE_RECOVERY_MODE;
-	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
+	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
 	pcount++;
-#endif
 
 	/* System */
 	get_boot_part_info(dev_num, 2, &start, &count, &pid);
@@ -2080,11 +2062,21 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
 	pcount++;
 
-	/* fat */
-	get_boot_part_info(dev_num, 1, &start, &count, &pid);
-	if (pid != 0xc && pid != 0xee)
+	/* Misc */
+	get_boot_part_info(dev_num, 5, &start, &count, &pid);
+	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
-	strcpy(ptable[pcount].name, "fat");
+	strcpy(ptable[pcount].name, "misc");
+	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
+	pcount++;
+
+	/* boot */
+	get_boot_part_info(dev_num, 6, &start, &count, &pid);
+	if (pid != 0x83 && pid != 0xee)
+		goto part_type_error;
+	strcpy(ptable[pcount].name, "boot");
 	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
@@ -2184,6 +2176,30 @@ void write_from_image(unsigned char *buffer, int flag)
 	}
 
 }
+
+void boot_recovery_mode_from_image(unsigned char *buffer)
+{
+	int ramdisk_offset = 0;
+	char ramdisk_size[32];
+	struct fastboot_boot_img_hdr *fb_hdr = 	(struct fastboot_boot_img_hdr *) buffer;
+	image_header_t *hdr = (image_header_t *) &buffer[CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE];
+
+	memcpy((void *)CFG_FASTBOOT_ADDR_KERNEL, buffer +
+			CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE, fb_hdr->kernel_size);
+
+	ramdisk_offset = 1 + ((fb_hdr->kernel_size + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE - 1) / CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE);
+
+	memcpy((void *)CFG_FASTBOOT_ADDR_RAMDISK,
+			(void *)buffer + (ramdisk_offset * CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE),	fb_hdr->ramdisk_size);
+
+	sprintf(ramdisk_size, "0x%x", fb_hdr->ramdisk_size);
+	setenv("rootfslen", ramdisk_size);
+
+	printf("Starting Recovery!!\n");
+
+}
+
+
 
 int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 {
