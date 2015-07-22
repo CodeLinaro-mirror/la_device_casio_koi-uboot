@@ -547,7 +547,7 @@ int board_late_init(void)
 
 		run_command(CONFIG_READ_BOOT_PARTITION_CMD, 0);
 		write_from_image((unsigned char *) CONFIG_RECOVERY_RAM_ADDR, 0);
-		run_command(CONFIG_BOOTCOMMAND, 0);
+		run_command(CONFIG_UPDATE_RESET_COMMAND, 0);
 
 	}
 

@@ -299,6 +299,8 @@
 		"movi read kernel 0 40008000;"				\
 		"movi read rootfs 0 41000000 100000;"			\
 		"bootz 40008000 41000000"
+#define CONFIG_UPDATE_RESET_COMMAND			\
+		"reset;"
 #define CONFIG_FACTORY_RESET_COMMAND			\
 		"ext4format mmc 0:3;ext4format mmc 0:4;reset;"
 

@@ -894,7 +894,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			}
 			else
 			{
-				writel(0x0, &pmu->inform4);
+				if((readl(&pmu->inform4)) != 0x6)
+					writel(0x0, &pmu->inform4);
+
 				memset(interface.transfer_buffer, 0x0, FASTBOOT_REBOOT_MAGIC_SIZE);
 			}
 
