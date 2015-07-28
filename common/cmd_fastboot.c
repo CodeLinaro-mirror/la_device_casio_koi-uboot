@@ -2114,9 +2114,9 @@ void write_from_image(unsigned char *buffer, int flag)
 	if(!flag)
 	{
 #if defined(CFG_FASTBOOT_SDMMCBSP)
-	set_partition_table_sdmmc();
+		set_partition_table_sdmmc();
 #else
-	set_partition_table();
+		set_partition_table();
 #endif
 	}
 
@@ -2635,7 +2635,7 @@ fastboot_ptentry *fastboot_flash_find_ptn(const char *name)
 				return ptable + n;
 		}
 	}
-	return 0;
+	return NULL;
 }
 
 fastboot_ptentry *fastboot_flash_get_ptn(unsigned int n)
@@ -2643,7 +2643,7 @@ fastboot_ptentry *fastboot_flash_get_ptn(unsigned int n)
 	if (n < pcount) {
 		return ptable + n;
 	} else {
-		return 0;
+		return NULL;
 	}
 }
 
