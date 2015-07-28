@@ -530,6 +530,14 @@ int board_late_init(void)
 #endif
 #endif
 
+#ifdef CONFIG_EFI_PARTITION
+	if(fastboot_flash_find_ptn("recovery") == NULL || fastboot_flash_find_ptn("boot") == NULL)
+	{
+		run_command("run make_gpt_part",0);
+		printf("Creating gpt partitions!!\n");
+	}
+#endif
+
 	if ((readl(&pmu->inform4)) == CONFIG_FACTORY_RESET_MODE) {
 
 		writel(CONFIG_UPDATE_RESET_MODE, &pmu->inform4);
