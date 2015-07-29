@@ -533,6 +533,7 @@ int board_late_init(void)
 #ifdef CONFIG_EFI_PARTITION
 	if(fastboot_flash_find_ptn("recovery") == NULL || fastboot_flash_find_ptn("boot") == NULL)
 	{
+		run_command("env default -f",0);
 		run_command("run make_gpt_part",0);
 		printf("Creating gpt partitions!!\n");
 	}
