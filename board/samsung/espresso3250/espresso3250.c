@@ -531,7 +531,7 @@ int board_late_init(void)
 #endif
 
 #ifdef CONFIG_EFI_PARTITION
-	if(fastboot_flash_find_ptn("recovery") == NULL || fastboot_flash_find_ptn("boot") == NULL)
+	if(find_gpt_part_name("recovery") != 0 || find_gpt_part_name("boot") != 0)
 	{
 		run_command("env default -f",0);
 		run_command("run make_gpt_part",0);

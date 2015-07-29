@@ -132,6 +132,53 @@ void print_part_efi(block_dev_desc_t * dev_desc)
 	return;
 }
 
+int find_efi_part_name(block_dev_desc_t * dev_desc, const char *name)
+{
+	ALLOC_CACHE_ALIGN_BUFFER_PAD(gpt_header, gpt_head, 1, dev_desc->blksz);
+	gpt_entry *gpt_pte = NULL;
+	int i = 0;
+	char uuid[37];
+	unsigned char *uuid_bin;
+
+	if (!dev_desc) {
+		printf("%s: Invalid Argument(s)\n", __func__);
+		return;
+	}
+	/* This function validates AND fills in the GPT header and PTE */
+	if (is_gpt_valid(dev_desc, GPT_PRIMARY_PARTITION_TABLE_LBA,
+			 gpt_head, &gpt_pte) != 1) {
+		printf("%s: Invalid GPT ***: need to create GPT\n", __func__);
+		if (is_gpt_valid(dev_desc, (dev_desc->lba - 1),
+				 gpt_head, &gpt_pte) != 1) {
+			printf("%s: Invalid Backup GPT ***: need to create GPT\n",
+			       __func__);
+			return -1;
+		} else {
+			printf("%s: ***        Using Backup GPT ***\n",
+			       __func__);
+		}
+	}
+
+	for (i = 0; i < le32_to_cpu(gpt_head->num_partition_entries); i++) {
+		/* Stop at the first non valid PTE */
+		if (!is_pte_valid(&gpt_pte[i]))
+			break;
+
+		if(!strncmp((print_efiname(&gpt_pte[i])), name, sizeof(name)))
+		{
+
+			printf("Find match partition!%s:%s\n",print_efiname(&gpt_pte[i]),name);
+			free(gpt_pte);
+			return 0;
+		}
+	}
+
+	/* Remember to free pte */
+	free(gpt_pte);
+	printf("Can't find match partition \n");
+	return -1;
+}
+
 int get_partition_info_efi(block_dev_desc_t * dev_desc, int part,
 				disk_partition_t * info)
 {

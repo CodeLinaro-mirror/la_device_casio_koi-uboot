@@ -426,6 +426,15 @@ void print_part (block_dev_desc_t * dev_desc)
 }
 
 
+#ifdef CONFIG_EFI_PARTITION
+int find_part_name (block_dev_desc_t * dev_desc, const char *name)
+{
+	if (dev_desc->part_type != PART_TYPE_EFI)
+		return -1;
+
+	return find_efi_part_name(dev_desc, name);
+}
+#endif
 #else	/* neither MAC nor DOS nor ISO nor AMIGA nor EFI partition configured */
 # error neither CONFIG_MAC_PARTITION nor CONFIG_DOS_PARTITION
 # error nor CONFIG_ISO_PARTITION nor CONFIG_AMIGA_PARTITION

@@ -419,7 +419,6 @@ int put_mmc_mbr(unsigned char *mbr, char *device_name)
 	else
 		return -1;
 }
-
 int get_boot_part_info(int dev, int part_num, unsigned long *block_start, unsigned long *block_count, unsigned char *part_Id)
 {
 	block_dev_desc_t *dev_desc;
@@ -453,6 +452,17 @@ int get_mmc_part_info(block_dev_desc_t *dev_desc, int dev, int part_num, unsigne
 }
 
 #ifdef CONFIG_EFI_PARTITION
+int find_gpt_part_name(char *name)
+{
+	block_dev_desc_t *dev_desc;
+	char if_name[32] = "mmc";
+
+	dev_desc = get_dev(if_name, 0);
+
+	return find_part_name(dev_desc, name);
+
+}
+
 int get_mmc_gpt_part_info(block_dev_desc_t *blkdev, int dev, int part_num, unsigned long *block_start, unsigned long *block_count, unsigned char *part_type)
 {
 	disk_partition_t info;
