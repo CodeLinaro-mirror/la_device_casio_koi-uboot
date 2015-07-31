@@ -240,7 +240,7 @@
 
 #define CONFIG_GPT_ENV \
 		"uuid_disk=12345678-1234-1234-1234-123456789012;"\
-		"name=recovery,size=50MiB,start=0x920000,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;"\
+		"name=recovery,size=50MiB,start=0x11A0000,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;"\
 		"name=system,size=512MiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;"\
 		"name=userdata,size=2700MiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;"\
 		"name=cache,size=360MiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;" \
