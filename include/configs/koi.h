@@ -249,6 +249,7 @@
 #define CFG_FASTBOOT_MMC_BUFFER			(0x78000000)
 #endif
 
+#define CFG_DEVICE_PRODUCT_ID			"koi"
 
 /* MMC SPL */
 #define CONFIG_SPL
