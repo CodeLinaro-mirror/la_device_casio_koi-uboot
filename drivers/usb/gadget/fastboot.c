@@ -364,7 +364,12 @@ int fastboot_init(struct cmd_fastboot_interface *interface)
 	fboot_usbctl_init();
 
 	device_strings[DEVICE_STRING_MANUFACTURER_INDEX]  = "Samsung S.LSI";
-	device_strings[DEVICE_STRING_PRODUCT_INDEX]       = "smdk";
+#ifdef CFG_DEVICE_PRODUCT_ID
+	device_strings[DEVICE_STRING_PRODUCT_INDEX]       = CFG_DEVICE_PRODUCT_ID;
+#else
+	device_strings[DEVICE_STRING_PRODUCT_INDEX]       = "unknown";
+#endif
+
 	set_serial_number();
 	/* These are just made up */
 	device_strings[DEVICE_STRING_CONFIG_INDEX]        = "Android Fastboot";
