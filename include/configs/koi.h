@@ -235,6 +235,19 @@
 
 #define CONFIG_PARTITION_UUIDS
 
+/* TODO Use these macros in CONFIG_GPT_ENV;
+ * until then, update the start and size, if required,
+ * at both places
+ */
+#define CONFIG_GPT_RECOVERY_START	0x11A0000
+#define CONFIG_GPT_RECOVERY_SIZE	50	/* MB */
+#define CONFIG_GPT_SYSTEM_SIZE		512	/* MB */
+#define CONFIG_GPT_USERDATA_SIZE	2700	/* MB */
+#define CONFIG_GPT_CACHE_SIZE		360	/* MB */
+#define CONFIG_GPT_MISC_SIZE		8	/* KB */
+#define CONFIG_GPT_BOOT_SIZE		30	/* MB */
+#define CONFIG_GPT_INFO_SIZE		8	/* KB */
+
 #define CONFIG_GPT_ENV \
 		"uuid_disk=12345678-1234-1234-1234-123456789012;"\
 		"name=recovery,size=50MiB,start=0x11A0000,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;"\

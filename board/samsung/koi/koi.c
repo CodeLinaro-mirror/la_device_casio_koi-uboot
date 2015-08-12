@@ -38,6 +38,19 @@
 #define DEBOUNCE_DELAY	10000
 #define OM_1stSDMMC_2ndUSB	0x2
 
+/* these are in number of blocks */
+#define RECOVERY_PART_START	CONFIG_GPT_RECOVERY_START / 512
+/* all these sizes are in MiB */
+#define RECOVERY_PART_SIZE	CONFIG_GPT_RECOVERY_SIZE * 1024 * 2
+#define SYSTEM_PART_SIZE	CONFIG_GPT_SYSTEM_SIZE * 1024 * 2
+#define USERDATA_PART_SIZE	CONFIG_GPT_USERDATA_SIZE * 1024 * 2
+#define CACHE_PART_SIZE		CONFIG_GPT_CACHE_SIZE * 1024 * 2
+#define BOOT_PART_SIZE		CONFIG_GPT_BOOT_SIZE * 1024 * 2
+
+#define MAX_GPT_PART		7
+
+#define	DEV_NUM 0
+
 DECLARE_GLOBAL_DATA_PTR;
 unsigned int OmPin;
 
@@ -565,6 +578,34 @@ int board_late_init(void)
 	} else {
 		get_serialno_from_info_partition(buf);
 		setenv("bootargs", buf);
+	}
+
+	if (find_gpt_part_name("recovery") == 0 || find_gpt_part_name("info") == 0) {
+		/* Total 7 partitions right now */
+		unsigned long start[MAX_GPT_PART];
+		unsigned long count[MAX_GPT_PART];
+		unsigned char pid[MAX_GPT_PART];
+		int i;
+
+		for (i = 0; i < MAX_GPT_PART; i++) {
+			get_boot_part_info(DEV_NUM, i+1, &start[i], &count[i], &pid[i]);
+			if (pid[i] != 0xee)
+				printf("Part%d: NOT GPT PARTITION ERROR !!\n", i);
+		}
+
+		/* check if partitions are aligned with the partition
+		 * information obtained from the partition table.
+		 */
+		if ((start[0] != RECOVERY_PART_START) || /* part1 - recovery */
+		    (count[0] != RECOVERY_PART_SIZE) ||
+		    (count[1] != SYSTEM_PART_SIZE) || /* part2 - system */
+		    (count[2] != USERDATA_PART_SIZE) || /* part3 - userdata */
+		    (count[3] != CACHE_PART_SIZE) || /* part4 - cache */
+		    (count[5] != BOOT_PART_SIZE)) { /* part6 - boot */
+			run_command("env default -f",0);
+			run_command("run make_gpt_part",0);
+			printf("Re-Creating gpt partitions!!\n");
+		}
 	}
 #endif
 
