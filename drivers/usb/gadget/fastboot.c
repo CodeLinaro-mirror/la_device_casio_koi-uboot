@@ -96,6 +96,8 @@ unsigned int ptable_default_size = sizeof(ptable_default);
 #define DEVICE_STRING_MAX_INDEX           DEVICE_STRING_INTERFACE_INDEX
 #define DEVICE_STRING_LANGUAGE_ID         0x0409 /* English (United States) */
 
+#define FBOOT_STRING_DESC3_SIZE		0x22
+
 static char *device_strings[DEVICE_STRING_MAX_INDEX+1];
 static struct cmd_fastboot_interface *fastboot_interface = NULL;
 /* The packet size is dependend of the speed mode
@@ -136,9 +138,9 @@ const u8 fboot_string_desc2[] = /* Product */
 	'0', 0x0
 };
 
-const u8 fboot_string_desc3[] = /* Test Serial ID */
+u8 fboot_string_desc3[FBOOT_STRING_DESC3_SIZE] = /* Test Serial ID */
 {
-	(0x16+2), STRING_DESCRIPTOR,
+	(FBOOT_STRING_DESC3_SIZE+2), STRING_DESCRIPTOR,
 	'S', 0x0, 'M', 0x0, 'D', 0x0, 'K', 0x0, 
 #if defined(CONFIG_EXYNOS4X12) || defined(CONFIG_ARCH_EXYNOS)
 	'E', 0x0,'X', 0x0, 'Y', 0x0, 'N', 0x0, 'O', 0x0, 'S', 0x0, '-', 0x0, '0', 0x0, '1', 0x0
@@ -332,6 +334,30 @@ int  fboot_usb_int_hndlr(void)
 // FASTBOOT codes
 //-----------------------------------------------------------------------------------
 
+static void set_string_desc3(void)
+{
+	u8 *dieid = getenv("dieid#");
+	int i, j;
+
+	/* The string descriptor is arranged like:
+	 * every even index is the ascii value, and
+	 * every odd index is NULL character, e.g.
+	 * 'S', 0x0, 'E', 0x0, 'R', 0x0, 'I', 0x0, 'A', 0x0, 'L',
+	 */
+	/* first 2 indices are the size and type of descriptor */
+	j = 2;
+	if (dieid) {
+		for(i = 0; i < strlen(dieid); i++) {
+			fboot_string_desc3[j] = dieid[i];
+			j = j+2;
+		}
+	}
+
+	for(j = 3; j <= FBOOT_STRING_DESC3_SIZE; j++)
+		if (j%2 != 0)
+			fboot_string_desc3[j] = 0x0;
+}
+
 static void set_serial_number(void)
 {
 	char *dieid = getenv("dieid#");
@@ -371,6 +397,10 @@ int fastboot_init(struct cmd_fastboot_interface *interface)
 #endif
 
 	set_serial_number();
+
+	/* Set the chip id as the serialno in string-descriptor */
+	set_string_desc3();
+
 	/* These are just made up */
 	device_strings[DEVICE_STRING_CONFIG_INDEX]        = "Android Fastboot";
 	device_strings[DEVICE_STRING_INTERFACE_INDEX]     = "Android Fastboot";
