@@ -253,6 +253,22 @@ struct fastboot_boot_img_hdr {
 	unsigned id[8]; /* timestamp / checksum / sha1 / etc */
 };
 
+
+#define FASTBOOT_BOOTLDR_HEADER_SIZE 256
+#define FASTBOOT_BOOTLDR_IMG_NUM 2
+
+struct fastboot_bootldr_img_hdr {
+	unsigned char magic[FASTBOOT_BOOT_MAGIC_SIZE];
+
+	unsigned int version;
+	unsigned int image_num;
+	struct {
+		unsigned char name[12];
+		unsigned start;
+		unsigned size;
+	}img_info[FASTBOOT_BOOTLDR_IMG_NUM];
+};
+
 #if defined(CONFIG_FASTBOOT)
 /* A board specific test if u-boot should go into the fastboot command
    ahead of the bootcmd

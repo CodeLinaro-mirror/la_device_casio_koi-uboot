@@ -482,8 +482,7 @@ static int write_to_ptn(struct fastboot_ptentry *ptn, unsigned int addr, unsigne
 
         if (!strcmp(ptn->name, "bootloader"))
 	{
-		argv_write[2]  = "u-boot";
-		sprintf(wstart, "0x%x", addr);
+		write_bootloader_img(interface.transfer_buffer);
 	}
 
 	ret = CFG_FASTBOOT_FLASHCMD(NULL, 0, 5, argv_write);
@@ -1487,6 +1486,12 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			LCD_setprogress(100);
 #endif
 
+			if (!strcmp("bootloader", cmdbuf + 6))
+			{
+				write_bootloader_img(interface.transfer_buffer);
+			}
+			else
+			{
 			/* Special case: boot.img */
 			if (!strcmp("boot", cmdbuf + 6))
 			{
@@ -1564,6 +1569,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					}
 
 				}
+			   }
 			}
 #ifdef CONFIG_LOCKING
 			}
@@ -2099,6 +2105,53 @@ part_type_error:
 	return -1;
 }
 #endif
+int write_bootloader_img(unsigned char *buffer)
+{
+	static unsigned int offset;
+	char out[256] __attribute__ ((aligned(8)));
+
+	int i, ret=0;
+	struct fastboot_ptentry *ptn;
+	struct fastboot_bootldr_img_hdr tmp;
+	struct fastboot_bootldr_img_hdr *bldr_hdr = (struct fastboot_bootldr_img_hdr *) buffer;
+
+	for(i = 0; i< bldr_hdr->image_num; i++)
+	{
+		ptn = fastboot_flash_find_ptn(bldr_hdr->img_info[i].name);
+
+		if (OmPin == BOOT_ONENAND) {
+#if defined(CFG_FASTBOOT_ONENANDBSP)
+			ret |= write_to_ptn(ptn, (unsigned int)buffer + FASTBOOT_BOOTLDR_HEADER_SIZE + offset, bldr_hdr->img_info[i].size);
+#endif
+		} else if (OmPin == BOOT_MMCSD) {
+			ret |= write_to_ptn_sdmmc(ptn, (unsigned int)buffer + FASTBOOT_BOOTLDR_HEADER_SIZE + offset, bldr_hdr->img_info[i].size);
+		} else if (OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
+			ret |= write_to_ptn_sdmmc(ptn, (unsigned int)buffer + FASTBOOT_BOOTLDR_HEADER_SIZE + offset, bldr_hdr->img_info[i].size);
+		}
+
+		if(!ret)
+		{
+			printf("partition '%s' flashed\n", ptn->name);
+			sprintf(out, "OKAY");
+
+		}
+		else
+		{
+			printf("flashing '%s' failed\n", ptn->name);
+			sprintf(out, "FAILfailed to flash partition");
+
+		}
+
+		fastboot_tx_status(out, strlen(out), FASTBOOT_TX_SYNC);
+		udelay(1000);
+
+		offset += (bldr_hdr->img_info[i].size);
+
+	}
+
+	return ret;
+
+}
 void write_from_image(unsigned char *buffer, int flag)
 {
 	int pageoffset_ramdisk;
