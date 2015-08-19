@@ -230,7 +230,8 @@ static inline
 int abortboot(int bootdelay)
 {
 	int abort = 0;
-
+#ifdef CONFIG_MACH_KOI
+#ifdef CONFIG_CPU1_DEBUG
 	*((volatile unsigned int *)ARM_CORE1_CONFIG) |= 3;
 
 	while(*((volatile unsigned int *)PMU_SPARE2) == 0)
@@ -238,6 +239,8 @@ int abortboot(int bootdelay)
 	udelay(10);
 	*((volatile unsigned int *)ARM_CORE1_STATUS) |= (0x3 << 8);
 	*((volatile unsigned int *)PMU_SWRESET) = (1<<5);
+#endif
+#endif
 
 #ifdef CONFIG_MENUPROMPT
 	printf(CONFIG_MENUPROMPT);

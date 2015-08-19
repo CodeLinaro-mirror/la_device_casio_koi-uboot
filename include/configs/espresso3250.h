@@ -32,6 +32,7 @@
 #define CONFIG_ARCH_EXYNOS3
 #define CONFIG_CPU_EXYNOS3250			/* which is in a Exynos3250 */
 #define CONFIG_MACH_SMDK3250
+#undef CONFIG_CPU1_DEBUG
 
 #include <asm/arch/cpu.h>		/* get chip and board defs */
 

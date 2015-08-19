@@ -34,6 +34,8 @@
 #define CONFIG_MACH_SMDK3250
 #define CONFIG_MACH_KOI
 
+#undef CONFIG_CPU1_DEBUG
+
 #include <asm/arch/cpu.h>		/* get chip and board defs */
 
 #define CONFIG_ARCH_CPU_INIT
