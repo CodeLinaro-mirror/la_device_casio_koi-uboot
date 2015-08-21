@@ -449,6 +449,14 @@ int recovery_mode(void)
 }
 #endif
 
+static void set_dieid(char *buf)
+{
+	char dieid[20] = {0};
+
+	strncat(&dieid, buf, 16);
+	setenv("dieid#", &dieid);
+}
+
 void get_serialno_from_info_partition(char *buf)
 {
 	unsigned long start, count;
@@ -471,6 +479,8 @@ void get_serialno_from_info_partition(char *buf)
 		p = (char *)0x48000007;
 		strcat(buf, " androidboot.serialno=");
 		strncat(buf, p, 16);
+		/* also set the die-id based on serial no */
+		set_dieid(p);
 	}
 }
 
