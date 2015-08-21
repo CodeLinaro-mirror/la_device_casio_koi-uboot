@@ -2100,6 +2100,16 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
 	pcount++;
 
+	/* ota-bootloader */
+	get_boot_part_info(dev_num, 8, &start, &count, &pid);
+	if (pid != 0x83 && pid != 0xee)
+		goto part_type_error;
+	strcpy(ptable[pcount].name, "ota-bootloader");
+	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
+	pcount++;
+
 #if 1 // Debug
 	fastboot_flash_dump_ptn();
 #endif
@@ -2124,6 +2134,12 @@ int write_bootloader_img(unsigned char *buffer)
 	struct fastboot_ptentry *ptn;
 	struct fastboot_bootldr_img_hdr tmp;
 	struct fastboot_bootldr_img_hdr *bldr_hdr = (struct fastboot_bootldr_img_hdr *) buffer;
+
+#if defined(CFG_FASTBOOT_SDMMCBSP)
+		set_partition_table_sdmmc();
+#else
+		set_partition_table();
+#endif
 
 	for(i = 0; i< bldr_hdr->image_num; i++)
 	{
