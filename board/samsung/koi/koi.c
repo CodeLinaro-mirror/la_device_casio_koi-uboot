@@ -434,6 +434,31 @@ int recovery_mode(void)
 }
 #endif
 
+void get_serialno_from_info_partition(char *buf)
+{
+	unsigned long start, count;
+	unsigned char pid;
+	int dev_num = 0;
+	char startstr[20];
+	char arg[50];
+	char *p;
+
+	get_boot_part_info(dev_num, 7, &start, &count, &pid);
+	if (pid != 0x83 && pid != 0xee)
+		return;
+
+	strcpy(arg, "mmc read 0 0x48000000 ");
+	sprintf(startstr, "0x%x ", start);
+	strcat(arg, startstr);
+	strcat(arg, "0x1");
+	run_command(arg, 0);
+	if (strncmp("serial", (char *)0x48000000, 6) == 0) {
+		p = (char *)0x48000007;
+		strcat(buf, " androidboot.serialno=");
+		strncat(buf, p, 16);
+	}
+}
+
 int board_late_init(void)
 {
 	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;
@@ -531,11 +556,15 @@ int board_late_init(void)
 #endif
 
 #ifdef CONFIG_EFI_PARTITION
-	if(find_gpt_part_name("recovery") != 0 || find_gpt_part_name("boot") != 0)
+	if(find_gpt_part_name("recovery") != 0 || find_gpt_part_name("boot") != 0
+		|| find_gpt_part_name("info") != 0)
 	{
 		run_command("env default -f",0);
 		run_command("run make_gpt_part",0);
 		printf("Creating gpt partitions!!\n");
+	} else {
+		get_serialno_from_info_partition(buf);
+		setenv("bootargs", buf);
 	}
 #endif
 
