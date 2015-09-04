@@ -381,6 +381,7 @@ void main_loop (void)
 	Display_Turnon();
 	Lcd_read_bootlogo();
 	s5p_lcd_draw_bootlogo();
+	mdelay(200);
 	Backlight_Turnon();
 #endif
 

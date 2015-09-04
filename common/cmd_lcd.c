@@ -53,6 +53,7 @@ int do_lcd (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 			Display_Turnon();
 			Lcd_read_bootlogo();
 			s5p_lcd_draw_bootlogo();
+			mdelay(200);
 			Backlight_Turnon();
 			break;
 		case 1:
