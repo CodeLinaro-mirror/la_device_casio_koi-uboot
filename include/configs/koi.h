@@ -386,6 +386,7 @@
 #define CONFIG_PM_VDD_MEM		1200
 
 #define CONFIG_PMIC_S5M8767A
+#define CONFIG_PMIC_WAIT_LOW_JITTER
 
 /* Bootloader Recovery */
 #undef CONFIG_RECOVERY_MODE

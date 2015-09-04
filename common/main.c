@@ -91,6 +91,10 @@ extern void Display_Turnoff(void);
 extern void s5p_lcd_draw_bootlogo(void);
 #endif
 
+#ifdef CONFIG_PMIC_WAIT_LOW_JITTER
+extern void pmic_enable_low_jitter(void);
+#endif
+
 /***************************************************************************
  * Watch for 'delay' seconds for autoboot stop or autoboot delay string.
  * returns: 0 -  no key string, allow autoboot 1 - got key string, abort
@@ -383,6 +387,10 @@ void main_loop (void)
 	s5p_lcd_draw_bootlogo();
 	mdelay(200);
 	Backlight_Turnon();
+#endif
+
+#ifdef CONFIG_PMIC_WAIT_LOW_JITTER
+	pmic_enable_low_jitter();
 #endif
 
 {
