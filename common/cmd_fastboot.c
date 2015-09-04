@@ -2127,7 +2127,6 @@ part_type_error:
 #endif
 int write_bootloader_img(unsigned char *buffer)
 {
-	static unsigned int offset;
 	char out[256] __attribute__ ((aligned(8)));
 
 	int i, ret=0;
@@ -2141,39 +2140,40 @@ int write_bootloader_img(unsigned char *buffer)
 		set_partition_table();
 #endif
 
+	if (memcmp(bldr_hdr->magic, FASTBOOT_BOOTLOADER_MAGIC, 8)) {
+		printf("Magic is not met\n");
+		sprintf(out, "FAILfailed to flash partition");
+		goto finish;
+	}
+
 	for(i = 0; i< bldr_hdr->image_num; i++)
 	{
 		ptn = fastboot_flash_find_ptn(bldr_hdr->img_info[i].name);
 
 		if (OmPin == BOOT_ONENAND) {
 #if defined(CFG_FASTBOOT_ONENANDBSP)
-			ret |= write_to_ptn(ptn, (unsigned int)buffer + FASTBOOT_BOOTLDR_HEADER_SIZE + offset, bldr_hdr->img_info[i].size);
+			ret |= write_to_ptn(ptn, (unsigned int)buffer + bldr_hdr->img_info[i].start, bldr_hdr->img_info[i].size);
 #endif
 		} else if (OmPin == BOOT_MMCSD) {
-			ret |= write_to_ptn_sdmmc(ptn, (unsigned int)buffer + FASTBOOT_BOOTLDR_HEADER_SIZE + offset, bldr_hdr->img_info[i].size);
+			ret |= write_to_ptn_sdmmc(ptn, (unsigned int)buffer + bldr_hdr->img_info[i].start, bldr_hdr->img_info[i].size);
 		} else if (OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
-			ret |= write_to_ptn_sdmmc(ptn, (unsigned int)buffer + FASTBOOT_BOOTLDR_HEADER_SIZE + offset, bldr_hdr->img_info[i].size);
+			ret |= write_to_ptn_sdmmc(ptn, (unsigned int)buffer + bldr_hdr->img_info[i].start, bldr_hdr->img_info[i].size);
 		}
 
 		if(!ret)
 		{
 			printf("partition '%s' flashed\n", ptn->name);
-			sprintf(out, "OKAY");
-
 		}
 		else
 		{
 			printf("flashing '%s' failed\n", ptn->name);
 			sprintf(out, "FAILfailed to flash partition");
-
+			goto finish;
 		}
-
-		fastboot_tx_status(out, strlen(out), FASTBOOT_TX_SYNC);
-		udelay(1000);
-
-		offset += (bldr_hdr->img_info[i].size);
-
 	}
+	sprintf(out, "OKAY");
+finish:
+	fastboot_tx_status(out, strlen(out), FASTBOOT_TX_SYNC);
 
 	return ret;
 

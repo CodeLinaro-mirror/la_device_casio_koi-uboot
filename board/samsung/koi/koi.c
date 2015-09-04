@@ -505,7 +505,7 @@ void check_update_bootloader(void)
 
 	if (strncmp(&tmp, (char *)0x48000000, 2) == 0) {
 		printf("Can't see any ota-bootloader");
-	} else if (strncmp("EXYNOS3", (char *)0x48000000, 7) == 0) {
+	} else if (memcmp(FASTBOOT_BOOTLOADER_MAGIC, (char *)0x48000000, 8) == 0) {
 		write_bootloader_img((unsigned char *)0x48000000, 0);
 		/* zero-out the first byte of ota-bootloader partition */
 		memset((void *)0x48000000, 0, 4);

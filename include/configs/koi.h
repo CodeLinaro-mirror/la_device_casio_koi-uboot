@@ -493,4 +493,7 @@
 /* Charger IC, BQ2160 */
 #define CONFIG_BQ24160_POWER
 
+/* generate bootloader.img */
+#define CONFIG_INTEGRATED_IMG
+
 #endif	/* __CONFIG_H */

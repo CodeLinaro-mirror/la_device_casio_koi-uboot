@@ -390,7 +390,11 @@ ALL-y += $(obj)u-boot.srec $(obj)u-boot.bin $(obj)System.map
 ALL-$(CONFIG_NAND_U_BOOT) += $(obj)u-boot-nand.bin
 ALL-$(CONFIG_ONENAND_U_BOOT) += $(obj)u-boot-onenand.bin
 ONENAND_BIN ?= $(obj)onenand_ipl/onenand-ipl-2k.bin
+ifdef CONFIG_INTEGRATED_IMG
+ALL-$(CONFIG_INTEGRATED_IMG) += $(obj)bootloader.img
+else
 ALL-$(CONFIG_SPL) += $(obj)spl/u-boot-spl.bin
+endif
 ALL-$(CONFIG_OF_SEPARATE) += $(obj)u-boot.dtb $(obj)u-boot-dtb.bin
 
 all:		$(ALL-y) $(SUBDIR_EXAMPLES)
@@ -433,6 +437,9 @@ $(obj)u-boot.img:	$(obj)u-boot.bin
 $(obj)u-boot.imx:       $(obj)u-boot.bin
 		$(obj)tools/mkimage -n  $(CONFIG_IMX_CONFIG) -T imximage \
 		-e $(CONFIG_SYS_TEXT_BASE) -d $< $@
+
+$(obj)bootloader.img:   $(obj)u-boot.bin $(obj)spl/$(BOARD)-spl.bin
+		$(obj)tools/mkblimg
 
 $(obj)u-boot.kwb:       $(obj)u-boot.bin
 		$(obj)tools/mkimage -n $(CONFIG_SYS_KWD_CONFIG) -T kwbimage \
@@ -554,9 +561,13 @@ onenand_ipl:	$(TIMESTAMP_FILE) $(VERSION_FILE) $(obj)include/autoconf.mk
 $(obj)u-boot-onenand.bin:	onenand_ipl $(obj)u-boot.bin
 		cat $(ONENAND_BIN) $(obj)u-boot.bin > $(obj)u-boot-onenand.bin
 
+ifdef CONFIG_INTEGRATED_IMG
+$(obj)spl/$(BOARD)-spl.bin:	$(SUBDIR_TOOLS) depend
+		$(MAKE) -C spl all
+else
 $(obj)spl/u-boot-spl.bin:	$(SUBDIR_TOOLS) depend
 		$(MAKE) -C spl all
-
+endif
 updater:
 		$(MAKE) -C tools/updater all
 
@@ -825,6 +836,8 @@ clobber:	tidy
 	@[ ! -d $(obj)nand_spl ] || find $(obj)nand_spl -name "*" -type l -print | xargs rm -f
 	@[ ! -d $(obj)onenand_ipl ] || find $(obj)onenand_ipl -name "*" -type l -print | xargs rm -f
 	@rm -f $(obj)dts/*.tmp
+	@rm -f $(obj)bootloader.img
+	@rm -f $(obj)tools/mkblimg
 
 mrproper \
 distclean:	clobber unconfig

@@ -68,6 +68,7 @@ BIN_FILES-$(CONFIG_CMD_LOADS) += img2srec$(SFX)
 BIN_FILES-$(CONFIG_XWAY_SWAP_BYTES) += xway-swap-bytes$(SFX)
 BIN_FILES-y += mkenvimage$(SFX)
 BIN_FILES-y += mkimage$(SFX)
+BIN_FILES-y += mkblimg$(SFX)
 BIN_FILES-$(CONFIG_MACH_SMDK5250) += mksmdk5250spl$(SFX)
 BIN_FILES-$(CONFIG_MACH_SMDK5412) += mksmdk5412spl$(SFX)
 BIN_FILES-$(CONFIG_SMDK5410) += mksmdk5410spl$(SFX)
@@ -104,6 +105,7 @@ NOPED_OBJ_FILES-y += imximage.o
 NOPED_OBJ_FILES-y += omapimage.o
 NOPED_OBJ_FILES-y += mkenvimage.o
 NOPED_OBJ_FILES-y += mkimage.o
+NOPED_OBJ_FILES-y += mkblimg.o
 OBJ_FILES-$(CONFIG_MACH_SMDK5250) += mkexynosspl.o
 OBJ_FILES-$(CONFIG_MACH_SMDK5412) += mkexynosspl.o
 OBJ_FILES-$(CONFIG_SMDK5410) += mkexynosspl.o
@@ -231,6 +233,10 @@ $(obj)mkimage$(SFX):	$(obj)aisimage.o \
 			$(obj)sha1.o \
 			$(obj)ublimage.o \
 			$(LIBFDT_OBJS)
+	$(HOSTCC) $(HOSTCFLAGS) $(HOSTLDFLAGS) -o $@ $^
+	$(HOSTSTRIP) $@
+
+$(obj)mkblimg$(SFX):	$(obj)mkblimg.o
 	$(HOSTCC) $(HOSTCFLAGS) $(HOSTLDFLAGS) -o $@ $^
 	$(HOSTSTRIP) $@
 

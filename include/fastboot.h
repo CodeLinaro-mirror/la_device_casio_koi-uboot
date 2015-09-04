@@ -226,6 +226,8 @@ struct fastboot_ptentry
 #define FASTBOOT_BOOT_NAME_SIZE 16
 #define FASTBOOT_BOOT_ARGS_SIZE 512
 
+#define FASTBOOT_BOOTLOADER_MAGIC "BOOTLDR!"
+
 /* Input of fastboot_tx_status */
 #define FASTBOOT_TX_ASYNC		0
 #define FASTBOOT_TX_SYNC		1
@@ -254,7 +256,6 @@ struct fastboot_boot_img_hdr {
 };
 
 
-#define FASTBOOT_BOOTLDR_HEADER_SIZE 256
 #define FASTBOOT_BOOTLDR_IMG_NUM 2
 
 struct fastboot_bootldr_img_hdr {
