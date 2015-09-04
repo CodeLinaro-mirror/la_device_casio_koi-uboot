@@ -424,7 +424,7 @@
 #define CONFIG_ENV_SIZE		(16 << 10)	/* 16 KB */
 
 #define CONFIG_BOOT_LOGO
-#define CONFIG_CHARGER_LOGO
+/* #define CONFIG_CHARGER_LOGO */
 #define CONFIG_BOOT
 #define CONFIG_MISC
 /*#define CONFIG_RECOVERY*/
@@ -489,10 +489,6 @@
 #define ISP_ARM_WDTRESET	(1 << 25)
 #define SYS_WDTRESET		(1 << 20)
 #define PINRESET		(1 << 16)
-
-/* Additional Features */
-/* Charger IC, BQ2160 */
-#define CONFIG_BQ24160_POWER
 
 /* generate bootloader.img */
 #define CONFIG_INTEGRATED_IMG

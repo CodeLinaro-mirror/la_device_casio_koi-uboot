@@ -117,7 +117,11 @@ int init_raw_area_table(block_dev_desc_t * dev_desc, int location)
 #endif
 #ifdef CONFIG_BOOT_LOGO
 	/* image 8 should be Boot Logo */
+#ifdef CONFIG_CHARGER_LOGO
 	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_CHARGER_LOGO_BLKCNT;
+#else
+	image[part_num].start_blk = image[part_num - 1].start_blk + MOVI_ROOTFS_BLKCNT;
+#endif
 	image[part_num].used_blk = MOVI_BOOT_LOGO_BLKCNT;
 	image[part_num].size = PART_SIZE_BOOT_LOGO;
 	image[part_num].attribute = 0x8;

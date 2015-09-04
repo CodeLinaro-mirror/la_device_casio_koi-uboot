@@ -399,7 +399,9 @@ void main_loop (void)
 		printf("%s bootcmd: %s\n", __func__, s);
 		if(!strcmp( CONFIG_BOOTCOMMAND, s)) {
 			printf("%s bootcmd is default\n", __func__);
+#if defined(CONFIG_BQ24160_POWER)
 			run_command("charger", 0);
+#endif
 		}
 	}
 }
