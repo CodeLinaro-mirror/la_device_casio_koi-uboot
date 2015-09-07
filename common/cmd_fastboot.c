@@ -946,11 +946,11 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				}
 				udelay(1000);
 			}
-			if (is_all || !strcmp(cmdbuf + 7, "downloadsize"))
+			if (is_all || !strcmp(cmdbuf + 7, "max-download-size"))
 			{
 				if (interface.transfer_buffer_size)
 				{
-					sprintf(response, "INFO downloadsize:%08x", interface.transfer_buffer_size);
+					sprintf(response, "INFO max-download-size:%u", interface.transfer_buffer_size);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 				udelay(1000);
