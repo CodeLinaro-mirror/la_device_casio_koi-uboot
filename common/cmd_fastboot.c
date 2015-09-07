@@ -925,14 +925,14 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 
 			if (is_all || !strcmp(cmdbuf + 7, "version"))
 			{
-				sprintf(response,"INFO version:" FASTBOOT_VERSION );
+				sprintf(response,"INFO" FASTBOOT_VERSION );
 				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				udelay(1000);
 			}
 			if (is_all || !strcmp(cmdbuf + 7, "product"))
 			{
 				if (interface.product_name) {
-					sprintf(response, "INFO product:%s",interface.product_name);
+					sprintf(response, "INFO%s",interface.product_name);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 					}
 				udelay(1000);
@@ -941,7 +941,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			{
 				if (interface.serial_no)
 				{
-					sprintf(response, "INFO serialno:%s", interface.serial_no);
+					sprintf(response, "INFO%s", interface.serial_no);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 				udelay(1000);
@@ -950,20 +950,20 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			{
 				if (interface.transfer_buffer_size)
 				{
-					sprintf(response, "INFO max-download-size:%u", interface.transfer_buffer_size);
+					sprintf(response, "INFO%u", interface.transfer_buffer_size);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 				udelay(1000);
 			}
 			if (is_all || !strcmp(cmdbuf + 7, "version-bootloader"))
 			{
-				sprintf(response, "INFO version-bootloader:" U_BOOT_VERSION);
+				sprintf(response, "INFO" U_BOOT_VERSION);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				udelay(1000);
 			}
 			if (is_all || !strcmp(cmdbuf + 7, "version-baseband"))
 			{
-				sprintf(response , "INFO version-baseband:" BASEBAND_VERSION);
+				sprintf(response , "INFO" BASEBAND_VERSION);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				udelay(1000);
 			}
@@ -978,9 +978,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					lock = 0;
 
 					if (lock)
-						sprintf(response,"INFO secure:yes");
+						sprintf(response,"INFOyes");
 					else
-						sprintf(response, "INFO secure:no");
+						sprintf(response, "INFOno");
 
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				udelay(1000);
@@ -995,9 +995,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					lock = 0;
 
 					if (!lock)
-						sprintf(response, "INFO unlocked:yes");
+						sprintf(response, "INFOyes");
 					else
-						sprintf(response, "INFO unlocked:no");
+						sprintf(response, "INFOno");
 
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				udelay(1000);
