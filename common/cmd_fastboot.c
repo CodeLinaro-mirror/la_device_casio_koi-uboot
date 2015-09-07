@@ -1115,12 +1115,14 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
+#ifdef CONFIG_CMD_FAT
 				if (is_all || !strcmp(ptn->name, "fat"))
 				{
 				get_boot_part_info(dev_num, 1, &start, &count, &pid);
 					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
+#endif
 			}
 			if (is_all || memcmp(cmdbuf + 7, "partition-type:", 15) == 0)
 			{
@@ -1128,12 +1130,17 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				struct fastboot_ptentry *ptn;
 				unsigned long long start, count;
 				unsigned char pid;
-				char *p[]={"fat","system","userdata","cache"};
-				int max_part = 1,i;
+				int max_part = 1, i;
 				int dev_num = DEV_NUM;
-
+#if defined (CONFIG_CMD_FAT)
+				char *p[]={"fat","system","userdata","cache"};
 				if(is_all)
 					max_part = 4;
+#elif defined (CONFIG_CMD_GPT)
+				char *p[]={"recovery","system","userdata","cache", "misc", "boot"};
+				if(is_all)
+					max_part = 6;
+#endif
 
 				for (i = 0; i < max_part; i++) {
 				if (is_all)
@@ -1148,10 +1155,12 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					sprintf(response, "FAIL partition does not exist");
 					ret = 0;
 					goto send_tx_status;
+#ifdef CONFIG_CMD_FAT
 				} else if (!strcmp(ptn->name, "fat")) {
 					get_boot_part_info(dev_num, 1, &start, &count, &pid);
 					if (pid == 0x0C)
 						strcpy(response + 4, "FAT");
+#endif
 				} else if (!strcmp(ptn->name, "system")) {
 					get_boot_part_info(dev_num, 2, &start, &count, &pid);
 					if (pid == 0x83 || pid == 0xee)
@@ -1189,7 +1198,11 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			if (!strcmp(cmdbuf + 7, "ok"))
 			{
 				sprintf(response,"INFO");
+#if defined (CONFIG_CMD_FAT)
 				ret = run_command("fatformat mmc 0:1;ext4format mmc 0:2;ext4format mmc 0:3;ext4format mmc 0:4;", 0);
+#elif defined (CONFIG_CMD_GPT)
+				ret = run_command("ext4format mmc 0:1;ext4format mmc 0:2;ext4format mmc 0:3;ext4format mmc 0:4;", 0);
+#endif
 				if(ret == 0)
 				{
 					strcpy(response + 4, "format ok");
@@ -1262,11 +1275,13 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					sprintf(run_cmd, "ext4format mmc 0:4");
 					status = run_command(run_cmd, 0);
 				}
+#ifdef CONFIG_CMD_FAT
 				else if (!strcmp(ptn->name, "fat"))
 				{
 					sprintf(run_cmd, "fatformat mmc 0:1");
 					status = run_command(run_cmd, 0);
 				}
+#endif
 			} else if(OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
 				char run_cmd[80];
 				status = 1;
@@ -1279,9 +1294,11 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				} else if (!strcmp(ptn->name, "cache")) {
 					sprintf(run_cmd, "ext4format mmc 0:4");
 					status = run_command(run_cmd, 0);
+#ifdef CONFIG_CMD_FAT
 				} else if (!strcmp(ptn->name, "fat")) {
 					sprintf(run_cmd, "fatformat mmc 0:1");
 					status = run_command(run_cmd, 0);
+#endif
 				}
 			}
 //#else
@@ -2109,6 +2126,18 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
 	pcount++;
+
+#ifdef CONFIG_CMD_FAT
+	/* fat */
+	get_boot_part_info(dev_num, 1, &start, &count, &pid);
+	if (pid != 0xc && pid != 0xee)
+		goto part_type_error;
+	strcpy(ptable[pcount].name, "fat");
+	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
+	pcount++;
+#endif
 
 #if 1 // Debug
 	fastboot_flash_dump_ptn();
