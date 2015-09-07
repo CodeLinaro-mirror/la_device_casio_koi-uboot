@@ -1161,6 +1161,12 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					if (pid == 0x0C)
 						strcpy(response + 4, "FAT");
 #endif
+#ifdef CONFIG_KERNEL_RECOVERY_MODE
+				} else if (!strcmp(ptn->name, "recovery")) {
+					get_boot_part_info(dev_num, 1, &start, &count, &pid);
+					if (pid == 0x83 || pid == 0xee)
+						strcpy(response + 4, "ext4");
+#endif
 				} else if (!strcmp(ptn->name, "system")) {
 					get_boot_part_info(dev_num, 2, &start, &count, &pid);
 					if (pid == 0x83 || pid == 0xee)
@@ -1173,6 +1179,18 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					get_boot_part_info(dev_num, 4, &start, &count, &pid);
 					if (pid == 0x83 || pid == 0xee)
 						strcpy(response + 4, "ext4");
+#ifdef CONFIG_MISC
+				} else if (!strcmp(ptn->name, "misc")) {
+					get_boot_part_info(dev_num, 5, &start, &count, &pid);
+					if (pid == 0x83 || pid == 0xee)
+						strcpy(response + 4, "ext4");
+#endif
+#ifdef CONFIG_BOOT
+				} else if (!strcmp(ptn->name, "boot")) {
+					get_boot_part_info(dev_num, 6, &start, &count, &pid);
+					if (pid == 0x83 || pid == 0xee)
+						strcpy(response + 4, "ext4");
+#endif
 				} else
 					strcpy(response + 4, " NO FILE SYSTEM PRESENT");
 
