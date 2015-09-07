@@ -1282,6 +1282,20 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					status = run_command(run_cmd, 0);
 				}
 #endif
+#ifdef CONFIG_KERNEL_RECOVERY_MODE
+				else if (!strcmp(ptn->name, "recovery"))
+				{
+					sprintf(run_cmd, "ext4format mmc 0:1");
+					status = run_command(run_cmd, 0);
+				}
+#endif
+#ifdef CONFIG_BOOT
+				else if (!strcmp(ptn->name, "boot"))
+				{
+					sprintf(run_cmd, "ext4format mmc 0:6");
+					status = run_command(run_cmd, 0);
+				}
+#endif
 			} else if(OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
 				char run_cmd[80];
 				status = 1;
@@ -1297,6 +1311,16 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 #ifdef CONFIG_CMD_FAT
 				} else if (!strcmp(ptn->name, "fat")) {
 					sprintf(run_cmd, "fatformat mmc 0:1");
+					status = run_command(run_cmd, 0);
+#endif
+#ifdef CONFIG_KERNEL_RECOVERY_MODE
+				} else if (!strcmp(ptn->name, "recovery")) {
+					sprintf(run_cmd, "ext4format mmc 0:1");
+					status = run_command(run_cmd, 0);
+#endif
+#ifdef CONFIG_BOOT
+				} else if (!strcmp(ptn->name, "boot")) {
+					sprintf(run_cmd, "ext4format mmc 0:6");
 					status = run_command(run_cmd, 0);
 #endif
 				}
