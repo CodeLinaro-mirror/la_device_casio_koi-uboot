@@ -1154,15 +1154,15 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 						strcpy(response + 4, "FAT");
 				} else if (!strcmp(ptn->name, "system")) {
 					get_boot_part_info(dev_num, 2, &start, &count, &pid);
-					if (pid == 0x83)
+					if (pid == 0x83 || pid == 0xee)
 						strcpy(response + 4, "ext4");
 				} else if (!strcmp(ptn->name, "userdata")) {
 					get_boot_part_info(dev_num, 3, &start, &count, &pid);
-					if (pid == 0x83)
+					if (pid == 0x83 || pid == 0xee)
 						strcpy(response + 4, "ext4");
 				} else if (!strcmp(ptn->name, "cache")) {
 					get_boot_part_info(dev_num, 4, &start, &count, &pid);
-					if (pid == 0x83)
+					if (pid == 0x83 || pid == 0xee)
 						strcpy(response + 4, "ext4");
 				} else
 					strcpy(response + 4, " NO FILE SYSTEM PRESENT");
