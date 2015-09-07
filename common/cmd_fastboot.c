@@ -1025,44 +1025,37 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				{
 					sprintf(response, "INFO%x", PART_SIZE_BL1);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					udelay(1000);
 				}
 				if (is_all || !strcmp(ptn->name, "bl2"))
 				{
 					sprintf(response, "INFO%x",PART_SIZE_BL2 );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					udelay(1000);
 				}
 				if (is_all || !strcmp(ptn->name, "bootloader"))
 				{
 					sprintf(response, "INFO%x",PART_SIZE_UBOOT );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					udelay(1000);
 				}
 				if (is_all || !strcmp(ptn->name, "tzsw"))
 				{
 					sprintf(response, "INFO%x",PART_SIZE_TZSW );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					udelay(1000);
 				}
 				if (is_all || !strcmp(ptn->name, "kernel"))
 				{
 					sprintf(response, "INFO%x", PART_SIZE_KERNEL);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					udelay(1000);
 				}
 				if (is_all || !strcmp(ptn->name, "ramdisk"))
 				{
 					sprintf(response, "INFO%x",PART_SIZE_ROOTFS );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					udelay(1000);
 				}
 #ifdef CONFIG_CHARGER_LOGO
 				if (is_all || !strcmp(ptn->name, "charger"))
 				{
 					sprintf(response, "INFO%x",PART_SIZE_CHARGER_LOGO);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					udelay(1000);
 				}
 #endif
 #ifdef CONFIG_BOOT_LOGO
@@ -1070,7 +1063,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				{
 					sprintf(response, "INFO%x",PART_SIZE_BOOT_LOGO);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					udelay(1000);
 				}
 #endif
 #ifdef CONFIG_BOOT
@@ -1078,7 +1070,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				{
 					sprintf(response, "INFO%x",PART_SIZE_BOOT);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					udelay(1000);
 				}
 #endif
 #ifdef CONFIG_MISC
@@ -1086,7 +1077,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				{
 					sprintf(response, "INFO%x",PART_SIZE_MISC);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					udelay(1000);
 				}
 #endif
 #ifdef CONFIG_KERNEL_RECOVERY_MODE
@@ -1094,7 +1084,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				{
 					sprintf(response, "INFO%x",PART_SIZE_RECOVERY_MODE);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					udelay(1000);
 				}
 #endif
 				if (is_all || !strcmp(ptn->name, "system"))
@@ -1123,6 +1112,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 #endif
+				mdelay(10);
 			}
 			if (is_all || memcmp(cmdbuf + 7, "partition-type:", 15) == 0)
 			{
