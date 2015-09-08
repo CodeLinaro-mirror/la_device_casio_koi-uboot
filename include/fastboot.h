@@ -87,7 +87,7 @@
 #define FASTBOOT_INTERFACE_SUB_CLASS 0x42
 #define FASTBOOT_INTERFACE_PROTOCOL  0x03
 
-#define FASTBOOT_VERSION "0.4"
+#define FASTBOOT_VERSION "0.5"
 
 /* The fastboot client uses a value of 2048 for the
    page size of it boot.img file format.
