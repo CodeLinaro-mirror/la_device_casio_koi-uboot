@@ -187,7 +187,7 @@ int do_movi(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[])
 		}
 		start_blk = image[i].start_blk;
 		blkcnt = image[i].used_blk;
-		printf("%s bootloader..device %d Start %ld, Count %ld ", rw ? "writing":"reading",
+		printf("%s u-boot..device %d Start %ld, Count %ld ", rw ? "writing":"reading",
 			dev_num, start_blk, blkcnt);
 		sprintf(run_cmd,"mmc %s %d 0x%lx 0x%lx 0x%lx",
 			rw ? "write":"read", dev_num,

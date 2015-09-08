@@ -482,7 +482,8 @@ static int write_to_ptn(struct fastboot_ptentry *ptn, unsigned int addr, unsigne
 
         if (!strcmp(ptn->name, "bootloader"))
 	{
-		write_bootloader_img(interface.transfer_buffer);
+		argv_write[2]  = "u-boot";
+		sprintf(wstart, "0x%x", addr);
 	}
 
 	ret = CFG_FASTBOOT_FLASHCMD(NULL, 0, 5, argv_write);
@@ -627,7 +628,7 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 		argc = 5;
 
 		/* use the partition name that can be understood by a command, movi */
-		if (!strcmp(ptn->name, "bootloader"))
+		if (!strcmp(ptn->name, "u-boot"))
 		{
 			if (OmPin == 7){
 				argv[2] = part2;
@@ -752,7 +753,7 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 
 		ret = do_movi(NULL, 0, argc, argv);
 
-		if (OmPin == 7 && (!strcmp(ptn->name, "fwbl1") || !strcmp(ptn->name, "bootloader") ||
+		if (OmPin == 7 && (!strcmp(ptn->name, "fwbl1") || !strcmp(ptn->name, "u-boot") ||
 					 !strcmp(ptn->name, "bl2") || !strcmp(ptn->name, "tzsw"))){
 			sprintf(run_cmd,"emmc close 0");
 			run_command(run_cmd, 0);
@@ -1031,7 +1032,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					sprintf(response, "INFO%x",PART_SIZE_BL2 );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-				if (is_all || !strcmp(ptn->name, "bootloader"))
+				if (is_all || !strcmp(ptn->name, "u-boot"))
 				{
 					sprintf(response, "INFO%x",PART_SIZE_UBOOT );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
@@ -1072,13 +1073,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 #endif
-#ifdef CONFIG_MISC
-				if (is_all || !strcmp(ptn->name, "misc"))
-				{
-					sprintf(response, "INFO%x",PART_SIZE_MISC);
-					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-				}
-#endif
 #ifdef CONFIG_KERNEL_RECOVERY_MODE
 				if (is_all || !strcmp(ptn->name, "recovery"))
 				{
@@ -1088,26 +1082,40 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 #endif
 				if (is_all || !strcmp(ptn->name, "system"))
 				{
-				get_boot_part_info(dev_num, 2, &start, &count, &pid);
+					get_boot_part_info(dev_num, 2, &start, &count, &pid);
 					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 				if (is_all || !strcmp(ptn->name, "userdata"))
 				{
-				get_boot_part_info(dev_num, 3, &start, &count, &pid);
+					get_boot_part_info(dev_num, 3, &start, &count, &pid);
 					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 				if (is_all || !strcmp(ptn->name, "cache"))
 				{
-				get_boot_part_info(dev_num, 4, &start, &count, &pid);
+					get_boot_part_info(dev_num, 4, &start, &count, &pid);
+					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				}
+#ifdef CONFIG_MISC
+				if (is_all || !strcmp(ptn->name, "misc"))
+				{
+					get_boot_part_info(dev_num, 5, &start, &count, &pid);
+					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				}
+#endif
+				if (is_all || !strcmp(ptn->name, "bootloader"))
+				{
+					get_boot_part_info(dev_num, 8, &start, &count, &pid);
 					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 #ifdef CONFIG_CMD_FAT
 				if (is_all || !strcmp(ptn->name, "fat"))
 				{
-				get_boot_part_info(dev_num, 1, &start, &count, &pid);
+					get_boot_part_info(dev_num, 1, &start, &count, &pid);
 					sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
@@ -2037,8 +2045,8 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
 	pcount++;
 
-	/* Bootloader */
-	strcpy(ptable[pcount].name, "bootloader");
+	/* u-boot */
+	strcpy(ptable[pcount].name, "u-boot");
 	ptable[pcount].start = 0;
 	ptable[pcount].length = 0;
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
@@ -2149,11 +2157,11 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
 	pcount++;
 
-	/* ota-bootloader */
+	/* bootloader */
 	get_boot_part_info(dev_num, 8, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
-	strcpy(ptable[pcount].name, "ota-bootloader");
+	strcpy(ptable[pcount].name, "bootloader");
 	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
@@ -2206,6 +2214,12 @@ int write_bootloader_img(unsigned char *buffer)
 		sprintf(out, "FAILfailed to flash partition");
 		goto finish;
 	}
+	/*
+		Name of u-boot partition appended by old mkblimg utility is "bootloader".
+		Rename it to "u-boot" for compatibility.
+	*/
+	if (strcmp("bootloader", bldr_hdr->img_info[0].name) == 0)
+		strcpy(bldr_hdr->img_info[0].name, "u-boot");
 
 	for(i = 0; i< bldr_hdr->image_num; i++)
 	{

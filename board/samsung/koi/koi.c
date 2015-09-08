@@ -47,7 +47,7 @@
 #define CACHE_PART_SIZE		CONFIG_GPT_CACHE_SIZE * 1024 * 2
 #define BOOT_PART_SIZE		CONFIG_GPT_BOOT_SIZE * 1024 * 2
 /* this size is in KiB */
-#define OTA_BOOTLOADER_PART_SIZE CONFIG_GPT_OTA_BOOTLOADER_SIZE * 2
+#define BOOTLOADER_PART_SIZE CONFIG_GPT_BOOTLOADER_SIZE * 2
 
 #define MAX_GPT_PART		8
 
@@ -504,10 +504,10 @@ void check_update_bootloader(void)
 	run_command(arg, 0);
 
 	if (strncmp(&tmp, (char *)0x48000000, 2) == 0) {
-		printf("Can't see any ota-bootloader");
+		printf("Can't see any bootloader");
 	} else if (memcmp(FASTBOOT_BOOTLOADER_MAGIC, (char *)0x48000000, 8) == 0) {
 		write_bootloader_img((unsigned char *)0x48000000, 0);
-		/* zero-out the first byte of ota-bootloader partition */
+		/* zero-out the first byte of bootloader partition */
 		memset((void *)0x48000000, 0, 4);
 		strcpy(arg, "mmc write 0 0x48000000 ");
 		sprintf(startstr, "0x%x ", start);
@@ -616,7 +616,7 @@ int board_late_init(void)
 #ifdef CONFIG_EFI_PARTITION
 	if(find_gpt_part_name("recovery") != 0 || find_gpt_part_name("boot") != 0
 		|| find_gpt_part_name("info") != 0
-		|| find_gpt_part_name("ota-bootloader") != 0)
+		|| find_gpt_part_name("bootloader") != 0)
 	{
 		run_command("env default -f",0);
 		run_command("run make_gpt_part",0);
@@ -648,7 +648,7 @@ int board_late_init(void)
 		    (count[2] != USERDATA_PART_SIZE) || /* part3 - userdata */
 		    (count[3] != CACHE_PART_SIZE) || /* part4 - cache */
 		    (count[5] != BOOT_PART_SIZE)|| /* part6 - boot */
-		    (count[7] != OTA_BOOTLOADER_PART_SIZE)) { /* part8 - boot */
+		    (count[7] != BOOTLOADER_PART_SIZE)) { /* part8 - bootloader */
 			run_command("env default -f",0);
 			run_command("run make_gpt_part",0);
 			printf("Re-Creating gpt partitions!!\n");

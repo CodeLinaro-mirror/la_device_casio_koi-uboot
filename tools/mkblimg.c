@@ -22,7 +22,7 @@ struct fastboot_bootldr_img_hdr {
 
 #define START_OFFSET 0x80
 const char *fname[] = {"u-boot.bin", "spl/koi-spl.bin"};
-const char *pname[] = {"bootloader", "bl2"};
+const char *pname[] = {"u-boot", "bl2"};
 
 struct fastboot_bootldr_img_hdr hdr;
 unsigned int readbuf[8192/4];
