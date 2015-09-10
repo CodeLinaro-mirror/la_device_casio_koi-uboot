@@ -20,9 +20,9 @@ struct fastboot_bootldr_img_hdr {
 	}img_info[FASTBOOT_BOOTLDR_IMG_NUM];
 };
 
-#define START_OFFSET 0x80
+#define START_OFFSET 0x100
 const char *fname[] = {"u-boot.bin", "spl/koi-spl.bin"};
-const char *pname[] = {"u-boot", "bl2"};
+const char *pname[] = {"bootloader", "bl2"};
 
 struct fastboot_bootldr_img_hdr hdr;
 unsigned int readbuf[8192/4];
@@ -37,7 +37,6 @@ int main(int argc, char *argv[])
 
 	strncpy(hdr.magic, FASTBOOT_BOOTLOADER_MAGIC, 8);
 	hdr.image_num = FASTBOOT_BOOTLDR_IMG_NUM;
-	hdr.img_info[0].start = 0x100;
 
 	for (i = 0; i < FASTBOOT_BOOTLDR_IMG_NUM; i++) {
 		fpi = fopen(fname[i], "r");
@@ -51,8 +50,8 @@ int main(int argc, char *argv[])
 		hdr.img_info[i].size = (unsigned)sz;
 		hdr.img_info[i].start = sta;
 		sta += hdr.img_info[i].size;
-		sta += 0x20;
-		sta &= ~0x10;
+	//	sta += 0x20;
+	//	sta &= ~0x10;
 		strcpy(hdr.img_info[i].name, pname[i]);
 	}
 
