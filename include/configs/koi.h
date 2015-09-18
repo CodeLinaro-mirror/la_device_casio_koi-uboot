@@ -320,7 +320,7 @@
 #define CONFIG_FACTORY_RESET_COMMAND			\
 		"ext4format mmc 0:3;ext4format mmc 0:4;reset;"
 
-#define CONFIG_BOOTARGS			"console=ttySAC2,115200"
+#define CONFIG_BOOTARGS			"console=ttySAC2,115200 androidboot.hardware=koi"
 
 /* Miscellaneous configurable options */
 #define CONFIG_SYS_LONGHELP		/* undef to save memory */
