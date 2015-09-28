@@ -174,6 +174,10 @@ static int static_pcount = -1;
 extern fastboot_ptentry *ptable_default;
 extern unsigned int ptable_default_size;
 
+static char buf_cmdline[512];
+static char buf[512];
+static char tmp_buf1[512];
+
 static void set_env(char *var, char *val)
 {
 	char *setenv[4]  = { "setenv", NULL, NULL, NULL, };
@@ -2331,6 +2335,34 @@ void write_from_image(unsigned char *buffer, int flag)
 		printf("partition '%s' flashed\n", "kernel+ramdisk");
 	}
 
+	memset(buf, '\0', sizeof(buf));
+	memset(tmp_buf1, '\0', sizeof(tmp_buf1));
+	memset(buf_cmdline, '\0', sizeof(buf_cmdline));
+
+	char *cmdline = getenv("bootargs");
+	if (cmdline) {
+		strncat(buf, cmdline, strlen(cmdline));
+		/*
+		 * Check if the user sent a bootargs down.
+		 * If not, do not override what is already there
+		 */
+		if (strlen((char *) &fb_hdr->cmdline[0])) {
+			strncat(tmp_buf1, (char *) &fb_hdr->cmdline[0],
+				strlen((char *) &fb_hdr->cmdline[0]));
+			char* tok = strtok(tmp_buf1, " ");
+			while(tok != NULL) {
+				if(!strstr(buf, tok)) {
+					strncat(buf_cmdline, tok, strlen(tok));
+					strcat(buf_cmdline, " ");
+				}
+				tok = strtok(NULL, " ");
+			}
+
+			strncat(buf_cmdline, buf, strlen(buf));
+			setenv("bootargs", buf_cmdline);
+			saveenv_one_variable("bootargs", buf_cmdline);
+		}
+	}
 }
 
 void boot_recovery_mode_from_image(unsigned char *buffer)
