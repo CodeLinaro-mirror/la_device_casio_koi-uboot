@@ -457,11 +457,12 @@ static void set_dieid(char *buf)
 	setenv("dieid#", &dieid);
 }
 
-void get_serialno_from_info_partition(char *buf)
+static void get_bootarg_from_info_partition(char *buf)
 {
 	unsigned long start, count;
 	unsigned char pid;
 	int dev_num = 0;
+	int tmp;
 	char startstr[20];
 	char arg[50];
 	char *p;
@@ -469,6 +470,19 @@ void get_serialno_from_info_partition(char *buf)
 	get_boot_part_info(dev_num, 7, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		return;
+
+	/*
+		serial,0123456789abcdef
+		btmac,22:22:27:39:1f:2f
+		wifimac,f1:70:6e:81:7d:33
+		mfprocno,123ab
+		mfchkunit,1234567890ABCDE
+		mfchkdate,20150818121035
+		dest,1
+		wupmode,1
+		unitmac,f1:70:6e:81:7d:32
+		micgain,8f:a0
+	*/
 
 	strcpy(arg, "mmc read 0 0x48000000 ");
 	sprintf(startstr, "0x%x ", start);
@@ -481,6 +495,28 @@ void get_serialno_from_info_partition(char *buf)
 		strncat(buf, p, 16);
 		/* also set the die-id based on serial no */
 		set_dieid(p);
+	}
+	if (strncmp("btmac", (char *)0x48000018, 5) == 0) {
+		p = (char *)0x4800001e;
+		strcat(buf, " board_shiri_bluetooth.btmac=");
+		strncat(buf, p, 17);
+	}
+	if (strncmp("wifimac", (char *)0x48000030, 7) == 0) {
+		p = (char *)0x48000038;
+		strcat(buf, " board_wifi_bcm.wifimac=");
+		strncat(buf, p, 17);
+	}
+	if (strncmp("micgain", (char *)0x480000b7, 7) == 0) {
+		p = (char *)0x480000bf;
+		strcat(buf, " snd_soc_ak4678.MicGain=");
+		tmp = simple_strtoul(p, NULL, 16);
+		sprintf(startstr, "%d", tmp);
+		strcat(buf, startstr);
+		p = (char *)0x480000c2;
+		tmp = simple_strtoul(p, NULL, 16);
+		sprintf(startstr, "%d", tmp);
+		strcat(buf, " snd_soc_ak4678.IDVol=");
+		strcat(buf, startstr);
 	}
 }
 
@@ -622,7 +658,7 @@ int board_late_init(void)
 		run_command("run make_gpt_part",0);
 		printf("Creating gpt partitions!!\n");
 	} else {
-		get_serialno_from_info_partition(buf);
+		get_bootarg_from_info_partition(buf);
 		setenv("bootargs", buf);
 	}
 
