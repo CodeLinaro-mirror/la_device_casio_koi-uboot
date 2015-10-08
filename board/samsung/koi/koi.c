@@ -734,7 +734,7 @@ int board_late_init(void)
 
 
 
-	if((readl(&pmu->inform4)) == CONFIG_RAMDUMP_MODE) {
+	if((readl(&pmu->inform4)) == CONFIG_FASTBOOT_MODE) {
 		writel(0x0, &pmu->inform4);
 		printf("Download Mode \n");
 #ifdef CONFIG_CMD_LCD

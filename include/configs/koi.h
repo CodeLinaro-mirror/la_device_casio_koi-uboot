@@ -215,8 +215,8 @@
 #define CONFIG_FASTBOOT
 #define CFG_FASTBOOT_SDMMCBSP
 /* Fastboot variables */
-#define CFG_FASTBOOT_TRANSFER_BUFFER            (0x48000000)
-#define CFG_FASTBOOT_TRANSFER_BUFFER_SIZE       (0x30000000)   /* 768MB */
+#define CFG_FASTBOOT_TRANSFER_BUFFER            (0x40000000)
+#define CFG_FASTBOOT_TRANSFER_BUFFER_SIZE       (0x1F800000)   /* 504MB */
 #define CFG_FASTBOOT_ADDR_KERNEL                (0x40008000)
 #define CFG_FASTBOOT_ADDR_RAMDISK               (0x41000000)
 #define CFG_FASTBOOT_PAGESIZE                   (2048)  // Page size of booting device
@@ -394,9 +394,6 @@
 /* Emergency Mode */
 #define CONFIG_EMERGENCY_MODE
 
-/* Fastboot Mode */
-#define CONFIG_FASTBOOT_MODE
-
 /* Boot configuration */
 #define BOOT_ONENAND		0x1
 #define BOOT_NAND		0x40000
@@ -467,7 +464,7 @@
 /* Configurateion of LCD */
 #define CONFIG_EXYNOS_FB
 #define CONFIG_USE_LCD
-#define CONFIG_FB_ADDR		0x46000000
+#define CONFIG_FB_ADDR		0x5F800000
 
 /* #define CONFIG_JDI_LCD */
 #define CONFIG_SHARP_LCD
@@ -490,7 +487,7 @@
 /* INFORM4 assignment */
 #define CONFIG_FACTORY_RESET_MODE		0xf
 #define CONFIG_UPDATE_RESET_MODE		0x6
-#define CONFIG_RAMDUMP_MODE				0xD
+#define CONFIG_FASTBOOT_MODE			0xD
 #define CONFIG_INFORM_PANIC				0xa
 
 /* generate bootloader.img */
