@@ -71,7 +71,6 @@ lowlevel_init:
 	bl	pmic_gpio_init
 
 #ifdef CONFIG_PM
-	bl	pmic_enable_peric_dev
 	bl	pmic_init
 #endif
 
