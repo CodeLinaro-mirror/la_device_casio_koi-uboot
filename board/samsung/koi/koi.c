@@ -56,10 +56,6 @@
 DECLARE_GLOBAL_DATA_PTR;
 unsigned int OmPin;
 
-static char buf[512];
-static char buf_cmdline[512];
-static char tmp_buf1[512];
-
 int board_init(void)
 {
 	u8 read_vol_arm;
@@ -563,7 +559,7 @@ int board_late_init(void)
 	uint rst_stat;
 	unsigned int pressed_key = ~0;
 	unsigned om_status = readl(&pmu->om_stat) & 0x3f;
-	char *reason;
+	char buf[256],*reason;
 
 	rst_stat = readl(&pmu->rst_stat);
 	printf("rst_stat : 0x%x\n", rst_stat);
@@ -579,8 +575,11 @@ int board_late_init(void)
 	else
 		reason = "undefined";
 
-	sprintf(buf, " androidboot.mode=%s ", reason);
+	strcat(buf, " androidboot.mode=");
+	strcat(buf, reason);
+	strcat(buf, " ");
 	strcat(buf, CONFIG_BOOTARGS);
+	setenv("bootargs", buf);
 
 #if defined(CONFIG_EMERGENCY_MODE) || defined(CONFIG_FASTBOOT_MODE)
 	pressed_key = check_key();
@@ -660,6 +659,7 @@ int board_late_init(void)
 		printf("Creating gpt partitions!!\n");
 	} else {
 		get_bootarg_from_info_partition(buf);
+		setenv("bootargs", buf);
 	}
 
 	if (find_gpt_part_name("recovery") == 0 || find_gpt_part_name("info") == 0) {
@@ -691,33 +691,6 @@ int board_late_init(void)
 		}
 	}
 #endif
-
-	memset(tmp_buf1, '\0', sizeof(tmp_buf1));
-	memset(buf_cmdline, '\0', sizeof(buf_cmdline));
-
-	char *cmdline = getenv("bootargs");
-	if (cmdline) {
-		strncat(tmp_buf1, cmdline, strlen(cmdline));
-		/* Tokenise the command line for different properties;
-		 * and check if that's available with us in the 'buf'
-		 * which is the pre-defined buffer for this boot-cycle,
-		 * thereby replace those properties and retain the rest.
-		 */
-		char* tok = strtok(tmp_buf1, " ");
-		while(tok != NULL) {
-			if(!strstr(buf, tok)) {
-				strncat(buf_cmdline, tok, strlen(tok));
-				strcat(buf_cmdline, " ");
-			}
-			tok = strtok(NULL, " ");
-		}
-
-		strncat(buf_cmdline, buf, strlen(buf));
-		setenv("bootargs", buf_cmdline);
-		saveenv_one_variable("bootargs", buf_cmdline);
-	} else {
-		setenv("bootargs", buf);
-	}
 
 	if ((readl(&pmu->inform4)) == CONFIG_FACTORY_RESET_MODE) {
 
