@@ -931,7 +931,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				else
 					sprintf(response,"INFO" FASTBOOT_VERSION );
 				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-				udelay(1000);
 			}
 			if (is_all || !strcmp(cmdbuf + 7, "product"))
 			{
@@ -942,7 +941,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 						sprintf(response, "INFO%s",interface.product_name);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 					}
-				udelay(1000);
 			}
 			if (is_all || !strcmp(cmdbuf + 7, "serialno"))
 			{
@@ -954,7 +952,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 						sprintf(response, "INFO%s", interface.serial_no);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-				udelay(1000);
 			}
 			if (is_all || !strcmp(cmdbuf + 7, "max-download-size"))
 			{
@@ -966,7 +963,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 						sprintf(response, "INFO%u", interface.transfer_buffer_size);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-				udelay(1000);
 			}
 			if (is_all || !strcmp(cmdbuf + 7, "version-bootloader"))
 			{
@@ -975,7 +971,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				else
 					sprintf(response, "INFO" U_BOOT_VERSION);
 				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-				udelay(1000);
 			}
 			if (is_all || !strcmp(cmdbuf + 7, "version-baseband"))
 			{
@@ -984,7 +979,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				else
 					sprintf(response , "INFO" BASEBAND_VERSION);
 				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-				udelay(1000);
 			}
 #ifdef CONFIG_LOCKING
 			if (is_all || !strcmp(cmdbuf + 7, "secure"))
@@ -1009,7 +1003,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					}
 
 				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-				udelay(1000);
 			}
 			if (is_all || !strcmp(cmdbuf + 7, "unlocked"))
 			{
@@ -1033,7 +1026,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					}
 
 				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-				udelay(1000);
 			}
 #endif
 			if (is_all || memcmp(cmdbuf + 7, "partition-size:", 15) == 0)
@@ -1200,7 +1192,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 #endif
-				mdelay(10);
 			}
 			if (is_all || memcmp(cmdbuf + 7, "partition-type:", 15) == 0)
 			{
@@ -1297,7 +1288,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 						strcpy(response + 4, " NO FILE SYSTEM PRESENT");
 
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-					mdelay(10);
 				}
 			}
 #if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)

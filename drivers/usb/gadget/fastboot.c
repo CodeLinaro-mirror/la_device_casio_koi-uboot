@@ -501,6 +501,7 @@ int fastboot_tx_status(const char *buffer, unsigned int buffer_size, const u32 n
 	{
 		while(fboot_response_flag)
 			fastboot_poll();
+		mdelay(10);
 	}
 	return 1;
 }
