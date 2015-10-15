@@ -495,4 +495,7 @@
 /* generate bootloader.img */
 #define CONFIG_INTEGRATED_IMG
 
+/* version-bootloader */
+#define VERSION_BOOTLOADER "KOI006"
+
 #endif	/* __CONFIG_H */

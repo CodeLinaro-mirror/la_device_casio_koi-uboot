@@ -967,7 +967,15 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			if (is_all || !strcmp(cmdbuf + 7, "version-bootloader"))
 			{
 				if (is_all)
-					sprintf(response, "INFOversion-bootloader: " U_BOOT_VERSION);
+					sprintf(response, "INFOversion-bootloader: " VERSION_BOOTLOADER);
+				else
+					sprintf(response, "INFO" VERSION_BOOTLOADER);
+				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+			}
+			if (is_all || !strcmp(cmdbuf + 7, "version-uboot"))
+			{
+				if (is_all)
+					sprintf(response, "INFOversion-uboot: " U_BOOT_VERSION);
 				else
 					sprintf(response, "INFO" U_BOOT_VERSION);
 				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
