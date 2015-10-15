@@ -520,6 +520,19 @@ static void get_bootarg_from_info_partition(char *buf)
 	}
 }
 
+static void get_bootarg_from_boot_partition(char *buf)
+{
+	struct fastboot_boot_img_hdr *fb_hdr = (struct fastboot_boot_img_hdr *)0x48000000;
+
+	run_command(CONFIG_READ_BOOT_HEADER_CMD, 0);
+
+	if (strlen((char *)&fb_hdr->cmdline[0]) &&
+		strstr((char *)&fb_hdr->cmdline[0], "=")) {
+		strcat(buf, " ");
+		strncat(buf, (char *)&fb_hdr->cmdline[0], strlen((char *)&fb_hdr->cmdline[0]));
+	}
+}
+
 void check_update_bootloader(void)
 {
 	unsigned long start, count;
@@ -575,11 +588,8 @@ int board_late_init(void)
 	else
 		reason = "undefined";
 
-	strcat(buf, " androidboot.mode=");
-	strcat(buf, reason);
-	strcat(buf, " ");
+	sprintf(buf, " androidboot.mode=%s ", reason);
 	strcat(buf, CONFIG_BOOTARGS);
-	setenv("bootargs", buf);
 
 #if defined(CONFIG_EMERGENCY_MODE) || defined(CONFIG_FASTBOOT_MODE)
 	pressed_key = check_key();
@@ -659,6 +669,7 @@ int board_late_init(void)
 		printf("Creating gpt partitions!!\n");
 	} else {
 		get_bootarg_from_info_partition(buf);
+		get_bootarg_from_boot_partition(buf);
 		setenv("bootargs", buf);
 	}
 
