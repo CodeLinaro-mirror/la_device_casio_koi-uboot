@@ -311,7 +311,6 @@
 		"fastboot"
 
 /* Configuration for factory reset mode */
-#define CONFIG_FACTORY_RESET_MODE		0xf
 #define CONFIG_FACTORY_RESET_BOOTCOMMAND		\
                 "ext3format mmc 0:3;ext3format mmc 0:4;"		\
 		"movi read kernel 0 40008000;"				\
@@ -398,9 +397,6 @@
 /* Fastboot Mode */
 #define CONFIG_FASTBOOT_MODE
 
-/*   RAMDUMP MODE */
-#define CONFIG_RAMDUMP_MODE		0xD
-
 /* Boot configuration */
 #define BOOT_ONENAND		0x1
 #define BOOT_NAND		0x40000
@@ -440,7 +436,6 @@
 
 #define CONFIG_READ_BOOT_PARTITION_CMD "mmc read 0 0x48000000 0x71bd10 0xefff"
 #define CONFIG_READ_BOOT_HEADER_CMD "mmc read 0 0x48000000 0x71bd10 0x4"
-#define CONFIG_UPDATE_RESET_MODE		0x6
 #endif
 
 #define CONFIG_LOCKING
@@ -491,6 +486,12 @@
 #define ISP_ARM_WDTRESET	(1 << 25)
 #define SYS_WDTRESET		(1 << 20)
 #define PINRESET		(1 << 16)
+
+/* INFORM4 assignment */
+#define CONFIG_FACTORY_RESET_MODE		0xf
+#define CONFIG_UPDATE_RESET_MODE		0x6
+#define CONFIG_RAMDUMP_MODE				0xD
+#define CONFIG_INFORM_PANIC				0xa
 
 /* generate bootloader.img */
 #define CONFIG_INTEGRATED_IMG

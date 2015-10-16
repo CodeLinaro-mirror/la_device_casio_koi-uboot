@@ -579,16 +579,18 @@ int board_late_init(void)
 
 	memset(buf,0,sizeof(buf));
 
-	if(rst_stat & WRESET)
-		reason = "watchdog_reset";
+	if(rst_stat & SYS_WDTRESET)
+		reason = "watchdog";
+	else if(readl(&pmu->inform4) == CONFIG_INFORM_PANIC)
+		reason = "kernel_panic";
 	else if(rst_stat & SWRESET)
-		reason = "sw_reset";
+		reason = "reboot";
 	else if(rst_stat & PINRESET)
 		reason = "pin_reset";
 	else
 		reason = "undefined";
 
-	sprintf(buf, " androidboot.mode=%s ", reason);
+	sprintf(buf, " androidboot.bootreason=%s ", reason);
 	strcat(buf, CONFIG_BOOTARGS);
 
 #if defined(CONFIG_EMERGENCY_MODE) || defined(CONFIG_FASTBOOT_MODE)
