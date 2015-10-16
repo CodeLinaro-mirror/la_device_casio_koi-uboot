@@ -566,18 +566,20 @@ void check_update_bootloader(void)
 	}
 }
 
+static char tmp_buf[512];
+
 int board_late_init(void)
 {
 	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;
 	uint rst_stat;
 	unsigned int pressed_key = ~0;
 	unsigned om_status = readl(&pmu->om_stat) & 0x3f;
-	char buf[256],*reason;
+	char *reason;
 
 	rst_stat = readl(&pmu->rst_stat);
 	printf("rst_stat : 0x%x\n", rst_stat);
 
-	memset(buf,0,sizeof(buf));
+	memset(tmp_buf,0,sizeof(tmp_buf));
 
 	if(rst_stat & SYS_WDTRESET)
 		reason = "watchdog";
@@ -590,8 +592,8 @@ int board_late_init(void)
 	else
 		reason = "undefined";
 
-	sprintf(buf, " androidboot.bootreason=%s ", reason);
-	strcat(buf, CONFIG_BOOTARGS);
+	sprintf(tmp_buf, " androidboot.bootreason=%s ", reason);
+	strcat(tmp_buf, CONFIG_BOOTARGS);
 
 #if defined(CONFIG_EMERGENCY_MODE) || defined(CONFIG_FASTBOOT_MODE)
 	pressed_key = check_key();
@@ -670,9 +672,9 @@ int board_late_init(void)
 		run_command("run make_gpt_part",0);
 		printf("Creating gpt partitions!!\n");
 	} else {
-		get_bootarg_from_info_partition(buf);
-		get_bootarg_from_boot_partition(buf);
-		setenv("bootargs", buf);
+		get_bootarg_from_info_partition(tmp_buf);
+		get_bootarg_from_boot_partition(tmp_buf);
+		setenv("bootargs", tmp_buf);
 	}
 
 	if (find_gpt_part_name("recovery") == 0 || find_gpt_part_name("info") == 0) {
