@@ -1,9 +1,9 @@
-/* Header file for sharp display driver */
+/* Do not include this file except shrp_mipi_lcd.c */
 
-#ifndef _SHARP_MIPI_LCD_H
-#define _SHARP_MIPI_LCD_H
+#ifndef _SHARP_MIPI_LCD_COMMANDS_H
+#define _SHARP_MIPI_LCD_COMMANDS_H
 
-static const unsigned char SHARP_PWRON_CMDS1[][2] = {
+const unsigned char SHARP_PWRON_CMDS1[][2] = {
 	{0XD2, 0X0E},
 	{0XD3, 0X0E},
 	{0XD4, 0X0E},
@@ -127,7 +127,7 @@ static const unsigned char SHARP_PWRON_CMDS1[][2] = {
 	{0XE5, 0X02},
 	{0XFF, 0X20}};
 
-static const unsigned char SHARP_PWRON_CMDS2[][2] = {
+const unsigned char SHARP_PWRON_CMDS2[][2] = {
 	{0X07, 0X44},
 	{0X02, 0X33},
 	{0X04, 0X40},
@@ -287,7 +287,7 @@ static const unsigned char SHARP_PWRON_CMDS2[][2] = {
 	{0XFA, 0x89},
 	{0XFF, 0X21}};
 
-static const unsigned char SHARP_PWRON_CMDS3[][2] = {
+const unsigned char SHARP_PWRON_CMDS3[][2] = {
 	{0X00, 0x01},
 	{0X01, 0x9F},
 	{0X02, 0x01},
@@ -518,4 +518,4 @@ static const unsigned char SHARP_PWRON_CMDS3[][2] = {
 	{0XEA, 0xFE},
 	{0XFF, 0XE0}};
 
-#endif /* _SHARP_MIPI_LCD_H */
+#endif /* _SHARP_MIPI_LCD_COMMANDS_H */
