@@ -5,6 +5,7 @@
 
 #include "exynos_mipi_dsi_lowlevel.h"
 #include "exynos_mipi_dsi_common.h"
+#include "sharp_mipi_lcd.h"
 #include "sharp_mipi_lcd_commands.h"
 
 static void sharp_power_sequence_on(struct mipi_dsim_device *dsim)
@@ -67,6 +68,15 @@ static void sharp_power_sequence_on(struct mipi_dsim_device *dsim)
 	ops->cmd_write(dsim, MIPI_DSI_DCS_SHORT_WRITE, 
 			PWRON_CMD_09[0], PWRON_CMD_09[1]);
 	mdelay(130);
+}
+
+void sharp_mipi_power_sequence_off(struct mipi_dsim_device *dsim)
+{
+	struct mipi_dsim_master_ops *ops = dsim->master_ops;
+
+	ops->cmd_write(dsim, MIPI_DSI_DCS_SHORT_WRITE, 0x28, 0x00);
+	ops->cmd_write(dsim, MIPI_DSI_DCS_SHORT_WRITE, 0x10, 0x00);
+	mdelay(110);
 }
 
 static int sharp_mipi_lcd_panel_set(struct mipi_dsim_device *dsim)

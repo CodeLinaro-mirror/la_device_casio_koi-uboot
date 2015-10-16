@@ -108,8 +108,8 @@ void Backlight_Turnoff(void)
 
 void Display_Turnoff(void)
 {
-	LCD_Stop();
 	Backlight_Turnoff();
+	LCD_Stop();
 	LCD_turnoff();
 
 	printf("Turn off Display\n");

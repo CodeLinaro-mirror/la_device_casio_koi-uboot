@@ -31,6 +31,9 @@
 
 #include "exynos_mipi_dsi_lowlevel.h"
 #include "exynos_mipi_dsi_common.h"
+#if defined(CONFIG_SHARP_LCD)
+#include "sharp_mipi_lcd.h"
+#endif
 
 #define master_to_driver(a)	(a->dsim_lcd_drv)
 #define master_to_device(a)	(a->dsim_lcd_dev)
@@ -245,6 +248,7 @@ int exynos_mipi_dsi_init(void)
 void exynos_mipi_dsi_stop(void)
 {
 	struct mipi_dsim_device *dsim;
+	struct mipi_dsim_config *dsim_config;
 
 	dsim = kzalloc(sizeof(struct mipi_dsim_device), GFP_KERNEL);
 	if (!dsim) {
@@ -252,6 +256,20 @@ void exynos_mipi_dsi_stop(void)
 		return -EFAULT;
 	}
 
+	/* get mipi_dsim_config. */
+	dsim_config = dsim_pd->dsim_config;
+	if (dsim_config == NULL) {
+		debug("failed to get dsim config data.\n");
+		return -EFAULT;
+	}
+
+	dsim->pd = dsim_pd;
+	dsim->dsim_config = dsim_config;
+	dsim->master_ops = &master_ops;
+
+#if defined(CONFIG_SHARP_LCD)
+	sharp_mipi_power_sequence_off(dsim);
+#endif
 	exynos_mipi_dsi_sw_reset(dsim);
 	exynos_mipi_dsi_enable_hs_clock(dsim, 0);
 	exynos_mipi_dsi_enable_byte_clock(dsim, 0);
