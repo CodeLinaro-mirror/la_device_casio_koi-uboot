@@ -174,6 +174,8 @@ static int static_pcount = -1;
 extern fastboot_ptentry *ptable_default;
 extern unsigned int ptable_default_size;
 
+static unsigned int fastboot_continue_autoboot;
+
 static void set_env(char *var, char *val)
 {
 	char *setenv[4]  = { "setenv", NULL, NULL, NULL, };
@@ -1743,6 +1745,12 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			goto send_tx_status;
 		}
 
+		if (memcmp(cmdbuf, "continue", 8) == 0)
+		{
+			fastboot_continue_autoboot = 1;
+			sprintf(response, "OKAY");
+			goto send_tx_status;
+		}
 		/* verify */
 		/* continue */
 		/* powerdown */
@@ -2562,6 +2570,14 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 				{
 					printf("Fastboot ended by user\n");
 					continue_from_disconnect = 0;
+					break;
+				}
+
+				if (fastboot_continue_autoboot)
+				{
+					printf("Continuing with autoboot\n");
+					continue_from_disconnect = 0;
+					fastboot_continue_autoboot = 0;
 					break;
 				}
 
