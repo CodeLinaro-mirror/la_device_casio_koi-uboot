@@ -4,7 +4,7 @@
 #include <arpa/inet.h>
 
 #define FASTBOOT_BOOT_MAGIC_SIZE 8
-#define FASTBOOT_BOOTLDR_IMG_NUM 2
+#define FASTBOOT_BOOTLDR_IMG_NUM 3
 
 #define FASTBOOT_BOOTLOADER_MAGIC "BOOTLDR!"
 
@@ -21,8 +21,18 @@ struct fastboot_bootldr_img_hdr {
 };
 
 #define START_OFFSET 0x100
-const char *fname[] = {"u-boot.bin", "spl/koi-spl.bin"};
-const char *pname[] = {"bootloader", "bl2"};
+
+struct {
+	const char *fname;	// file name
+	const char *pname;	// partition name
+} image[FASTBOOT_BOOTLDR_IMG_NUM] = {
+	{"u-boot.bin", "bootloader"},
+	{"spl/koi-spl.bin", "bl2"},
+	{"../../../vendor/casio/koi/prebuilts/bootlogo.bmp", "bootlogo"}
+};
+
+
+
 
 struct fastboot_bootldr_img_hdr hdr;
 unsigned int readbuf[8192/4];
@@ -39,9 +49,9 @@ int main(int argc, char *argv[])
 	hdr.image_num = FASTBOOT_BOOTLDR_IMG_NUM;
 
 	for (i = 0; i < FASTBOOT_BOOTLDR_IMG_NUM; i++) {
-		fpi = fopen(fname[i], "r");
+		fpi = fopen(image[i].fname, "r");
 		if (fpi == NULL) {
-			printf("%s not found\n", fname[i]);
+			printf("%s not found\n", image[i].fname);
 			return -1;
 		}
 		fseek(fpi, 0, SEEK_END);
@@ -52,14 +62,14 @@ int main(int argc, char *argv[])
 		sta += hdr.img_info[i].size;
 	//	sta += 0x20;
 	//	sta &= ~0x10;
-		strcpy(hdr.img_info[i].name, pname[i]);
+		strcpy(hdr.img_info[i].name, image[i].pname);
 	}
 
 	fpo = fopen("bootloader.img", "w");
 	fwrite(&hdr, 1, sizeof(hdr), fpo);
 	
 	for (i = 0; i < FASTBOOT_BOOTLDR_IMG_NUM; i++) {
-		fpi = fopen(fname[i], "r");
+		fpi = fopen(image[i].fname, "r");
 		sz = hdr.img_info[i].size;
 		printf("[%d]: start = %d, size = %d\n", i, 
 			hdr.img_info[i].start, hdr.img_info[i].size);
