@@ -593,6 +593,7 @@ int board_late_init(void)
 		reason = "undefined";
 
 	sprintf(tmp_buf, " androidboot.bootreason=%s ", reason);
+	sprintf(tmp_buf, " androidboot.bootloader=%s ", VERSION_BOOTLOADER);
 	strcat(tmp_buf, CONFIG_BOOTARGS);
 
 #if defined(CONFIG_EMERGENCY_MODE) || defined(CONFIG_FASTBOOT_MODE)
