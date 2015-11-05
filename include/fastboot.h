@@ -338,6 +338,7 @@ extern int fastboot_flash_write(fastboot_ptentry *ptn, unsigned extra_per_page,
 				const void *data, unsigned bytes);
 
 extern void write_from_image(unsigned char *buffer, int flag);
+extern int write_bootloader_img(unsigned char *buffer);
 #else
 
 /* Stubs for when CONFIG_FASTBOOT is not defined */
