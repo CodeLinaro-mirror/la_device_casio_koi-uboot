@@ -216,7 +216,16 @@ int board_mmc_init(bd_t *bis)
 		debug("MSHC0 not configured\n");
 		return err;
 	}
-
+#ifdef CONFIG_AUTO_FW_WRITE
+#ifdef USE_MMC0
+	set_mmc_clk(PERIPH_ID_SDMMC0, 0);
+	err = s5p_mmc_init(PERIPH_ID_SDMMC0, 8);
+#endif
+#ifdef USE_MMC2
+	set_mmc_clk(PERIPH_ID_SDMMC2, 0);
+	err = s5p_mmc_init(PERIPH_ID_SDMMC2, 4);
+#endif
+#else
 	if (OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
 #ifdef USE_MMC0
 		set_mmc_clk(PERIPH_ID_SDMMC0, 0);
@@ -237,7 +246,7 @@ int board_mmc_init(bd_t *bis)
 		err = s5p_mmc_init(PERIPH_ID_SDMMC0, 8);
 #endif
 	}
-
+#endif
 	return err;
 }
 #endif
@@ -665,6 +674,18 @@ int board_late_init(void)
 #endif
 
 #ifdef CONFIG_EFI_PARTITION
+	if (OmPin == BOOT_MMCSD) {
+	#ifdef CONFIG_AUTO_FW_WRITE
+		printf("Start FW writing.\n");
+		run_command("env default -f",0);
+		run_command("run make_gpt_part",0);
+		AutoFirmwareUpdate();
+		run_command("poweroff", 0);
+		while(1);
+	#else
+		printf("boot mode is SDMMC, skip GPT partitioning\n");
+	#endif
+	} else {
 	if(find_gpt_part_name("recovery") != 0 || find_gpt_part_name("boot") != 0
 		|| find_gpt_part_name("info") != 0
 		|| find_gpt_part_name("bootloader") != 0)
@@ -705,6 +726,7 @@ int board_late_init(void)
 			run_command("run make_gpt_part",0);
 			printf("Re-Creating gpt partitions!!\n");
 		}
+	}
 	}
 #endif
 

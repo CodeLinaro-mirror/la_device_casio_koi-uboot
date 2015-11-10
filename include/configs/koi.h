@@ -172,6 +172,7 @@
 #define CONFIG_CMD_ELF
 #define CONFIG_CMD_MMC
 #define CONFIG_CMD_EXT2
+#define CONFIG_CMD_FAT
 
 #define CONFIG_CMD_MOVI
 #define CONFIG_CMD_MOVINAND
@@ -495,5 +496,7 @@
 
 /* version-bootloader */
 #define VERSION_BOOTLOADER "KOI006"
+
+#define CONFIG_AUTO_FW_WRITE
 
 #endif	/* __CONFIG_H */
