@@ -74,8 +74,8 @@ unsigned int ptable_default_size = sizeof(ptable_default);
 					writel(BIT_ALLMSK, (S5P_OTG_GINTSTS)); \
 				} while (0)
 
-#define VENDOR_ID 	0x18D1 
-#define PRODUCT_ID	0x0002
+#define VENDOR_ID 	0x07CF
+#define PRODUCT_ID	0x7900
 #define FB_PKT_SZ	64 // full-speed mode
 #define OK	0
 #define ERROR	-1
