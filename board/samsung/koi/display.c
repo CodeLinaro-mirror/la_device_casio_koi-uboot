@@ -150,7 +150,7 @@ DECLARE_GLOBAL_DATA_PTR;
 #define DSIM_PLL_OUT_DIV DSIM_PLL_OUT_DIV8
 #define DSIM_BURST_MODE	DSIM_BURST
 #define DSIM_P  6
-#define DSIM_M  180
+#define DSIM_M  84
 #define DSIM_S  1
 #define DSIM_ESC_CLK	20 * 1000000 /* escape clk : 20MHz */
 
