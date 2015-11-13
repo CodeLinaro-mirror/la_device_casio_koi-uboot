@@ -284,18 +284,6 @@ void pmic_enable_low_jitter(void)
 	IIC0_EWrite(S2MPS14_WR_ADDR, RTC_BUF, rtc_buf);
 }
 
-void pmic_enable_peric_dev(void)
-{
-	unsigned char ldo_ctrl;
-
-	IIC0_ESetport();
-
-	/* enable LDO23 : VCC_1.8V_PERI */
-	IIC0_ERead(S2MPS14_WR_ADDR, 0x39, &ldo_ctrl);
-	ldo_ctrl |= (1 << 6);
-	IIC0_EWrite(S2MPS14_WR_ADDR, 0x39, ldo_ctrl);
-}
-
 int get_boot_cause(void)
 {
 	unsigned int temp = SW_RST_STAT_REG;
