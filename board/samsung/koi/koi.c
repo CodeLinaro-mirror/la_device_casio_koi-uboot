@@ -549,7 +549,6 @@ void check_update_bootloader(void)
 	int dev_num = 0;
 	char startstr[20];
 	char arg[50];
-	char tmp = "00";
 
 	get_boot_part_info(dev_num, 8, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
@@ -561,9 +560,7 @@ void check_update_bootloader(void)
 	strcat(arg, "0x400");
 	run_command(arg, 0);
 
-	if (strncmp(&tmp, (char *)0x48000000, 2) == 0) {
-		printf("Can't see any bootloader");
-	} else if (memcmp(FASTBOOT_BOOTLOADER_MAGIC, (char *)0x48000000, 8) == 0) {
+	if (memcmp(FASTBOOT_BOOTLOADER_MAGIC, (char *)0x48000000, 8) == 0) {
 		write_bootloader_img((unsigned char *)0x48000000);
 		/* zero-out the first byte of bootloader partition */
 		memset((void *)0x48000000, 0, 4);
