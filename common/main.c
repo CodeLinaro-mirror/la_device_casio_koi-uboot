@@ -396,19 +396,6 @@ void main_loop (void)
 	pmic_enable_low_jitter();
 #endif
 
-{
-	char *s;
-	if( (s = getenv ("bootcmd")) != NULL) {
-		printf("%s bootcmd: %s\n", __func__, s);
-		if(!strcmp( CONFIG_BOOTCOMMAND, s)) {
-			printf("%s bootcmd is default\n", __func__);
-#if defined(CONFIG_BQ24160_POWER)
-			run_command("charger", 0);
-#endif
-		}
-	}
-}
-
 #if defined(CONFIG_BOOTDELAY) && (CONFIG_BOOTDELAY >= 0)
 	s = getenv ("bootdelay");
 	bootdelay = s ? (int)simple_strtol(s, NULL, 10) : CONFIG_BOOTDELAY;
@@ -436,9 +423,6 @@ void main_loop (void)
 	}
 	else
 #endif /* CONFIG_BOOTCOUNT_LIMIT */
-	s = getenv ("bootcmd");
-
-	debug ("### main_loop: bootcmd=\"%s\"\n", s ? s : "<UNDEFINED>");
 
 	if (bootdelay >= 0 && s && !abortboot (bootdelay)) {
 #ifdef CONFIG_USE_LCD // display turnoff
@@ -450,7 +434,7 @@ void main_loop (void)
 		int prev = disable_ctrlc(1);	/* disable Control C checking */
 # endif
 
-		run_command(s, 0);
+		boot_kernel(0);
 
 # ifdef CONFIG_AUTOBOOT_KEYED
 		disable_ctrlc(prev);	/* restore Control C checking */

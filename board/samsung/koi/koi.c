@@ -529,17 +529,33 @@ static void get_bootarg_from_info_partition(char *buf)
 	}
 }
 
+static unsigned int mkbootimg_hdr[CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE/4];
+
 static void get_bootarg_from_boot_partition(char *buf)
 {
-	struct fastboot_boot_img_hdr *fb_hdr = (struct fastboot_boot_img_hdr *)0x48000000;
-
-	run_command(CONFIG_READ_BOOT_HEADER_CMD, 0);
+	struct fastboot_boot_img_hdr *fb_hdr = (struct fastboot_boot_img_hdr *)mkbootimg_hdr;
 
 	if (strlen((char *)&fb_hdr->cmdline[0]) &&
 		strstr((char *)&fb_hdr->cmdline[0], "=")) {
 		strcat(buf, " ");
 		strncat(buf, (char *)&fb_hdr->cmdline[0], strlen((char *)&fb_hdr->cmdline[0]));
 	}
+}
+
+static void rw_img_hdr(int recovery, char *rw)
+{
+	char arg[50];
+	char str[20];
+	int partition_blk;
+
+	sprintf(arg, "mmc %s 0 0x%x ", rw, mkbootimg_hdr);
+	if (recovery)
+		partition_blk = CONFIG_RECOVERY_PARTITION_BLK;
+	else
+		partition_blk = CONFIG_BOOT_PARTITION_BLK;
+	sprintf(str, "0x%x 0x4", partition_blk);
+	strcat(arg, str);
+	run_command(arg, 0);
 }
 
 void check_update_bootloader(void)
@@ -572,6 +588,88 @@ void check_update_bootloader(void)
 	}
 }
 
+static int rw_raw_kernel(int recovery, unsigned char *buffer, char *rw)
+{
+	struct fastboot_boot_img_hdr *fb_hdr = (struct fastboot_boot_img_hdr *)mkbootimg_hdr;
+	char arg[50];
+	unsigned int addr, partition_blk, kernel_blknum;
+
+	if (recovery)
+		partition_blk = CONFIG_RECOVERY_PARTITION_BLK;
+	else
+		partition_blk = CONFIG_BOOT_PARTITION_BLK;
+	partition_blk += 4;
+	if (buffer)
+		addr = (unsigned int)buffer;
+	else
+		addr = CONFIG_KERNEL_BASE_RAM_ADDR;
+	kernel_blknum = (fb_hdr->kernel_size + CFG_FASTBOOT_SDMMC_BLOCKSIZE - 1) 
+					/ CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	sprintf(arg, "mmc %s 0 0x%x 0x%x 0x%x", rw, addr, partition_blk, kernel_blknum);
+	return(run_command(arg, 0));
+}
+
+static int rw_raw_ramdisk(int recovery, unsigned char *buffer, char *rw)
+{
+	struct fastboot_boot_img_hdr *fb_hdr = (struct fastboot_boot_img_hdr *)mkbootimg_hdr;
+	char arg[50];
+	unsigned int addr, partition_blk, ramdisk_offset, ramdisk_blknum;
+
+	if (recovery)
+		partition_blk = CONFIG_RECOVERY_PARTITION_BLK;
+	else
+		partition_blk = CONFIG_BOOT_PARTITION_BLK;
+	partition_blk += 4;
+	ramdisk_offset = ((fb_hdr->kernel_size + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE - 1) 
+					/ CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE);
+	partition_blk += ramdisk_offset * 4;
+	if (buffer)
+		addr = (unsigned int)buffer;
+	else
+		addr = CONFIG_RAMDISK_BASE_RAM_ADDR;
+
+	ramdisk_blknum = (fb_hdr->ramdisk_size + CFG_FASTBOOT_SDMMC_BLOCKSIZE - 1) 
+						/ CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	sprintf(arg, "mmc %s 0 0x%x 0x%x 0x%x", rw, addr, partition_blk, ramdisk_blknum);
+	return(run_command(arg, 0));
+}
+
+void boot_kernel(int recovery)
+{
+	struct fastboot_boot_img_hdr *fb_hdr = (struct fastboot_boot_img_hdr *)mkbootimg_hdr;
+	char ramdisk_size[32];
+	
+	rw_raw_kernel(recovery, NULL, "read");
+	rw_raw_ramdisk(recovery, NULL, "read");
+	sprintf(ramdisk_size, "0x%x", fb_hdr->ramdisk_size);
+	setenv("rootfslen", ramdisk_size);
+	run_command(CONFIG_KERNEL_BOOT_CMD, 0);
+}
+
+int write_raw_ramdisk(unsigned char *buffer, unsigned size)
+{
+	struct fastboot_boot_img_hdr *fb_hdr = (struct fastboot_boot_img_hdr *)mkbootimg_hdr;
+	int ret;
+	
+	fb_hdr->ramdisk_size = size;
+	rw_img_hdr(0, "write");
+	ret = rw_raw_ramdisk(0, buffer, "write");
+	return ret;
+}
+
+int write_raw_kernel(unsigned char *buffer, unsigned size)
+{
+	struct fastboot_boot_img_hdr *fb_hdr = 	(struct fastboot_boot_img_hdr *)mkbootimg_hdr;
+	int ret;
+	
+	rw_raw_ramdisk(0, CONFIG_WORK_RAM_ADDR, "read");
+	fb_hdr->kernel_size = size;
+	rw_img_hdr(0, "write");
+	ret = rw_raw_kernel(0, buffer, "write");
+	rw_raw_ramdisk(0, CONFIG_WORK_RAM_ADDR, "write");
+	return ret;
+}
+
 static char tmp_buf[512];
 
 int board_late_init(void)
@@ -581,6 +679,7 @@ int board_late_init(void)
 	unsigned int pressed_key = ~0;
 	unsigned om_status = readl(&pmu->om_stat) & 0x3f;
 	char *reason;
+	int mode;
 
 	rst_stat = readl(&pmu->rst_stat);
 	printf("rst_stat : 0x%x\n", rst_stat);
@@ -670,6 +769,8 @@ int board_late_init(void)
 #endif
 #endif
 
+	mode = readl(&pmu->inform4);
+
 #ifdef CONFIG_EFI_PARTITION
 	if (OmPin == BOOT_MMCSD) {
 	#ifdef CONFIG_AUTO_FW_WRITE
@@ -691,6 +792,7 @@ int board_late_init(void)
 		run_command("run make_gpt_part",0);
 		printf("Creating gpt partitions!!\n");
 	} else {
+		rw_img_hdr(mode==CONFIG_FACTORY_RESET_MODE ? 1:0, "read");
 		get_bootarg_from_info_partition(tmp_buf);
 		get_bootarg_from_boot_partition(tmp_buf);
 		setenv("bootargs", tmp_buf);
@@ -727,24 +829,13 @@ int board_late_init(void)
 	}
 #endif
 
-	if ((readl(&pmu->inform4)) == CONFIG_FACTORY_RESET_MODE) {
-
+	if (mode == CONFIG_FACTORY_RESET_MODE) {
 		writel(CONFIG_UPDATE_RESET_MODE, &pmu->inform4);
-
-		run_command(CONFIG_READ_RECOVERY_PARTITION_CMD, 0);
-		boot_recovery_mode_from_image((unsigned char*)CONFIG_RECOVERY_RAM_ADDR);
-
-		run_command(CONFIG_RECOVERY_BOOT_CMD, 0);
-
-
+		boot_kernel(1);
 	}
 
-	if ((readl(&pmu->inform4)) == CONFIG_UPDATE_RESET_MODE) {
+	if (mode == CONFIG_UPDATE_RESET_MODE) {
 		writel(0x0, &pmu->inform4);
-
-		run_command(CONFIG_READ_BOOT_PARTITION_CMD, 0);
-		write_from_image((unsigned char *) CONFIG_RECOVERY_RAM_ADDR, 0);
-
 		/* check if we need to update the bootloader as well */
 		check_update_bootloader();
 
@@ -753,7 +844,7 @@ int board_late_init(void)
 
 
 
-	if((readl(&pmu->inform4)) == CONFIG_FASTBOOT_MODE) {
+	if(mode == CONFIG_FASTBOOT_MODE) {
 		writel(0x0, &pmu->inform4);
 		printf("Download Mode \n");
 #ifdef CONFIG_CMD_LCD

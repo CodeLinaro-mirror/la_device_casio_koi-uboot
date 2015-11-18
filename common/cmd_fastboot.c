@@ -132,6 +132,8 @@ int do_mmcops(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[]);
 int do_mmcops_secure(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[]);
 int get_boot_part_info(int dev_num, int part_num, int *start, int *count, unsigned char *pid);
 struct mmc *find_mmc_device(int dev_num);
+int write_raw_ramdisk(unsigned char *buffer, unsigned size);
+int write_raw_kernel(unsigned char *buffer, unsigned size);
 #endif
 
 #ifdef CONFIG_USE_LCD
@@ -1625,14 +1627,16 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			{
 				write_bootloader_img(interface.transfer_buffer);
 			}
+			else if (!strcmp("kernel", cmdbuf + 6)) {
+				if (write_raw_kernel(interface.transfer_buffer, download_bytes)==0)
+					sprintf(response, "OKAY");
+			}
+			else if (!strcmp("ramdisk", cmdbuf + 6)) {
+				if (write_raw_ramdisk(interface.transfer_buffer, download_bytes)==0)
+					sprintf(response, "OKAY");
+			}
 			else
 			{
-			/* Special case: boot.img */
-			if (!strcmp("boot", cmdbuf + 6))
-			{
-				write_from_image(interface.transfer_buffer, 1);
-			}
-
 			ptn = fastboot_flash_find_ptn(cmdbuf + 6);
 			if (ptn == NULL)
 			{
@@ -2337,108 +2341,6 @@ finish:
 	return ret;
 
 }
-void write_from_image(unsigned char *buffer, int flag)
-{
-	int pageoffset_ramdisk;
-	struct fastboot_ptentry *ptn;
-	struct fastboot_boot_img_hdr tmp;
-	struct fastboot_boot_img_hdr *fb_hdr = 	(struct fastboot_boot_img_hdr *) buffer;
-	image_header_t *hdr = (image_header_t *) &buffer[CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE];
-	int ret = 1;
-
-	printf("Kernel size: %08x\n", fb_hdr->kernel_size);
-	printf("Ramdisk size: %08x\n", fb_hdr->ramdisk_size);
-
-	if(!flag)
-	{
-#if defined(CFG_FASTBOOT_SDMMCBSP)
-		set_partition_table_sdmmc();
-#else
-		set_partition_table();
-#endif
-	}
-
-	ptn = fastboot_flash_find_ptn("kernel");
-
-	if(ptn == NULL)
-		printf("kernel: can't find partition number!\n");
-
-	if (ptn->length && fb_hdr->kernel_size > ptn->length)
-	{
-		printf("FAIL image too large for partition");
-	}
-
-	if (OmPin == BOOT_ONENAND) {
-#if defined(CFG_FASTBOOT_ONENANDBSP)
-		ret = write_to_ptn(ptn,	(unsigned int)buffer + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE,
-						fb_hdr->kernel_size);
-#endif
-	} else if (OmPin == BOOT_MMCSD) {
-		ret = write_to_ptn_sdmmc(ptn, (unsigned int)buffer + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE,
-						fb_hdr->kernel_size);
-	} else if (OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
-		ret = write_to_ptn_sdmmc(ptn, (unsigned int)buffer + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE, fb_hdr->kernel_size);
-	}
-
-	pageoffset_ramdisk = 1 + (fb_hdr->kernel_size + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE - 1)
-					/ CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE;
-
-	ptn = fastboot_flash_find_ptn("ramdisk");
-
-	if(ptn == NULL)
-		printf("ramdisk: can't find partition number!\n");
-
-	if (ptn->length && fb_hdr->ramdisk_size > ptn->length)
-	{
-		printf("FAIL image too large for partition");
-	}
-
-	if (OmPin == BOOT_ONENAND) {
-#if defined(CFG_FASTBOOT_ONENANDBSP)
-		ret |= write_to_ptn(ptn, (unsigned int)buffer +
-		(pageoffset_ramdisk * CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE),fb_hdr->ramdisk_size);
-#endif
-	} else if (OmPin == BOOT_MMCSD) {
-		ret |= write_to_ptn_sdmmc(ptn,
-		(unsigned int)buffer + (pageoffset_ramdisk *
-			CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE), fb_hdr->ramdisk_size);
-	} else if (OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
-		ret |= write_to_ptn_sdmmc(ptn,
-		(unsigned int)buffer + (pageoffset_ramdisk *
-			CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE), fb_hdr->ramdisk_size);
-	}
-
-	if (ret)
-	{
-		printf("flashing '%s' failed\n", "kernel+ramdisk");
-	} else {
-		printf("partition '%s' flashed\n", "kernel+ramdisk");
-	}
-
-}
-
-void boot_recovery_mode_from_image(unsigned char *buffer)
-{
-	int ramdisk_offset = 0;
-	char ramdisk_size[32];
-	struct fastboot_boot_img_hdr *fb_hdr = 	(struct fastboot_boot_img_hdr *) buffer;
-	image_header_t *hdr = (image_header_t *) &buffer[CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE];
-
-	memcpy((void *)CFG_FASTBOOT_ADDR_KERNEL, buffer +
-			CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE, fb_hdr->kernel_size);
-
-	ramdisk_offset = 1 + ((fb_hdr->kernel_size + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE - 1) / CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE);
-
-	memcpy((void *)CFG_FASTBOOT_ADDR_RAMDISK,
-			(void *)buffer + (ramdisk_offset * CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE),	fb_hdr->ramdisk_size);
-
-	sprintf(ramdisk_size, "0x%x", fb_hdr->ramdisk_size);
-	setenv("rootfslen", ramdisk_size);
-
-	printf("Starting Recovery!!\n");
-
-}
-
 
 
 int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
@@ -2915,7 +2817,6 @@ void AutoFirmwareUpdate(void)
 	file_size = getenv_ulong("filesize", 16, 0);
 	if (file_size) {
 		printf("boot size = %ld\n", file_size);
-		write_from_image((unsigned char *)0x40000000, 1);
 		ptn = fastboot_flash_find_ptn("boot");
 		write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 	}
