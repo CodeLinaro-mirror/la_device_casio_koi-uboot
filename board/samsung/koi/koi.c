@@ -38,18 +38,18 @@
 #define DEBOUNCE_DELAY	10000
 #define OM_1stSDMMC_2ndUSB	0x2
 
-/* these are in number of blocks */
-#define RECOVERY_PART_START	CONFIG_GPT_RECOVERY_START / 512
-/* all these sizes are in MiB */
-#define RECOVERY_PART_SIZE	CONFIG_GPT_RECOVERY_SIZE * 1024 * 2
-#define SYSTEM_PART_SIZE	CONFIG_GPT_SYSTEM_SIZE * 1024 * 2
-#define USERDATA_PART_SIZE	CONFIG_GPT_USERDATA_SIZE * 1024 * 2
-#define CACHE_PART_SIZE		CONFIG_GPT_CACHE_SIZE * 1024 * 2
-#define BOOT_PART_SIZE		CONFIG_GPT_BOOT_SIZE * 1024 * 2
-/* this size is in KiB */
-#define BOOTLOADER_PART_SIZE CONFIG_GPT_BOOTLOADER_SIZE * 2
-
 #define MAX_GPT_PART		8
+
+static unsigned long part_blknum[MAX_GPT_PART] = {
+	CONFIG_GPT_RECOVERY_BLKNUM,
+	CONFIG_GPT_SYSTEM_BLKNUM,
+	CONFIG_GPT_USERDATA_BLKNUM,
+	CONFIG_GPT_CACHE_BLKNUM,
+	CONFIG_GPT_MISC_BLKNUM,
+	CONFIG_GPT_BOOT_BLKNUM,
+	CONFIG_GPT_INFO_BLKNUM,
+	CONFIG_GPT_BOOTLOADER_BLKNUM
+};
 
 #define	DEV_NUM 0
 
@@ -466,7 +466,7 @@ static void set_dieid(char *buf)
 	setenv("dieid#", &dieid);
 }
 
-static void get_bootarg_from_info_partition(char *buf)
+static int get_bootarg_from_info_partition(char *buf)
 {
 	unsigned long start, count;
 	unsigned char pid;
@@ -478,7 +478,7 @@ static void get_bootarg_from_info_partition(char *buf)
 
 	get_boot_part_info(dev_num, 7, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
-		return;
+		return -1;
 
 	/*
 		serial,0123456789abcdef
@@ -504,6 +504,8 @@ static void get_bootarg_from_info_partition(char *buf)
 		strncat(buf, p, 16);
 		/* also set the die-id based on serial no */
 		set_dieid(p);
+	} else {
+		return -1;
 	}
 	if (strncmp("btmac", (char *)0x48000018, 5) == 0) {
 		p = (char *)0x4800001e;
@@ -527,11 +529,27 @@ static void get_bootarg_from_info_partition(char *buf)
 		strcat(buf, " snd_soc_ak4678.IDVol=");
 		strcat(buf, startstr);
 	}
+	return 0;
 }
+
+static int copy_info_partition(void)
+{
+	char arg[50];
+
+	strcpy(arg, "mmc read 0 0x48000000 0x72AD10 0x1");
+	run_command(arg, 0);
+	if (strncmp("serial", (char *)0x48000000, 6) == 0) {
+		strcpy(arg, "mmc write 0 0x48000000 0x72C000 0x1");
+		run_command(arg, 0);
+		return 0;
+	}
+	return -1;
+}
+
 
 static unsigned int mkbootimg_hdr[CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE/4];
 
-static void get_bootarg_from_boot_partition(char *buf)
+static void get_bootarg_from_img_hdr(char *buf)
 {
 	struct fastboot_boot_img_hdr *fb_hdr = (struct fastboot_boot_img_hdr *)mkbootimg_hdr;
 
@@ -784,49 +802,50 @@ int board_late_init(void)
 		printf("boot mode is SDMMC, skip GPT partitioning\n");
 	#endif
 	} else {
-	if(find_gpt_part_name("recovery") != 0 || find_gpt_part_name("boot") != 0
-		|| find_gpt_part_name("info") != 0
-		|| find_gpt_part_name("bootloader") != 0)
-	{
-		run_command("env default -f",0);
-		run_command("run make_gpt_part",0);
-		printf("Creating gpt partitions!!\n");
-	} else {
-		rw_img_hdr(mode==CONFIG_FACTORY_RESET_MODE ? 1:0, "read");
-		get_bootarg_from_info_partition(tmp_buf);
-		get_bootarg_from_boot_partition(tmp_buf);
-		setenv("bootargs", tmp_buf);
-	}
+		int create_gpt = 0;
+		if (find_gpt_part_name("recovery") != 0 
+			|| find_gpt_part_name("boot") != 0
+			|| find_gpt_part_name("info") != 0
+			|| find_gpt_part_name("bootloader") != 0) {
+			create_gpt = 1;
+		} else {
+			unsigned long start, count;
+			unsigned char pid;
+			int i;
 
-	if (find_gpt_part_name("recovery") == 0 || find_gpt_part_name("info") == 0) {
-		/* Total 7 partitions right now */
-		unsigned long start[MAX_GPT_PART];
-		unsigned long count[MAX_GPT_PART];
-		unsigned char pid[MAX_GPT_PART];
-		int i;
-
-		for (i = 0; i < MAX_GPT_PART; i++) {
-			get_boot_part_info(DEV_NUM, i+1, &start[i], &count[i], &pid[i]);
-			if (pid[i] != 0xee)
-				printf("Part%d: NOT GPT PARTITION ERROR !!\n", i);
+			/* check if partitions are aligned with the partition
+			 * information obtained from the partition table.
+			 */
+			for (i = 0; i < MAX_GPT_PART; i++) {
+				get_boot_part_info(DEV_NUM, i+1, &start, &count, &pid);
+				if (i == 0 && start != CONFIG_GPT_RECOVERY_START_BLK) {
+					create_gpt = 1;
+					break;
+				} else if (pid != 0xee) {
+					printf("Part%d: NOT GPT PARTITION ERROR !!\n", i);
+					create_gpt = 1;
+					break;
+				} else if (count != part_blknum[i]) {
+					printf("Part%d: Block Number differ!!\n", i);
+					create_gpt = 1;
+					break;
+				}
+			}
 		}
-
-		/* check if partitions are aligned with the partition
-		 * information obtained from the partition table.
-		 */
-		if ((start[0] != RECOVERY_PART_START) || /* part1 - recovery */
-		    (count[0] != RECOVERY_PART_SIZE) ||
-		    (count[1] != SYSTEM_PART_SIZE) || /* part2 - system */
-		    (count[2] != USERDATA_PART_SIZE) || /* part3 - userdata */
-		    (count[3] != CACHE_PART_SIZE) || /* part4 - cache */
-		    (count[5] != BOOT_PART_SIZE)|| /* part6 - boot */
-		    (count[7] != BOOTLOADER_PART_SIZE)) { /* part8 - bootloader */
+		if (create_gpt) {
 			run_command("env default -f",0);
 			run_command("run make_gpt_part",0);
-			printf("Re-Creating gpt partitions!!\n");
+			printf("Creating gpt partitions!!\n");
 		}
 	}
+
+	if (get_bootarg_from_info_partition(tmp_buf)) {
+		if (copy_info_partition() == 0)	// copy from old location
+			get_bootarg_from_info_partition(tmp_buf);	// retry
 	}
+	rw_img_hdr(mode==CONFIG_FACTORY_RESET_MODE ? 1:0, "read");
+	get_bootarg_from_img_hdr(tmp_buf);
+	setenv("bootargs", tmp_buf);
 #endif
 
 	if (mode == CONFIG_FACTORY_RESET_MODE) {

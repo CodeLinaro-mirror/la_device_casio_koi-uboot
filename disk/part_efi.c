@@ -142,7 +142,7 @@ int find_efi_part_name(block_dev_desc_t * dev_desc, const char *name)
 
 	if (!dev_desc) {
 		printf("%s: Invalid Argument(s)\n", __func__);
-		return;
+		return -1;
 	}
 	/* This function validates AND fills in the GPT header and PTE */
 	if (is_gpt_valid(dev_desc, GPT_PRIMARY_PARTITION_TABLE_LBA,
