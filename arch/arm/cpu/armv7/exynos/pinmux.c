@@ -32,6 +32,7 @@ static void exynos4_uart_config(int peripheral)
 		(struct exynos4_gpio_part1 *) samsung_get_base_gpio_part1();
 	struct s5p_gpio_bank *bank;
 	int i, start, count;
+	int pull = GPIO_PULL_NONE;
 
 	switch (peripheral) {
 	case PERIPH_ID_UART0:
@@ -48,6 +49,7 @@ static void exynos4_uart_config(int peripheral)
 		bank = &gpio1->a1;
 		start = 0;
 		count = 4;
+		pull = GPIO_PULL_UP;
 		break;
 	case PERIPH_ID_UART3:
 		bank = &gpio1->a1;
@@ -56,7 +58,7 @@ static void exynos4_uart_config(int peripheral)
 		break;
 	}
 	for (i = start; i < start + count; i++) {
-		s5p_gpio_set_pull(bank, i, GPIO_PULL_NONE);
+		s5p_gpio_set_pull(bank, i, pull);
 		s5p_gpio_cfg_pin(bank, i, GPIO_FUNC(0x2));
 	}
 }
