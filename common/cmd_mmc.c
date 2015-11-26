@@ -380,6 +380,56 @@ U_BOOT_CMD(
 	"mmc dev [dev] [part] - show or set current mmc device [partition]\n"
 	"mmc list - lists available devices");
 
+int do_mmc_wp(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	enum mmc_state state;
+	u32 blk, cnt, n;
+	struct mmc *mmc;
+	unsigned char user;
+
+	if (argc < 4)
+		return CMD_RET_USAGE;
+
+	if (curr_device < 0) {
+		if (get_mmc_num() > 0)
+			curr_device = 0;
+		else {
+			puts("No MMC device available\n");
+			return 1;
+		}
+	}
+
+	mmc = find_mmc_device(curr_device);
+	if (!mmc) {
+		printf("no mmc device at slot %x\n", curr_device);
+		return 1;
+	}
+
+	blk = simple_strtoul(argv[1], NULL, 16);
+	cnt = simple_strtoul(argv[2], NULL, 16);
+	user = simple_strtoul(argv[3], NULL, 16);
+
+	printf("\nMMC wp: dev # %d, block # %d, count %d ... \n",
+			curr_device, blk, cnt);
+
+	mmc_init(mmc);
+
+	n = mmc->write_protect(mmc, blk, cnt, user);
+
+	printf("%d blocks wp: %s\n",
+			cnt, (n == 0) ? "OK" : "ERROR");
+
+	return (n == 0) ? 0 : 1;
+
+}
+
+U_BOOT_CMD(mmc_wp, 5, 1, do_mmc_wp,
+	"eMMC WP",
+	"mmc_wp blk# blk_cnt user\n"
+	""
+);
+
+
 int do_emmc(cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 {
 	int rc = 0;

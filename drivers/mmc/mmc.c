@@ -1037,6 +1037,189 @@ void mmc_set_bus_width(struct mmc *mmc, uint width)
 	mmc_set_ios(mmc);
 }
 
+#ifdef CONFIG_EMMC_CHECK_WP_STATUS
+static int mmc_check_wp_status(struct mmc *mmc, ulong wp_grp_addr)
+{
+	struct mmc_cmd cmd;
+	struct mmc_data data;
+	ALLOC_CACHE_ALIGN_BUFFER(uint, data_buf, 1);
+	int i = 0;
+
+	/* Fill in cmd parameters */
+	cmd.cmdidx = MMC_CMD_SEND_WRITE_PROT;
+	cmd.cmdarg = wp_grp_addr;
+	cmd.resp_type = MMC_RSP_R1;
+	cmd.flags = 0;
+
+	/* Fill in data parameters */
+	data.dest = (char *)data_buf;
+	data.blocksize = 4; /* Card returns 32 bits */
+	data.blocks = 1;
+	data.flags = MMC_DATA_READ;
+
+	if (mmc_send_cmd(mmc, &cmd, &data)) {
+		printf("%s: mmc_send_cmd failed\n", __func__);
+		return -1;
+	}
+
+	printf("WP status of WP groups starting at addr: 0x%x is "
+		"as shown in the bitmap: 0x%x\n", wp_grp_addr, data_buf[0]);
+
+	return 0;
+}
+#endif
+
+static int mmc_set_pwr_on_wp_user(struct mmc *mmc, ulong wp_grp_blk_addr,
+		lbaint_t blk_cnt)
+{
+	int ret, i;
+	ALLOC_CACHE_ALIGN_BUFFER(u8, ext_csd, 512);
+	unsigned int wp_grp_size, wp_grp_cnt;
+	struct mmc_cmd cmd;
+	unsigned char set_clear_flag = 1;
+	u32 status;
+
+	/* Read ext_csd for reference */
+	if ((ret = mmc_send_ext_csd(mmc, ext_csd)) != 0) {
+		printf("Read ext_csd returned error: %d\n", ret);
+		return ret;
+	}
+	printf("ext_csd[EXT_CSD_USER_WP] before: 0x%x\n", ext_csd[EXT_CSD_USER_WP]);
+
+	/* Enable PWR_WP in EXT_CSD */
+	ret = mmc_switch(mmc, EXT_CSD_CMD_SET_NORMAL,
+			EXT_CSD_USER_WP,
+			EXT_CSD_USER_WP_PERM_DISABLE | EXT_CSD_USER_WP_US_PWR_WP_EN);
+	if (ret) {
+		printf("Enable PWR_WP failed\n");
+		return ret;
+	}
+
+	/* Read back ext_csd and confirm if the changes took effect */
+	if ((ret = mmc_send_ext_csd(mmc, ext_csd)) != 0) {
+		printf("Read ext_csd returned error: %d\n", ret);
+		return ret;
+	}
+	printf("ext_csd[EXT_CSD_USER_WP] after: 0x%x\n", ext_csd[EXT_CSD_USER_WP]);
+
+	/* Check if EXT_CSD_ERASE_GROUP_DEF is set and calc wp_size */
+	if (ext_csd[EXT_CSD_ERASE_GROUP_DEF] & 0x1) {
+		/*
+		 * Use high-capacity write protect group size definition
+		 * in sector units
+		 */
+		wp_grp_size = (512 * 1024) *
+			ext_csd[EXT_CSD_HC_ERASE_GRP_SIZE] *
+			ext_csd[EXT_CSD_HC_WP_GRP_SIZE] >> 9;
+	} else {
+		/*
+		 * Use old write protect group size definition in
+		 * sector units
+		 */
+		wp_grp_size = (mmc->wp_grp_size + 1) * mmc->erase_grp_size;
+	}
+
+	if (!wp_grp_size)
+		return -1;
+
+	/* How many WP groups are we WP-ing */
+	if (blk_cnt % wp_grp_size) {
+		wp_grp_cnt = (blk_cnt / wp_grp_size) + 1;
+	} else {
+		wp_grp_cnt = blk_cnt / wp_grp_size;
+	}
+
+	/* Set or clear WP? */
+	if (set_clear_flag) {
+		cmd.cmdidx = MMC_CMD_SET_WRITE_PROT;
+	} else {
+		cmd.cmdidx = MMC_CMD_CLR_WRITE_PROT;
+	}
+
+	cmd.resp_type = MMC_RSP_R1;
+	cmd.flags = 0;
+
+	printf("WP: wp_grp_cnt: %d, blk_cnt: %d, wp_grp_size: %d\n",
+		wp_grp_cnt, blk_cnt, wp_grp_size);
+
+	for (i = 0; i < wp_grp_cnt; i++) {
+		cmd.cmdarg = wp_grp_blk_addr + (i * wp_grp_size);
+
+		ret = mmc_send_cmd(mmc, &cmd, 0);
+		if (ret) {
+			printf("WP ERROR: cmd: %d, err: %d, status %#x\n",
+			       cmd.cmdidx, ret, cmd.response[0]);
+			return -1;
+		}
+
+		if ((cmd.response[0] >> 31) & 0x01) {
+			printf("WP Error. SET/CLR command returned "
+				"ADDR_OUT_OF_RANGE in response\n");
+			return -1;
+		}
+
+		/* Waiting for the ready status */
+		if (mmc_send_status(mmc, 10000)) {
+			printf("mmc_send_status returned error\n");
+			return -1;
+		}
+
+		printf("WP: mmc_send_status returned success "
+			"for cmd.cmdarg: 0x%x\n", cmd.cmdarg);
+	}
+	printf("Set/Clear WP completed for all WP groups!\n");
+	return 0;
+}
+
+static int mmc_set_pwr_on_wp_boot(struct mmc *mmc)
+{
+	int ret, i;
+	ALLOC_CACHE_ALIGN_BUFFER(u8, ext_csd, 512);
+	unsigned int wp_grp_size, wp_grp_cnt;
+	struct mmc_cmd cmd;
+	u32 status;
+
+	/* Read ext_csd for reference */
+	if ((ret = mmc_send_ext_csd(mmc, ext_csd)) != 0) {
+		printf("Read ext_csd returned error: %d\n", ret);
+		return ret;
+	}
+	printf("ext_csd[EXT_CSD_BOOT_WP] before: 0x%x\n", ext_csd[EXT_CSD_BOOT_WP]);
+
+	/* Enable PWR_WP in EXT_CSD */
+	ret = mmc_switch(mmc, EXT_CSD_CMD_SET_NORMAL,
+			EXT_CSD_BOOT_WP,
+			EXT_CSD_BOOT_WP_B_PERM_WP_DIS | EXT_CSD_BOOT_WP_B_PWR_WP_EN);
+	if (ret) {
+		printf("Enable PWR_WP failed\n");
+		return ret;
+	}
+
+	/* Read back ext_csd and confirm if the changes took effect */
+	if ((ret = mmc_send_ext_csd(mmc, ext_csd)) != 0) {
+		printf("Read ext_csd returned error: %d\n", ret);
+		return ret;
+	}
+	printf("ext_csd[EXT_CSD_BOOT_WP] after: 0x%x\n", ext_csd[EXT_CSD_BOOT_WP]);
+	return 0;
+}
+
+static int mmc_write_protect(struct mmc *mmc, ulong wp_grp_addr, lbaint_t blkcnt,
+		unsigned char user)
+{
+	int ret;
+
+	if (user) {
+	/*	mmc_check_wp_status(mmc, wp_grp_addr);*/
+		ret = mmc_set_pwr_on_wp_user(mmc, wp_grp_addr, blkcnt);
+	/*	mmc_check_wp_status(mmc, wp_grp_addr);*/
+	} else {
+		ret = mmc_set_pwr_on_wp_boot(mmc);
+	}
+
+	return ret;
+}
+
 int mmc_startup(struct mmc *mmc)
 {
 	int err, width;
@@ -1169,6 +1352,12 @@ int mmc_startup(struct mmc *mmc)
 
 	if (mmc->write_bl_len > 512)
 		mmc->write_bl_len = 512;
+
+	mmc->wp_grp_enable = (mmc->csd[3] & 0x80000000) >> 31;
+	mmc->wp_grp_size = mmc->csd[2] & 0x0000001f;
+
+	printf("wp_grp_enable: %d, wp_grp_size: %d\n",
+		mmc->wp_grp_enable, mmc->wp_grp_size);
 
 	/* Select the card, and put it into Transfer Mode */
 	if (!mmc_host_is_spi(mmc)) { /* cmd not supported in spi */
@@ -1359,6 +1548,7 @@ int mmc_register(struct mmc *mmc)
 	mmc->block_dev.removable = 1;
 	mmc->block_dev.block_read = mmc_bread;
 	mmc->block_dev.block_write = mmc_bwrite;
+	mmc->write_protect = mmc_write_protect;
 	mmc->block_dev.block_erase = mmc_berase;
 
 	if (!mmc->b_max)

@@ -466,6 +466,14 @@ static void set_dieid(char *buf)
 	setenv("dieid#", &dieid);
 }
 
+#define INFO_ENTRY_NUM	7
+
+/*
+ * return:
+ *   0: all information was already written
+ *   -1: empty
+ *   1=<: information is insufficient
+ */
 static int get_bootarg_from_info_partition(char *buf)
 {
 	unsigned long start, count;
@@ -475,6 +483,7 @@ static int get_bootarg_from_info_partition(char *buf)
 	char startstr[20];
 	char arg[50];
 	char *p;
+	int entry_num = INFO_ENTRY_NUM;
 
 	get_boot_part_info(dev_num, 7, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
@@ -487,9 +496,9 @@ static int get_bootarg_from_info_partition(char *buf)
 		mfprocno,123ab
 		mfchkunit,1234567890ABCDE
 		mfchkdate,20150818121035
-		dest,1
-		wupmode,1
-		unitmac,f1:70:6e:81:7d:32
+		......
+		.........
+		.........................
 		micgain,8f:a0
 	*/
 
@@ -504,6 +513,7 @@ static int get_bootarg_from_info_partition(char *buf)
 		strncat(buf, p, 16);
 		/* also set the die-id based on serial no */
 		set_dieid(p);
+		--entry_num;
 	} else {
 		return -1;
 	}
@@ -511,11 +521,22 @@ static int get_bootarg_from_info_partition(char *buf)
 		p = (char *)0x4800001e;
 		strcat(buf, " board_shiri_bluetooth.btmac=");
 		strncat(buf, p, 17);
+		--entry_num;
 	}
 	if (strncmp("wifimac", (char *)0x48000030, 7) == 0) {
 		p = (char *)0x48000038;
 		strcat(buf, " board_wifi_bcm.wifimac=");
 		strncat(buf, p, 17);
+		--entry_num;
+	}
+	if (strncmp("mfprocno", (char *)0x4800004a, 8) == 0) {
+		--entry_num;
+	}
+	if (strncmp("mfchkunit", (char *)0x48000059, 9) == 0) {
+		--entry_num;
+	}
+	if (strncmp("mfchkdate", (char *)0x48000073, 9) == 0) {
+		--entry_num;
 	}
 	if (strncmp("micgain", (char *)0x480000b7, 7) == 0) {
 		p = (char *)0x480000bf;
@@ -528,8 +549,9 @@ static int get_bootarg_from_info_partition(char *buf)
 		sprintf(startstr, "%d", tmp);
 		strcat(buf, " snd_soc_ak4678.IDVol=");
 		strcat(buf, startstr);
+		--entry_num;
 	}
-	return 0;
+	return entry_num;
 }
 
 static int copy_info_partition(void)
@@ -621,7 +643,7 @@ static int rw_raw_kernel(int recovery, unsigned char *buffer, char *rw)
 		addr = (unsigned int)buffer;
 	else
 		addr = CONFIG_KERNEL_BASE_RAM_ADDR;
-	kernel_blknum = (fb_hdr->kernel_size + CFG_FASTBOOT_SDMMC_BLOCKSIZE - 1) 
+	kernel_blknum = (fb_hdr->kernel_size + CFG_FASTBOOT_SDMMC_BLOCKSIZE - 1)
 					/ CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	sprintf(arg, "mmc %s 0 0x%x 0x%x 0x%x", rw, addr, partition_blk, kernel_blknum);
 	return(run_command(arg, 0));
@@ -638,7 +660,7 @@ static int rw_raw_ramdisk(int recovery, unsigned char *buffer, char *rw)
 	else
 		partition_blk = CONFIG_BOOT_PARTITION_BLK;
 	partition_blk += 4;
-	ramdisk_offset = ((fb_hdr->kernel_size + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE - 1) 
+	ramdisk_offset = ((fb_hdr->kernel_size + CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE - 1)
 					/ CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE);
 	partition_blk += ramdisk_offset * 4;
 	if (buffer)
@@ -646,7 +668,7 @@ static int rw_raw_ramdisk(int recovery, unsigned char *buffer, char *rw)
 	else
 		addr = CONFIG_RAMDISK_BASE_RAM_ADDR;
 
-	ramdisk_blknum = (fb_hdr->ramdisk_size + CFG_FASTBOOT_SDMMC_BLOCKSIZE - 1) 
+	ramdisk_blknum = (fb_hdr->ramdisk_size + CFG_FASTBOOT_SDMMC_BLOCKSIZE - 1)
 						/ CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	sprintf(arg, "mmc %s 0 0x%x 0x%x 0x%x", rw, addr, partition_blk, ramdisk_blknum);
 	return(run_command(arg, 0));
@@ -656,7 +678,9 @@ void boot_kernel(int recovery)
 {
 	struct fastboot_boot_img_hdr *fb_hdr = (struct fastboot_boot_img_hdr *)mkbootimg_hdr;
 	char ramdisk_size[32];
-	
+
+	/* write protect boot(u-boot, bl1, ...) partition */
+	run_command("mmc_wp 0x0 1 0", 0);
 	rw_raw_kernel(recovery, NULL, "read");
 	rw_raw_ramdisk(recovery, NULL, "read");
 	sprintf(ramdisk_size, "0x%x", fb_hdr->ramdisk_size);
@@ -698,6 +722,7 @@ int board_late_init(void)
 	unsigned om_status = readl(&pmu->om_stat) & 0x3f;
 	char *reason;
 	int mode;
+	int ret;
 
 	rst_stat = readl(&pmu->rst_stat);
 	printf("rst_stat : 0x%x\n", rst_stat);
@@ -839,9 +864,13 @@ int board_late_init(void)
 		}
 	}
 
-	if (get_bootarg_from_info_partition(tmp_buf)) {
+	if ((ret = get_bootarg_from_info_partition(tmp_buf)) < 0) {
 		if (copy_info_partition() == 0)	// copy from old location
-			get_bootarg_from_info_partition(tmp_buf);	// retry
+			ret = get_bootarg_from_info_partition(tmp_buf);	// retry
+	}
+	if (ret == 0) {
+		/* power-on write protect info partition */
+		run_command("mmc_wp 0x72c000 1 1", 0);
 	}
 	rw_img_hdr(mode==CONFIG_FACTORY_RESET_MODE ? 1:0, "read");
 	get_bootarg_from_img_hdr(tmp_buf);

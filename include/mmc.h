@@ -80,6 +80,10 @@
 #define MMC_CMD_READ_MULTIPLE_BLOCK	18
 #define MMC_CMD_WRITE_SINGLE_BLOCK	24
 #define MMC_CMD_WRITE_MULTIPLE_BLOCK	25
+#define MMC_CMD_SET_WRITE_PROT		28   /* ac   [31:0] data addr   R1b */
+#define MMC_CMD_CLR_WRITE_PROT		29   /* ac   [31:0] data addr   R1b */
+#define MMC_CMD_SEND_WRITE_PROT		30   /* adtc [31:0] wpdata addr R1  */
+#define MMC_CMD_SEND_WRITE_PROT_TYPE	31   /* adtc [31:0] wpdata addr R1  */
 #define MMC_CMD_ERASE_GROUP_START	35
 #define MMC_CMD_ERASE_GROUP_END		36
 #define MMC_CMD_ERASE			38
@@ -156,6 +160,9 @@
  */
 #define EXT_CSD_PARTITIONING_SUPPORT	160	/* RO */
 #define EXT_CSD_SANITIZE_START		165     /* W */
+#define EXT_CSD_USER_WP		171
+#define EXT_CSD_BOOT_WP		173
+#define EXT_CSD_BOOT_WP_STATUS		174
 #define EXT_CSD_ERASE_GROUP_DEF		175	/* R/W */
 #define EXT_CSD_PART_CONF		179	/* R/W */
 #define EXT_CSD_BUS_WIDTH		183	/* R/W */
@@ -163,6 +170,7 @@
 #define EXT_CSD_REV			192	/* RO */
 #define EXT_CSD_CARD_TYPE		196	/* RO */
 #define EXT_CSD_SEC_CNT			212	/* RO, 4 bytes */
+#define EXT_CSD_HC_WP_GRP_SIZE          221     /* RO */
 #define EXT_CSD_HC_ERASE_GRP_SIZE	224	/* RO */
 #define EXT_CSD_BOOT_SIZE_MULTI         226	/* RO */
 #define EXT_CSD_SEC_FEATURE_SUPPORT	231	/* RO */
@@ -187,6 +195,22 @@
 #define EXT_CSD_BUS_WIDTH_1	0	/* Card is in 1 bit mode */
 #define EXT_CSD_BUS_WIDTH_4	1	/* Card is in 4 bit mode */
 #define EXT_CSD_BUS_WIDTH_8	2	/* Card is in 8 bit mode */
+
+#define EXT_CSD_USER_WP_PREM_PSWD_DIS	(1 << 7)
+#define EXT_CSD_USER_WP_CD_PERM_WP_DIS	(1 << 6)
+#define EXT_CSD_USER_WP_US_PERM_WP_DIS		(1 << 4)
+#define EXT_CSD_USER_WP_US_PWR_WP_DIS	(1 << 3)
+#define EXT_CSD_USER_WP_US_PERM_WP_EN	(1 << 2)
+#define EXT_CSD_USER_WP_US_PWR_WP_EN	(1 << 0)
+
+#define EXT_CSD_USER_WP_PERM_DISABLE	0xd0	/*11010000*/
+/*	EXT_CSD_USER_WP_PREM_PSWD_DIS | 
+	EXT_CSD_USER_WP_CD_PERM_WP_DIS |
+	EXT_CSD_USER_WP_US_PERM_WP_DIS */
+
+
+#define EXT_CSD_BOOT_WP_B_PERM_WP_DIS	(1<<4)
+#define EXT_CSD_BOOT_WP_B_PWR_WP_EN		(1<<0)
 
 #define R1_ILLEGAL_COMMAND		(1 << 22)
 #define R1_APP_CMD			(1 << 5)
@@ -275,6 +299,9 @@ struct mmc {
 	int (*init)(struct mmc *mmc);
 	int (*getcd)(struct mmc *mmc);
 	uint b_max;
+	char wp_grp_enable;
+	uint wp_grp_size;
+	int (*write_protect)(int dev, ulong start, ulong size, ulong flag);
 };
 
 int mmc_register(struct mmc *mmc);
