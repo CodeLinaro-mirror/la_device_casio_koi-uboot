@@ -394,9 +394,6 @@
 /* Bootloader Recovery */
 #undef CONFIG_RECOVERY_MODE
 
-/* Emergency Mode */
-#define CONFIG_EMERGENCY_MODE
-
 /* Boot configuration */
 #define BOOT_ONENAND		0x1
 #define BOOT_NAND		0x40000
