@@ -613,7 +613,7 @@ void check_update_bootloader(void)
 	strcpy(arg, "mmc read 0 0x48000000 ");
 	sprintf(startstr, "0x%x ", start);
 	strcat(arg, startstr);
-	strcat(arg, "0x400");
+	strcat(arg, "0x1000");
 	run_command(arg, 0);
 
 	if (memcmp(FASTBOOT_BOOTLOADER_MAGIC, (char *)0x48000000, 8) == 0) {
