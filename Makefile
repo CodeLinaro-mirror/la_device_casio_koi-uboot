@@ -413,7 +413,8 @@ $(obj)u-boot.srec:	$(obj)u-boot
 		$(OBJCOPY) -O srec $< $@
 
 $(obj)u-boot.bin:	$(obj)u-boot
-		$(OBJCOPY) ${OBJCFLAGS} -O binary $< $@
+		$(OBJCOPY) ${OBJCFLAGS} -O binary $< u-boot.tmp
+		$(obj)tools/pad512 u-boot.tmp $@
 		$(BOARD_SIZE_CHECK)
 
 $(obj)u-boot.ldr:	$(obj)u-boot
@@ -838,6 +839,7 @@ clobber:	tidy
 	@rm -f $(obj)dts/*.tmp
 	@rm -f $(obj)bootloader.img
 	@rm -f $(obj)tools/mkblimg
+	@rm -f $(obj)tools/pad512
 
 mrproper \
 distclean:	clobber unconfig
