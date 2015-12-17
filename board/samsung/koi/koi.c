@@ -612,23 +612,49 @@ int write_raw_kernel(unsigned char *buffer, unsigned size)
 
 static void show_selected(int num, int fin)
 {
+	run_command("lcdtextcolorbg 0 0 0", 0);
 	if (num == 0) {
+		run_command("lcdtextcolor 255 255 255", 0);
 		if (fin)
-			run_command("lcdtextcolor 255 0 0", 0);
+			run_command("lcdtext 80 70 \"EXIT FASTBOOT\"", 0);
 		else
-			run_command("lcdtextcolor 255 255 255", 0);
-		run_command("lcdtext 80 70 \"FASTBOOT MODE\"", 0);
-		run_command("lcdtextcolor 80 80 80", 0);
+			run_command("lcdtext 80 70 \"FASTBOOT MODE\"", 0);
+		if (fin)
+			run_command("lcdtextcolor 0 0 0", 0);	// erase
+		else
+			run_command("lcdtextcolor 80 80 80", 0);
 		run_command("lcdtext \"RECOVERY MODE\"", 0);
 	} else {
-		run_command("lcdtextcolor 80 80 80", 0);
-		run_command("lcdtext 80 70 \"FASTBOOT MODE\"", 0);
 		if (fin)
-			run_command("lcdtextcolor 255 0 0", 0);
+			run_command("lcdtextcolor 0 0 0", 0);	// erase
 		else
-			run_command("lcdtextcolor 255 255 255", 0);
+			run_command("lcdtextcolor 80 80 80", 0);
+		run_command("lcdtext 80 70 \"FASTBOOT MODE\"", 0);
+		run_command("lcdtextcolor 255 255 255", 0);
 		run_command("lcdtext \"RECOVERY MODE\"", 0);
 	}
+}
+
+static void wait_for_key_release(void)
+{
+	unsigned int key_val;
+
+	while (1) {
+		key_val = check_key();
+		if (key_val == 0)
+			break;
+	}
+}
+
+int exit_key(void)
+{
+	unsigned int key_val;
+	struct exynos3_gpio_part2 *gpio2 = (struct exynos3_gpio_part2 *)samsung_get_base_gpio_part2();
+
+	key_val = s5p_gpio_get_value(&gpio2->x2, 7);	// power key
+	key_val ^= 1;
+
+	return key_val;
 }
 
 static int select_mode(void)
@@ -639,13 +665,7 @@ static int select_mode(void)
 
 	show_selected(num, 0);
 
-	// wait for key release
-	while (1) {
-		key_val = check_key();
-		if (key_val == 0)
-			break;
-	}
-
+	wait_for_key_release();
 	while (1) {
 		key_val = check_key();
 		if (key_val == 1 || // vol up
@@ -656,6 +676,7 @@ static int select_mode(void)
 			break;
 		}
 	}
+	wait_for_key_release();
 	return num;
 }
 
@@ -716,19 +737,19 @@ int board_late_init(void)
 	run_command("lcd 2", 0);
 
 	mode = readl(&pmu->inform4);
-	if (mode == 0) {
+	if (mode == 0) {	// normal boot
 		pressed_key = check_key();
 		if (pressed_key & 1) {	// Volume up
-			if (select_mode() == 0)
+			if (select_mode() == 0) {
 				mode = CONFIG_FASTBOOT_MODE;
-			else
+				show_selected(0, 1);
+			} else {
 				mode = CONFIG_FACTORY_RESET_MODE;
+				show_selected(1, 1);
+			}
 		}
-	}
-	if (mode == CONFIG_FASTBOOT_MODE) {
+	} else if (mode == CONFIG_FASTBOOT_MODE) {
 		show_selected(0, 1);
-	} else if (mode == CONFIG_FACTORY_RESET_MODE) {
-		show_selected(1, 1);
 	}
 
 #ifdef CONFIG_EFI_PARTITION
