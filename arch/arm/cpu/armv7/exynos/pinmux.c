@@ -48,7 +48,8 @@ static void exynos4_uart_config(int peripheral)
 	case PERIPH_ID_UART2:
 		bank = &gpio1->a1;
 		start = 0;
-		count = 4;
+		count = 2;
+			// Pin CTS/RTS is used for Touch panel I2C SDA/SCL, so don't configure here
 		pull = GPIO_PULL_UP;
 		break;
 	case PERIPH_ID_UART3:
