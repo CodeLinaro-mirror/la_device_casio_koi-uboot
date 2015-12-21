@@ -418,7 +418,7 @@ void s3c_usb_core_soft_reset(void)
 
 }
 
-void s3c_usb_wait_cable_insert(void)
+int s3c_usb_wait_cable_insert(void)
 {
 	u32 tmp;
 	int ucFirst = 1;
@@ -434,8 +434,12 @@ void s3c_usb_wait_cable_insert(void)
 		} else if(ucFirst == 1) {
 			printf("Insert a OTG cable into the connector!\n");
 			ucFirst = 0;
+		} else if(exit_key()) {
+			printf("Cancelled!\n");
+			return 1;
 		}
 	} while(1);
+	return 0;
 }
 
 void s3c_usb_init_core(void)
@@ -505,6 +509,7 @@ void s3c_usb_init_device(void)
 int s3c_usbctl_init(void)
 {
 	u8 ucMode;
+	int ret;
 
 	DBG_SETUP0("USB Control Init\n");
 #if defined(CONFIG_EXYNOS4X12) || defined(CONFIG_ARCH_EXYNOS)
@@ -523,7 +528,9 @@ int s3c_usbctl_init(void)
 	otg.ep0_substate = 0;
 	s3c_usb_init_phy();
 	s3c_usb_core_soft_reset();
-	s3c_usb_wait_cable_insert();
+	if (s3c_usb_wait_cable_insert()) {
+		return 1;	//cancel
+	}
 	s3c_usb_init_core();
 	s3c_usb_check_current_mode(&ucMode);
 	is_fastboot = 0;

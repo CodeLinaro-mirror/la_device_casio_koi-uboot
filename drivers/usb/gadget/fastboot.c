@@ -174,7 +174,9 @@ const u8 fboot_qualifier_desc[] =
 
 int fboot_usbctl_init(void)
 {
-	s3c_usbctl_init();
+	if (s3c_usbctl_init()) {
+		return 1;	// cancel
+	}
 	is_fastboot = 1;
 	return 0;
 }
@@ -387,7 +389,9 @@ int fastboot_init(struct cmd_fastboot_interface *interface)
 	int ret = 1;
 
 	// usbd init
-	fboot_usbctl_init();
+	if (fboot_usbctl_init()) {
+		return 1;	// cancel
+	}
 
 	device_strings[DEVICE_STRING_MANUFACTURER_INDEX]  = "Samsung S.LSI";
 #ifdef CFG_DEVICE_PRODUCT_ID
