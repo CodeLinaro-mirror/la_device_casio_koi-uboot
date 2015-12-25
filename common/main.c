@@ -385,11 +385,11 @@ void main_loop (void)
 #endif /* CONFIG_UPDATE_TFTP */
 
 #ifdef CONFIG_USE_LCD // display turnon
-	Display_Turnon();
+	//Display_Turnon();
 	Lcd_read_bootlogo();
 	s5p_lcd_draw_bootlogo();
 	mdelay(200);
-	Backlight_Turnon();
+	//Backlight_Turnon();
 #endif
 
 #ifdef CONFIG_PMIC_WAIT_LOW_JITTER
