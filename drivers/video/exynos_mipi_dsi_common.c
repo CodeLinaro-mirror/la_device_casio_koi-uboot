@@ -624,6 +624,21 @@ int exynos_mipi_dsi_set_data_transfer_mode(struct mipi_dsim_device *dsim,
 	return 0;
 }
 
+int exynos_mipi_lp_enable(struct mipi_dsim_device *dsim)
+{
+	exynos_mipi_dsi_set_cpu_transfer_mode(dsim, 1);
+
+	return 0;
+}
+
+int exynos_mipi_lp_disable(struct mipi_dsim_device *dsim)
+{
+	exynos_mipi_dsi_set_cpu_transfer_mode(dsim, 0);
+
+	return 0;
+}
+
+
 int exynos_mipi_dsi_get_frame_done_status(struct mipi_dsim_device *dsim)
 {
 	return _exynos_mipi_dsi_get_frame_done_status(dsim);
