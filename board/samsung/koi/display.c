@@ -149,9 +149,9 @@ DECLARE_GLOBAL_DATA_PTR;
 #define	DSIM_DATA_LANE	DSIM_DATA_LANE_1
 #define DSIM_PLL_OUT_DIV DSIM_PLL_OUT_DIV8
 #define DSIM_BURST_MODE	DSIM_BURST
-#define DSIM_P  6
-#define DSIM_M  84
-#define DSIM_S  1
+#define DSIM_P  4
+#define DSIM_M  112
+#define DSIM_S  2
 #define DSIM_ESC_CLK	20 * 1000000 /* escape clk : 20MHz */
 
 #elif defined(CONFIG_SHIRI_LCD)
