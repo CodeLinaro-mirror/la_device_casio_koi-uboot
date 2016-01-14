@@ -593,6 +593,18 @@ U_BOOT_CMD(
 );
 #endif
 
+int do_env_erase(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
+{
+	printf("Erasing Environment to %s...\n", env_name_spec);
+
+	return eraseenv() ? 1 : 0;
+}
+
+U_BOOT_CMD(
+	eraseenv, 1, 0,	do_env_erase,
+	"erase environment variables",
+	""
+);
 
 /*
  * Match a name / name=value pair

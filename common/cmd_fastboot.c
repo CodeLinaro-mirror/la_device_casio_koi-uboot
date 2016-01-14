@@ -80,6 +80,7 @@
 #endif
 #include <decompress_ext4.h>
 #include <version.h>
+#include <malloc.h>
 
 #if defined(CONFIG_S5P6450)
 DECLARE_GLOBAL_DATA_PTR;
@@ -95,10 +96,6 @@ DECLARE_GLOBAL_DATA_PTR;
 #define OmPin	readl(EXYNOS5430_POWER_BASE + INFORM3_OFFSET)
 #else
 #define OmPin	readl(EXYNOS5_POWER_BASE + INFORM3_OFFSET)
-#endif
-
-#ifdef CONFIG_LOCKING
-#define FASTBOOT_UNLOCKED_ENV_NAME   "fastboot_locked"
 #endif
 
 #define BASEBAND_VERSION "N/A"
@@ -539,7 +536,7 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 
 	if (ptn->flags & FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD)
 	{
-		if (check_compress_ext4((char*)addr,ptn->length) != 0) {
+		if (addr && check_compress_ext4((char*)addr,ptn->length) != 0) {
 			argv[2] = device;
 			argv[3] = buffer;
 			argv[4] = start;
@@ -620,6 +617,9 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 			{
 				printf("*** erase block length too small ***\n");
 			}
+			if (addr == 0)
+				return 0;
+
 			ret = write_compressed_ext4((char*)addr,
 					ptn->start / CFG_FASTBOOT_SDMMC_BLOCKSIZE);
 		}
@@ -757,6 +757,28 @@ static void start_ramdump(void *buf)
 }
 #endif
 
+static int get_lock_state(void)
+{
+	char *fastboot_locked_env;
+	unsigned long lock = 0;
+
+	fastboot_locked_env = getenv("fastboot_locked");
+
+	if (fastboot_locked_env)
+		lock = simple_strtoul(fastboot_locked_env, NULL, 10);
+
+	return lock;
+}
+
+static void put_lock_state(int lock)
+{
+	char *str[] = { "0", "1" };
+
+	setenv("fastboot_locked", str[lock]);
+	saveenv_one_variable("fastboot_locked", str[lock]);
+}
+
+
 static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 {
 	struct exynos4_power *pmu = (struct exynos4_power *)EXYNOS4_POWER_BASE;	
@@ -766,8 +788,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 	   strcpy's need the extra byte */
 	char response[256] __attribute__ ((aligned(8)));
 	char response_tmp[256] __attribute__ ((aligned(8)));
-	char *fastboot_unlocked_env;
-	unsigned long lock =0;
 	int is_all = 0;
 
 	if (download_size)
@@ -965,14 +985,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 #ifdef CONFIG_LOCKING
 			if (is_all || !strcmp(cmdbuf + 7, "secure"))
 			{
-				fastboot_unlocked_env = getenv(FASTBOOT_UNLOCKED_ENV_NAME);
-
-				if (fastboot_unlocked_env)
-					lock = simple_strtoul(fastboot_unlocked_env, NULL, 10);
-				else
-					lock = 0;
-
-					if (lock) {
+					if (get_lock_state()) {
 						if (is_all)
 							sprintf(response,"INFOsecure: yes");
 						else
@@ -988,14 +1001,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			}
 			if (is_all || !strcmp(cmdbuf + 7, "unlocked"))
 			{
-				fastboot_unlocked_env = getenv(FASTBOOT_UNLOCKED_ENV_NAME);
-
-				if (fastboot_unlocked_env)
-					lock = simple_strtoul(fastboot_unlocked_env, NULL, 10);
-				else
-					lock = 0;
-
-					if (!lock) {
+					if (!get_lock_state()) {
 						if (is_all)
 							sprintf(response,"INFOunlocked: yes");
 						else
@@ -1393,6 +1399,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				}
 #endif
 			} else if(OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
+			#if 0
 				char run_cmd[80];
 				status = 1;
 				if (!strcmp(ptn->name, "system")) {
@@ -1420,6 +1427,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					status = run_command(run_cmd, 0);
 #endif
 				}
+			#else
+				status = get_lock_state();
+			#endif
 			}
 //#else
 			else if(OmPin == BOOT_ONENAND) {
@@ -1488,7 +1498,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			ret = 0;
 			goto send_tx_status;
 		}
-
+#if 0
 		/* boot
 		   boot what was downloaded
 
@@ -1593,20 +1603,13 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			sprintf(response, "FAILinvalid boot image");
 			ret = 0;
 		}
-
+#endif
 		/* flash
 		   Flash what was downloaded */
 		if (memcmp(cmdbuf, "flash:", 6) == 0)
 		{
 #ifdef CONFIG_LOCKING
-		fastboot_unlocked_env = getenv(FASTBOOT_UNLOCKED_ENV_NAME);
-
-		if (fastboot_unlocked_env)
-			lock = simple_strtoul(fastboot_unlocked_env, NULL, 10);
-		else
-			lock = 0;
-
-		if(!lock)
+		if(!get_lock_state())
 		{
 #endif
 			if (download_bytes == 0)
@@ -1732,90 +1735,55 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 		/* oem
 		   oem command. */
 #ifdef CONFIG_LOCKING
-		if (memcmp(cmdbuf, "oem ", 4) == 0) {
+		if (memcmp(cmdbuf, "flashing ", 9) == 0) {
 
 			static int unlock_accept = 0;
 
-			if (memcmp(cmdbuf + 4, "unlock", 6) == 0)
+			if (memcmp(cmdbuf + 9, "unlock", 6) == 0)
 			{
+				if (unlock_accept) {
+					sprintf(response, "INFOErasing userdata and unlocking the device");
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 
-				fastboot_unlocked_env = getenv(FASTBOOT_UNLOCKED_ENV_NAME);
-				if (fastboot_unlocked_env)
-					lock = simple_strtoul(fastboot_unlocked_env, NULL, 10);
-				else
-					lock = 0;
+					//	run_command("ext4format mmc 0:3;ext4format mmc 0:4;", 0);
+					write_to_ptn_sdmmc(fastboot_flash_find_ptn("userdata"), 0, 0);
+					write_to_ptn_sdmmc(fastboot_flash_find_ptn("cache"), 0, 0);
 
-				if (strcmp(cmdbuf + 10, " accept") == 0) {
+					put_lock_state(0);
+					sprintf(response, "INFORun \"fastboot -w\" to make valid filesystem.");
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 
-					if (!lock)
-						sprintf(response, "FAIL Already unlocked");
-					else if (!unlock_accept)
-						sprintf(response, "FAIL Unlock command is not given");
-					else if (unlock_accept && lock) {
-
-						sprintf(response, "INFO Doing factory reset and unlocking the device");
+					unlock_accept = 0;
+					sprintf(response, "OKAY");
+				} else {
+					if (!get_lock_state()) {
+						sprintf(response, "FAILDevice is already unlocked");
+					} else {
+						sprintf(response, "INFOUnlock requested.");
 						fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-
-						run_command("ext4format mmc 0:3;ext4format mmc 0:4;", 0);
-
-						setenv(FASTBOOT_UNLOCKED_ENV_NAME, "0");
-						saveenv_one_variable(FASTBOOT_UNLOCKED_ENV_NAME, "0");
-
-						unlock_accept = 0;
-						sprintf(response, "OKAY");
-					}
-				}
-				else {
-
-					if (!lock)
-						sprintf(response, "FAIL Device is already unlocked");
-					else {
-
-						sprintf(response, "INFO Unlock requested, enter oem unlock accept\n");
+						sprintf(response, "INFODevice may encounter problem with unofficial images.");
 						fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
-						printf("Device may encounter problem with unofficial images\n");
-						printf("If sure to continue, enter oem unlock accept command\n");
+						sprintf(response, "INFOTo confirm, run \"fastboot flashing unlock\" again.");
+						fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 
 						unlock_accept = 1;
 						sprintf(response, "OKAY");
 					}
 				}
 			}
-			else if (strcmp(cmdbuf + 4, "lock") == 0) {
-
-				fastboot_unlocked_env = getenv(FASTBOOT_UNLOCKED_ENV_NAME);
-				if (fastboot_unlocked_env)
-					lock = simple_strtoul(fastboot_unlocked_env, NULL, 10);
-				else
-					lock = 0;
-
-				if (lock)
-					sprintf(response, "FAIL Device is already locked");
+			else if (strcmp(cmdbuf + 9, "lock") == 0) {
+				if (get_lock_state())
+					sprintf(response, "FAILDevice is already locked");
 				else {
-					setenv(FASTBOOT_UNLOCKED_ENV_NAME, "1");
-					saveenv_one_variable(FASTBOOT_UNLOCKED_ENV_NAME, "1");
+					put_lock_state(1);
 
-					sprintf(response, "INFO Locking the device, can't flash images");
-					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
+					sprintf(response, "INFODevice has been locked");
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 					sprintf(response, "OKAY");
-					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
-
-					return 0;
 				}
 			}
 			ret = 0;
 			goto send_tx_status;
-		}
-#else
-		if (memcmp(cmdbuf, "oem", 3) == 0)
-		{
-			sprintf(response,"INFOunknown OEM command");
-			fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
-
-			sprintf(response,"OKAY");
-			fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
-
-			return 0;
 		}
 #endif
 

@@ -123,6 +123,25 @@ int saveenv(void)
 }
 #endif /* CONFIG_CMD_SAVEENV */
 
+int eraseenv(void)
+{
+	struct mmc *mmc = find_mmc_device(CONFIG_SYS_MMC_ENV_DEV);
+	u32	offset;
+
+	if (init_mmc_for_env(mmc) || mmc_get_env_addr(mmc, &offset))
+		return 1;
+
+	memset((void *)0x48000000, 0xff, CONFIG_ENV_SIZE);
+
+	if (write_env(mmc, CONFIG_ENV_SIZE, offset, (u_char *)0x48000000)) {
+		puts("failed\n");
+		return 1;
+	}
+
+	puts("done\n");
+	return 0;
+}
+
 static inline int read_env(struct mmc *mmc, unsigned long size,
 			   unsigned long offset, const void *buffer)
 {

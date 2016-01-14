@@ -669,6 +669,13 @@ int board_late_init(void)
 	char *reason;
 	int mode;
 	int ret;
+	char *bootdelay;
+
+	bootdelay = getenv("bootdelay");
+	if (!(bootdelay && *bootdelay == '0')) {
+		setenv("bootdelay", "0");
+		saveenv_one_variable("bootdelay", "0");
+	}
 
 	rst_stat = readl(&pmu->rst_stat);
 	printf("rst_stat : 0x%x\n", rst_stat);
