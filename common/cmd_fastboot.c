@@ -936,6 +936,14 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 					}
 			}
+			if (is_all || !strcmp(cmdbuf + 7, "variant"))
+			{
+				if (is_all)
+					sprintf(response, "INFOvariant:");
+				else
+					sprintf(response, "INFO");
+				fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+			}
 			if (is_all || !strcmp(cmdbuf + 7, "serialno"))
 			{
 				if (interface.serial_no)
