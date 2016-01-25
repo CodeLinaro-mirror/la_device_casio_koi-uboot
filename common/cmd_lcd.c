@@ -52,6 +52,7 @@ int do_lcd (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 		case 0:
 			printf("turnon\n");
 			Display_Turnon();
+			LCD_clear_content();
 			mdelay(200);
 			Display_Start();
 			Backlight_Turnon();

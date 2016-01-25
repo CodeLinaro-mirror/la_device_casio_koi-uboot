@@ -719,7 +719,6 @@ int board_late_init(void)
 #endif
 #endif
 	run_command("lcd 0", 0);
-	run_command("lcd 2", 0);
 
 	mode = readl(&pmu->inform4);
 	if (mode == 0) {	// normal boot
@@ -735,6 +734,9 @@ int board_late_init(void)
 		}
 	} else if (mode == CONFIG_FASTBOOT_MODE) {
 		show_selected(0, 1);
+	} else if (mode == CONFIG_FACTORY_RESET_MODE) {
+		Lcd_read_bootlogo();
+		s5p_lcd_draw_bootlogo();
 	}
 
 #ifdef CONFIG_EFI_PARTITION
