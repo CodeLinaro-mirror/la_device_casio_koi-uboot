@@ -149,12 +149,17 @@ struct exynos_mipi_dsim {
 #define INTSRC_FRAME_DONE		(1 << 24)
 #define INTSRC_PLL_STABLE		(1 << 31)
 #define INTSRC_SWRST_RELEASE		(1 << 30)
+#define DSIM_INIT_RX		(1 << 4)	/* MD fifo read point initialize */
+
 
 /* EXYNOS_DSIM_INTMSK */
 #define INTMSK_FRAME_DONE		(1 << 24)
+#define INTSRC_RX_DATA_DONE		(1 << 18)
 
 /* EXYNOS_DSIM_FIFOCTRL */
 #define SFR_HEADER_EMPTY		(1 << 22)
+#define DSIM_FIFOCTRL	(0x44)	/* FIFO status and control register */
+#define DSIM_EMPTY_RX		(1 << 24)	/* Rx fifo empty */
 
 /* EXYNOS_DSIM_PKTHDR */
 #define DSIM_PKTHDR_DI(x)		(((x) & 0x3f) << 0)

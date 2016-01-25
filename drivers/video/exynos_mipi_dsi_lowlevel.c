@@ -574,15 +574,14 @@ void exynos_mipi_dsi_prep_ctrl(struct mipi_dsim_device *dsim, unsigned int prep)
 	writel(reg, &mipi_dsim->pllctrl);
 }
 
-void exynos_mipi_dsi_clear_interrupt(struct mipi_dsim_device *dsim)
+void exynos_mipi_dsi_clear_interrupt(struct mipi_dsim_device *dsim, unsigned int int_src)
 {
 	struct exynos_mipi_dsim *mipi_dsim =
 		(struct exynos_mipi_dsim *)samsung_get_base_mipi_dsim();
 	unsigned int reg = readl(&mipi_dsim->intsrc);
 
-	reg |= INTSRC_PLL_STABLE;
+	writel(int_src, &mipi_dsim->intsrc);
 
-	writel(reg, &mipi_dsim->intsrc);
 }
 
 void exynos_mipi_dsi_clear_all_interrupt(struct mipi_dsim_device *dsim)
@@ -611,6 +610,19 @@ unsigned int exynos_mipi_dsi_get_fifo_state(struct mipi_dsim_device *dsim)
 
 	return readl(&mipi_dsim->fifoctrl) & ~(0x1f);
 }
+
+unsigned int exynos_mipi_dsi_rx_fifo_is_empty(struct mipi_dsim_device *dsim)
+{
+	struct exynos_mipi_dsim *mipi_dsim =
+		(struct exynos_mipi_dsim *)samsung_get_base_mipi_dsim();
+
+	unsigned int reg;
+
+	reg = readl(&mipi_dsim->fifoctrl);
+
+	return (reg & DSIM_EMPTY_RX) ? 1 : 0;
+}
+
 
 void exynos_mipi_dsi_wr_tx_header(struct mipi_dsim_device *dsim,
 	unsigned int di, unsigned int data0, unsigned int data1)

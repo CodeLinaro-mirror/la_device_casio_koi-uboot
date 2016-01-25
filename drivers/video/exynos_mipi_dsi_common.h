@@ -25,8 +25,13 @@
 #ifndef _EXYNOS_MIPI_DSI_COMMON_H
 #define _EXYNOS_MIPI_DSI_COMMON_H
 
+#define DSIM_RX_FIFO_READ_DONE	(0x30800002)
+#define DSIM_MAX_RX_FIFO	(64)
+
 int exynos_mipi_dsi_wr_data(struct mipi_dsim_device *dsim, unsigned int data_id,
 	unsigned int data0, unsigned int data1);
+int exynos_mipi_dsi_rd_data(struct mipi_dsim_device *dsim, unsigned int data_id,
+	 unsigned int addr, unsigned int count, char *buf);
 int exynos_mipi_dsi_pll_on(struct mipi_dsim_device *dsim, unsigned int enable);
 unsigned long exynos_mipi_dsi_change_pll(struct mipi_dsim_device *dsim,
 	unsigned int pre_divider, unsigned int main_divider,

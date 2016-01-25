@@ -180,6 +180,7 @@ struct mipi_dsim_ddi
 /* define MIPI-DSI Master operations. */
 static struct mipi_dsim_master_ops master_ops = {
 	.cmd_write			= exynos_mipi_dsi_wr_data,
+	.cmd_read			= exynos_mipi_dsi_rd_data,
 	.get_dsim_frame_done		= exynos_mipi_dsi_get_frame_done_status,
 	.clear_dsim_frame_done		= exynos_mipi_dsi_clear_frame_done,
 };

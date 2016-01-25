@@ -96,7 +96,8 @@ void exynos_mipi_dsi_hs_zero_ctrl(struct mipi_dsim_device *dsim,
 				unsigned int hs_zero);
 void exynos_mipi_dsi_prep_ctrl(struct mipi_dsim_device *dsim,
 				unsigned int prep);
-void exynos_mipi_dsi_clear_interrupt(struct mipi_dsim_device *dsim);
+void exynos_mipi_dsi_clear_interrupt(struct mipi_dsim_device *dsim,
+		unsigned int int_src);
 void exynos_mipi_dsi_clear_all_interrupt(struct mipi_dsim_device *dsim);
 unsigned int exynos_mipi_dsi_is_pll_stable(struct mipi_dsim_device *dsim);
 unsigned int exynos_mipi_dsi_get_fifo_state(struct mipi_dsim_device *dsim);
