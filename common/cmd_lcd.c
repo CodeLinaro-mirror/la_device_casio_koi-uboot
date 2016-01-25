@@ -32,6 +32,7 @@ extern void Lcd_read_bootlogo(void);
 extern void Backlight_Turnon(void);
 extern void Display_Turnon(void);
 extern void Display_Turnoff(void);
+extern void Display_Start(void);
 extern void s5p_lcd_draw_bootlogo(void);
 extern void LCD_setprogress(int percentage);
 extern void LCD_clear_content(void);
@@ -52,6 +53,7 @@ int do_lcd (cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[])
 			printf("turnon\n");
 			Display_Turnon();
 			mdelay(200);
+			Display_Start();
 			Backlight_Turnon();
 			break;
 		case 1:

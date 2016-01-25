@@ -236,7 +236,6 @@ int exynos_mipi_dsi_init(void)
 	/* initialize mipi-dsi client(lcd panel). */
 	if (dsim_ddi->dsim_lcd_drv && dsim_ddi->dsim_lcd_drv->mipi_panel_init) {
 		dsim_ddi->dsim_lcd_drv->mipi_panel_init(dsim);
-		dsim_ddi->dsim_lcd_drv->mipi_display_on(dsim);
 	}
 
 	debug("mipi-dsi driver(%s mode) has been probed.\n",
@@ -244,6 +243,39 @@ int exynos_mipi_dsi_init(void)
 			"CPU" : "RGB");
 
 	return 0;
+}
+
+void exynos_mipi_dsi_display_on(void)
+{
+	struct mipi_dsim_device *dsim;
+	struct mipi_dsim_config *dsim_config;
+	struct mipi_dsim_ddi *dsim_ddi;
+
+	dsim = kzalloc(sizeof(struct mipi_dsim_device), GFP_KERNEL);
+	if (!dsim) {
+		debug("failed to allocate dsim object.\n");
+		return -EFAULT;
+	}
+
+	/* get mipi_dsim_config. */
+	dsim_config = dsim_pd->dsim_config;
+	if (dsim_config == NULL) {
+		debug("failed to get dsim config data.\n");
+		return -EFAULT;
+	}
+
+	dsim->pd = dsim_pd;
+	dsim->dsim_config = dsim_config;
+	dsim->master_ops = &master_ops;
+
+	/* bind lcd ddi matched with panel name. */
+	dsim_ddi = exynos_mipi_dsi_bind_lcd_ddi(dsim, dsim_pd->lcd_panel_name);
+	if (!dsim_ddi) {
+		debug("mipi_dsim_ddi object not found.\n");
+		return -ENOSYS;
+	}
+
+	dsim_ddi->dsim_lcd_drv->mipi_display_on(dsim);
 }
 
 void exynos_mipi_dsi_stop(void)

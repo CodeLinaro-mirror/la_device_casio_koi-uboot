@@ -96,6 +96,11 @@ void Display_Turnon(void)
 	printf("Turn on Display\n");
 }
 
+void Display_Start(void)
+{
+	exynos_mipi_dsi_display_on();
+}
+
 void Backlight_Turnon(void)
 {
 	backlight_en(1);
