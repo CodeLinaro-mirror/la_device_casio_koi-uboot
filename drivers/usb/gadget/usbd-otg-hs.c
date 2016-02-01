@@ -223,6 +223,7 @@ enum EP0_STATE
 #define AHB_ERROR			(0x1<<2)
 #define TRANSFER_DONE			(0x1<<0)
 
+extern const u8 fboot_qualifier_desc[];
 
 /* codes representing languages */
 const u8 string_desc0[] =
@@ -1445,6 +1446,11 @@ void s3c_usb_transfer_ep0(void)
 		otg.ep0_state = EP0_STATE_INIT;
 #endif
 		DBG_SETUP1("EP0_STATE_GD_STR_I3 %d", otg.ep0_substate);
+		break;
+
+	case EP0_STATE_GD_DEV_QUALIFIER:
+		s3c_usb_ctrl_inep_setdma((u8 *)fboot_qualifier_desc, otg.req_length);
+		otg.ep0_state = EP0_STATE_INIT;
 		break;
 
 	case EP0_STATE_INTERFACE_GET:
