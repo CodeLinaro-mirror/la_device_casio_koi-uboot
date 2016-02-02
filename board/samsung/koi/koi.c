@@ -594,14 +594,14 @@ static void show_selected(int num, int fin)
 	if (num == 0) {
 		run_command("lcdtextcolor 255 255 255", 0);
 		if (fin)
-			run_command("lcdtext 80 70 \"EXIT FASTBOOT\"", 0);
+			run_command("lcdtext 60 70 \"POWKEY TO RESTART\"", 0);
 		else
 			run_command("lcdtext 80 70 \"FASTBOOT MODE\"", 0);
 		if (fin)
 			run_command("lcdtextcolor 0 0 0", 0);	// erase
 		else
 			run_command("lcdtextcolor 80 80 80", 0);
-		run_command("lcdtext \"RECOVERY MODE\"", 0);
+		run_command("lcdtext 80 90 \"RECOVERY MODE\"", 0);
 	} else {
 		if (fin)
 			run_command("lcdtextcolor 0 0 0", 0);	// erase

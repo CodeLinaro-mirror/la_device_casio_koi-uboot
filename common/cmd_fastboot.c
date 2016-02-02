@@ -2414,11 +2414,17 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 					current_time = get_ticks();
 
 				/* Check if the user wanted to terminate with ^C */
-				if ((poll_status != FASTBOOT_OK) && (ctrlc() || exit_key()))
+				if ((poll_status != FASTBOOT_OK) && ctrlc())
 				{
 					printf("Fastboot ended by user\n");
 					continue_from_disconnect = 0;
 					break;
+				}
+
+				if ((poll_status != FASTBOOT_OK) && exit_key())
+				{
+					Display_Turnoff();
+					do_reset (NULL, 0, 0, NULL);
 				}
 
 				if (fastboot_continue_autoboot)
