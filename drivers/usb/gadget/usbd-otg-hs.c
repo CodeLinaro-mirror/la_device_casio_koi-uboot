@@ -436,8 +436,8 @@ int s3c_usb_wait_cable_insert(void)
 			printf("Insert a OTG cable into the connector!\n");
 			ucFirst = 0;
 		} else if(exit_key()) {
-			printf("Cancelled!\n");
-			return 1;
+			Display_Turnoff();
+			do_reset (NULL, 0, 0, NULL);
 		}
 	} while(1);
 	return 0;
