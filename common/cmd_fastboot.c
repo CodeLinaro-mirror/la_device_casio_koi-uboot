@@ -1637,6 +1637,8 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 			if (!strcmp("bootloader", cmdbuf + 6))
 			{
 				write_bootloader_img(interface.transfer_buffer);
+				ret = 0;
+				goto finish;
 			}
 			else if (!strcmp("kernel", cmdbuf + 6)) {
 				if (write_raw_kernel(interface.transfer_buffer, download_bytes)==0)
@@ -1833,6 +1835,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 send_tx_status:
 		fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
 
+finish:
 #ifdef CONFIG_USE_LCD
 		LCD_setprogress(0);
 #endif
