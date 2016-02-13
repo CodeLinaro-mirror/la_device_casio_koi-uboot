@@ -434,10 +434,10 @@ static int copy_info_partition(void)
 {
 	char arg[50];
 
-	strcpy(arg, "mmc read 0 0x48000000 0x72AD10 0x1");// OLD_GPT_INFO_START_BLK
+	strcpy(arg, "mmc read 0 0x48000000 0x72AD10 0x1");
 	run_command(arg, 0);
 	if (strncmp("serial", (char *)0x48000000, 6) == 0) {
-		strcpy(arg, "mmc write 0 0x48000000 0x72C000 0x1");//CONFIG_GPT_INFO_START_BLK
+		strcpy(arg, "mmc write 0 0x48000000 0x72C000 0x1");
 		run_command(arg, 0);
 		return 0;
 	}
@@ -795,7 +795,7 @@ int board_late_init(void)
 	}
 	if (ret == 0) {
 		/* power-on write protect info partition */
-		run_command("mmc_wp 0x72c000 1 1", 0);	// CONFIG_GPT_INFO_START_BLK
+		run_command("mmc_wp 0x72c000 1 1", 0);
 	}
 	rw_img_hdr(mode==CONFIG_FACTORY_RESET_MODE ? 1:0, "read");
 	get_bootarg_from_img_hdr(tmp_buf);
