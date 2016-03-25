@@ -296,6 +296,7 @@ int exynos_mipi_dsi_rd_data(struct mipi_dsim_device *dsim, unsigned int data_id,
 	unsigned int rx_fifo, rx_size = 0;
 	int i, j, ret = 0;
 	u32 rx_fifo_depth = DSIM_RX_FIFO_MAX_DEPTH;
+	unsigned int int_src;
 
     /* Init RX FIFO before read and clear DSIM_INTSRC */
     exynos_mipi_dsi_init_fifo_pointer(dsim, DSIM_INIT_RX);
@@ -308,7 +309,16 @@ int exynos_mipi_dsi_rd_data(struct mipi_dsim_device *dsim, unsigned int data_id,
 	/* Read request */
 	exynos_mipi_dsi_wr_data(dsim, data_id, addr, 0);
 
-	mdelay(200);
+	for (i = 0; i < 10 ; i++) {
+		mdelay(20);
+		int_src = readl(&mipi_dsim->intsrc);
+		if (int_src & INTSRC_RX_DATA_DONE)
+			break;
+	}
+	if (!(int_src & INTSRC_RX_DATA_DONE)) {
+		printf("RX timeout.\n");
+		goto exit;
+	}
 
     do {
 		rx_fifo = readl(&mipi_dsim->rxfifo);
