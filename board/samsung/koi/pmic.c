@@ -307,6 +307,11 @@ void pmic_turnon_vdd_lcd(void)
 
 	IIC0_ESetport();
 
+	/* enable LDO6  : enable supply for mipi */
+	IIC0_ERead(S2MPS14_WR_ADDR, 0x28, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_NORMAL_MODE;
+	IIC0_EWrite(S2MPS14_WR_ADDR, 0x28, ldo_ctrl);
+
 	/* enable LDO20 : VCC_1.8V_LCD */
 	IIC0_ERead(S2MPS14_WR_ADDR, 0x36, &ldo_ctrl);
 	ldo_ctrl |= OUTPUT_PWREN_ON;
@@ -331,6 +336,7 @@ void pmic_turnoff_vdd_lcd(void)
 	ldo_ctrl &= ~OUTPUT_PWREN_ON;
 	IIC0_EWrite(S2MPS14_WR_ADDR, 0x32, ldo_ctrl);
 
+	mdelay(10);
 	/* disable LDO20 : VCC_1.8V_LCD */
 	IIC0_ERead(S2MPS14_WR_ADDR, 0x36, &ldo_ctrl);
 	ldo_ctrl &= ~OUTPUT_PWREN_ON;
