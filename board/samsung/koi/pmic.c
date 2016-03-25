@@ -300,6 +300,23 @@ int get_boot_cause(void)
 	return -1;
 }
 
+void pmic_enable_usb(void)
+{
+	unsigned char ldo_ctrl;
+
+	IIC0_ESetport();
+
+	/* enable LDO6  : enable VDD_USB_AP */
+	IIC0_ERead(S2MPS14_WR_ADDR, 0x28, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_NORMAL_MODE;
+	IIC0_EWrite(S2MPS14_WR_ADDR, 0x28, ldo_ctrl);
+
+	/* enable LDO8  : enable AVDD33_UOTG */
+	IIC0_ERead(S2MPS14_WR_ADDR, 0x2A, &ldo_ctrl);
+	ldo_ctrl |= OUTPUT_NORMAL_MODE;
+	IIC0_EWrite(S2MPS14_WR_ADDR, 0x2A, ldo_ctrl);
+}
+
 #ifdef CONFIG_USE_LCD
 void pmic_turnon_vdd_lcd(void)
 {

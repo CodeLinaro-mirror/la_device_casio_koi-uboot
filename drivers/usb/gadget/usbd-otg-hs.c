@@ -29,6 +29,7 @@
 #include <asm/io.h>
 #include <asm/arch/cpu.h>
 #include <asm/arch/usb2.h>
+#include <pmic.h>
 #include "usbd-otg-hs.h"
 
 #if defined(CONFIG_S5P6450)
@@ -523,6 +524,7 @@ int s3c_usbctl_init(void)
 #error "* CFG_ERROR : you have to select proper CPU for Android Fastboot"
 #endif
 
+	pmic_enable_usb();
 	otg.speed = speed;
 	otg.set_config = 0;
 	otg.ep0_state = EP0_STATE_INIT;
