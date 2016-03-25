@@ -718,6 +718,7 @@ int board_late_init(void)
 	}
 #endif
 #endif
+  if (OmPin != BOOT_MMCSD) {
 	run_command("lcd 0", 0);
 
 	mode = readl(&pmu->inform4);
@@ -738,6 +739,7 @@ int board_late_init(void)
 		Lcd_read_bootlogo();
 		s5p_lcd_draw_bootlogo();
 	}
+  }
 
 #ifdef CONFIG_EFI_PARTITION
 	if (OmPin == BOOT_MMCSD) {
