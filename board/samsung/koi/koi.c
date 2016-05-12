@@ -38,6 +38,7 @@
 #define DEBOUNCE_DELAY	10000
 #define OM_1stSDMMC_2ndUSB	0x2
 
+#if 0
 #define MAX_GPT_PART		8
 
 static unsigned long part_blknum[MAX_GPT_PART] = {
@@ -50,6 +51,7 @@ static unsigned long part_blknum[MAX_GPT_PART] = {
 	CONFIG_GPT_INFO_BLKNUM,
 	CONFIG_GPT_BOOTLOADER_BLKNUM
 };
+#endif
 
 #define	DEV_NUM 0
 
@@ -658,7 +660,61 @@ static int select_mode(void)
 	return num;
 }
 
-static char tmp_buf[512];
+
+/*
+ *  0: koi
+ *  1: ayu
+ */
+static int model;
+static void check_model(void)
+{
+	unsigned int ret;
+	struct exynos3_gpio_part2 *gpio2 = (struct exynos3_gpio_part2 *)samsung_get_base_gpio_part2();
+
+	/*
+	 *	gpx3-5
+	 *	ayu: SUB_MAIN_INT2 from subcpu
+	 *	koi: open
+	 */
+	s5p_gpio_direction_input(&gpio2->x3, 5);
+	s5p_gpio_set_pull(&gpio2->x3, 5, GPIO_PULL_UP);
+	mdelay(10);
+	model = s5p_gpio_get_value(&gpio2->x3, 5) ? 0 : 1;
+
+	if (model) {
+		// ayu
+		s5p_gpio_set_pull(&gpio2->x3, 5, GPIO_PULL_NONE);
+	} else {
+		// koi
+		s5p_gpio_set_pull(&gpio2->x3, 5, GPIO_PULL_DOWN);
+	}
+}
+
+int get_model(void)
+{
+	return model;
+}
+
+int do_gpt(cmd_tbl_t *cmdtp, int flag, int argc, char * const argv[]);
+
+static char tmp_buf[1024];
+
+static void gpt_partitioning(void)
+{
+	char *argv[5] = {
+		"gpt",
+		"write",
+		"mmc",
+		"0",
+		tmp_buf
+	};
+	strcpy(tmp_buf, CONFIG_GPT_ENV);
+	if (model) {
+		// ayu
+		strcat(tmp_buf, CONFIG_GPT_ENV_OEM);
+	}
+	do_gpt(NULL, 0, 5, argv);
+}
 
 int board_late_init(void)
 {
@@ -680,8 +736,6 @@ int board_late_init(void)
 	rst_stat = readl(&pmu->rst_stat);
 	printf("rst_stat : 0x%x\n", rst_stat);
 
-	memset(tmp_buf,0,sizeof(tmp_buf));
-
 	if(rst_stat & SYS_WDTRESET)
 		reason = "watchdog";
 	else if(readl(&pmu->inform4) == CONFIG_INFORM_PANIC)
@@ -693,10 +747,13 @@ int board_late_init(void)
 	else
 		reason = "undefined";
 
-	sprintf(tmp_buf, " androidboot.bootreason=%s androidboot.bootloader=%s ", 
-		reason, VERSION_BOOTLOADER);
-	strcat(tmp_buf, CONFIG_BOOTARGS);
-
+	check_model();
+	writel(model, &pmu->inform7);
+	if (model) {
+		printf("Model TX-301\n");
+	} else {
+		printf("Model TX-201\n");
+	}
 
 #ifdef CONFIG_RECOVERY_MODE
 	u32 second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
@@ -740,14 +797,15 @@ int board_late_init(void)
 		s5p_lcd_draw_bootlogo();
 	}
   }
+	memset(tmp_buf,0,sizeof(tmp_buf));
 
-#ifdef CONFIG_EFI_PARTITION
 	if (OmPin == BOOT_MMCSD) {
 	#ifdef CONFIG_AUTO_FW_WRITE
 		printf("Start FW writing.\n");
 		run_command("env default -f",0);
-		run_command("run make_gpt_part",0);
-		AutoFirmwareUpdate();
+	//	run_command("run make_gpt_part",0);
+		gpt_partitioning();
+		AutoFirmwareUpdate(model);
 		run_command("poweroff", 0);
 		while(1);
 	#else
@@ -755,12 +813,19 @@ int board_late_init(void)
 	#endif
 	} else {
 		int create_gpt = 0;
-		if (find_gpt_part_name("recovery") != 0 
+
+		if (find_gpt_part_name("recovery") != 0
 			|| find_gpt_part_name("boot") != 0
 			|| find_gpt_part_name("info") != 0
 			|| find_gpt_part_name("bootloader") != 0) {
 			create_gpt = 1;
-		} else {
+		} else if (model && find_gpt_part_name("oem") != 0) {
+			create_gpt = 1;
+		} else if (model == 0 && find_gpt_part_name("oem") == 0) {
+			create_gpt = 1;
+		}
+	#if 0
+		else {
 			unsigned long start, count;
 			unsigned char pid;
 			int i;
@@ -784,12 +849,19 @@ int board_late_init(void)
 				}
 			}
 		}
+	#endif
 		if (create_gpt) {
 			run_command("env default -f",0);
-			run_command("run make_gpt_part",0);
+		//	run_command("run make_gpt_part",0);
+			gpt_partitioning();
 			printf("Creating gpt partitions!!\n");
 		}
 	}
+
+	memset(tmp_buf,0,sizeof(tmp_buf));
+	sprintf(tmp_buf, " androidboot.bootreason=%s androidboot.bootloader=%s ",
+		reason, VERSION_BOOTLOADER);
+	strcat(tmp_buf, CONFIG_BOOTARGS);
 
 	if ((ret = get_bootarg_from_info_partition(tmp_buf)) < 0) {
 		if (copy_info_partition() == 0)	// copy from old location
@@ -802,7 +874,6 @@ int board_late_init(void)
 	rw_img_hdr(mode==CONFIG_FACTORY_RESET_MODE ? 1:0, "read");
 	get_bootarg_from_img_hdr(tmp_buf);
 	setenv("bootargs", tmp_buf);
-#endif
 
 	if (mode == CONFIG_FACTORY_RESET_MODE) {
 		writel(CONFIG_UPDATE_RESET_MODE, &pmu->inform4);

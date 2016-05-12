@@ -250,6 +250,7 @@
 #define CONFIG_GPT_BOOT_BLKNUM		66288
 #define CONFIG_GPT_INFO_BLKNUM		16384
 #define CONFIG_GPT_BOOTLOADER_BLKNUM	16384
+#define CONFIG_GPT_OEM_BLKNUM	32768
 
 #define OLD_GPT_INFO_START_BLK	7515408	/* info offset of before KOI00A */
 
@@ -262,7 +263,10 @@
 		"name=misc,size=8KiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;" \
 		"name=boot,size=33144KiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;" \
 		"name=info,size=8MiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4;" \
-		"name=bootloader,size=8MiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4\0"
+		"name=bootloader,size=8MiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4"
+
+#define CONFIG_GPT_ENV_OEM \
+		";name=oem,size=16MiB,uuid=0FC63DAF-8483-4772-8E79-3D69D8477DE4"
 
 #ifdef CONFIG_CPU_EXYNOS3250
 /* CFG_FASTBOOT_TRANSFER_BUFFER + CFG_FASTBOOT_TRANSFER_BUFFER_SIZE */
@@ -438,10 +442,12 @@
 /* Configuration of ROOTFS_ATAGS */
 #define CONFIG_ROOTFS_ATAGS
 #ifdef CONFIG_ROOTFS_ATAGS
+#define CONFIG_EXTRA_ENV_SETTINGS       "rootfslen= 100000\0"
+/*
 #define CONFIG_EXTRA_ENV_SETTINGS       "rootfslen= 100000\0" \
 			"partitions=" CONFIG_GPT_ENV \
 			"make_gpt_part= gpt write mmc 0 $partitions\0"
-
+*/
 #endif
 /* Configuration for Partition */
 #define CONFIG_DOS_PARTITION

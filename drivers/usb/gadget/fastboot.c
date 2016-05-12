@@ -15,6 +15,7 @@
 
 #if defined(CONFIG_FASTBOOT)
 
+#ifndef CFG_FASTBOOT_SDMMCBSP
 /* S5PC110 Default Partition Table */
 fastboot_ptentry ptable_default[] =
 {
@@ -62,6 +63,7 @@ fastboot_ptentry ptable_default[] =
 	}
 };
 unsigned int ptable_default_size = sizeof(ptable_default);
+#endif
 
 #define FBOOT_USBD_IS_CONNECTED() (readl(S5P_OTG_GOTGCTL)&(B_SESSION_VALID|A_SESSION_VALID))
 #define FBOOT_USBD_DETECT_IRQ_CPUMODE() (readl(S5P_OTG_GINTSTS) & \

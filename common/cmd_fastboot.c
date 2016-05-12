@@ -1177,6 +1177,15 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 						sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
+				if (get_model() && (is_all || !strcmp(ptn->name, "oem")))
+				{
+					get_boot_part_info(dev_num, 9, &start, &count, &pid);
+					if (is_all)
+						sprintf(response, "INFOpartition-size:oem: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
+					else
+						sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
+					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
+				}
 #ifdef CONFIG_FAT
 				if (is_all || !strcmp(ptn->name, "fat"))
 				{
@@ -1202,9 +1211,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				if(is_all)
 					max_part = 4;
 #elif defined (CONFIG_CMD_GPT)
-				char *p[]={"recovery","system","userdata","cache", "misc", "boot"};
+				char *p[]={"recovery","system","userdata","cache", "misc", "boot", "info", "bootloader", "oem"};
 				if(is_all)
-					max_part = 6;
+					max_part = get_model() ? 9 : 6;
 #endif
 
 				for (i = 0; i < max_part; i++) {
@@ -1280,6 +1289,14 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 								strcpy(response + 4, "ext4");
 						}
 #endif
+					} else if (!strcmp(ptn->name, "oem")) {
+						get_boot_part_info(dev_num, 9, &start, &count, &pid);
+						if (pid == 0x83 || pid == 0xee) {
+							if (is_all)
+								strcpy(response + 4, "partition-type:oem: ext4");
+							else
+								strcpy(response + 4, "ext4");
+						}
 					} else
 						strcpy(response + 4, " NO FILE SYSTEM PRESENT");
 
@@ -2006,7 +2023,7 @@ static int add_partition_from_environment(char *s, char **retptr)
 	return 0;
 }
 
-#if defined(CONFIG_FASTBOOT)
+#ifndef CFG_FASTBOOT_SDMMCBSP
 static int set_partition_table()
 {
 	char fbparts[4096], *env;
@@ -2234,6 +2251,16 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
 	pcount++;
 
+	/* oem */
+	get_boot_part_info(dev_num, 9, &start, &count, &pid);
+	if (pid != 0x83 && pid != 0xee)
+		goto part_type_error;
+	strcpy(ptable[pcount].name, "oem");
+	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
+	pcount++;
+
 #ifdef CONFIG_FAT
 	/* fat */
 	get_boot_part_info(dev_num, 1, &start, &count, &pid);
@@ -2334,11 +2361,13 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	unsigned int addr, size;
 /* checking boot mode before to set partition table	*/
 	switch(OmPin) {
+	#ifndef CFG_FASTBOOT_SDMMCBSP
 		case BOOT_ONENAND:
 			if (set_partition_table()) {
 				return 1;
 			}
 			break;
+	#endif
 		case BOOT_MMCSD:
 		case BOOT_EMMC_4_4:
 		case BOOT_EMMC:
@@ -2346,11 +2375,13 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 				return 1;
 			}
 			break;
+	#ifndef CFG_FASTBOOT_SDMMCBSP
 		case BOOT_NAND:
 			if (set_partition_table()) {
 				return 1;
 			}
 			break;
+	#endif
 		}
 
 #if  0
@@ -2787,7 +2818,7 @@ unsigned int fastboot_flash_get_ptn_count(void)
 
 #ifdef CONFIG_AUTO_FW_WRITE
 
-void AutoFirmwareUpdate(void)
+void AutoFirmwareUpdate(int model)
 {
 	long file_size;
 	struct fastboot_ptentry *ptn;
@@ -2798,6 +2829,16 @@ void AutoFirmwareUpdate(void)
 	run_command("fatload mmc 1:2 0x40000000 bootloader.img",0);
 	write_bootloader_img((unsigned char *)0x40000000);
 
+	if (model) {
+		run_command("fatload mmc 1:2 0x40000000 oem.img",0);
+		file_size = getenv_ulong("filesize", 16, 0);
+		if (file_size) {
+			printf("oem size = %ld\n", file_size);
+			ptn = fastboot_flash_find_ptn("oem");
+			write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
+		}
+	}
+
 	run_command("fatload mmc 1:2 0x40000000 boot.img",0);
 	file_size = getenv_ulong("filesize", 16, 0);
 	if (file_size) {
@@ -2805,7 +2846,7 @@ void AutoFirmwareUpdate(void)
 		ptn = fastboot_flash_find_ptn("boot");
 		write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 	}
-	
+
 	run_command("fatload mmc 1:2 0x40000000 recovery.img",0);
 	file_size = getenv_ulong("filesize", 16, 0);
 	if (file_size) {
@@ -2813,7 +2854,7 @@ void AutoFirmwareUpdate(void)
 		ptn = fastboot_flash_find_ptn("recovery");
 		write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 	}
-	
+
 	run_command("fatload mmc 1:2 0x40000000 system.img",0);
 	file_size = getenv_ulong("filesize", 16, 0);
 	if (file_size) {
@@ -2821,7 +2862,7 @@ void AutoFirmwareUpdate(void)
 		ptn = fastboot_flash_find_ptn("system");
 		write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 	}
-	
+
 	run_command("fatload mmc 1:2 0x40000000 userdata.img",0);
 	file_size = getenv_ulong("filesize", 16, 0);
 	if (file_size) {
@@ -2829,7 +2870,7 @@ void AutoFirmwareUpdate(void)
 		ptn = fastboot_flash_find_ptn("userdata");
 		write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 	}
-	
+
 	run_command("fatload mmc 1:2 0x40000000 cache.img",0);
 	file_size = getenv_ulong("filesize", 16, 0);
 	if (file_size) {
