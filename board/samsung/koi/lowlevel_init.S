@@ -125,7 +125,7 @@ exit_wakeup:
 pmic_gpio_init:
 	/* Disable EINT GPIO Pull-up/down */
 	ldr	r0, =(0x11000C48)
-	mov	r1, #0x0
+	ldr	r1, =(0x1155)   @ gpx2-5, 2-7 pud disable
 	str	r1, [r0]
 
 	/* Set PMIC WRSTBI(GPE1_1) to Output */
