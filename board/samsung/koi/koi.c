@@ -418,14 +418,14 @@ static int get_bootarg_from_info_partition(char *buf)
 	}
 	if (strncmp("micgain", (char *)0x480000b7, 7) == 0) {
 		p = (char *)0x480000bf;
-		strcat(buf, " snd_soc_ak4678.MicGain=");
+		strcat(buf, " snd_soc_koi_ak4678.MicGain=");
 		tmp = simple_strtoul(p, NULL, 16);
 		sprintf(startstr, "%d", tmp);
 		strcat(buf, startstr);
 		p = (char *)0x480000c2;
 		tmp = simple_strtoul(p, NULL, 16);
 		sprintf(startstr, "%d", tmp);
-		strcat(buf, " snd_soc_ak4678.IDVol=");
+		strcat(buf, " snd_soc_koi_ak4678.IDVol=");
 		strcat(buf, startstr);
 		--entry_num;
 	}
