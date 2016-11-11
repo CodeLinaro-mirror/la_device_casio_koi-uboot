@@ -66,6 +66,7 @@ unsigned int ptable_default_size = sizeof(ptable_default);
 #endif
 
 #define FBOOT_USBD_IS_CONNECTED() (readl(S5P_OTG_GOTGCTL)&(B_SESSION_VALID|A_SESSION_VALID))
+
 #define FBOOT_USBD_DETECT_IRQ_CPUMODE() (readl(S5P_OTG_GINTSTS) & \
 					(GINTSTS_WkUpInt|GINTSTS_OEPInt|GINTSTS_IEPInt| \
 					 GINTSTS_EnumDone|GINTSTS_USBRst|GINTSTS_USBSusp|GINTSTS_RXFLvl))
@@ -111,7 +112,7 @@ static struct cmd_fastboot_interface *fastboot_interface = NULL;
 static u8 fastboot_bulk_fifo[0x0200+1]; //__attribute__ ((aligned(0x4))); 
 const char* reply_msg;
 unsigned int transfer_size;
-u32 fboot_response_flag=0;
+volatile u32 fboot_response_flag=0;
 u8 is_fboot_ramdump;
 
 struct fboot_ramdump
@@ -202,7 +203,6 @@ void fboot_usb_int_bulkin(void)
 		s3c_usb_bulk_inep_setdma((u8 *)reply_msg, strlen(reply_msg));
 #endif
 
-		fboot_response_flag=0;
 	}
 	else if (fboot_response_flag==0)
 	{
@@ -222,7 +222,7 @@ void fboot_usb_int_bulkin(void)
 #ifdef CONFIG_USB_CPUMODE
 void fboot_usb_int_bulkout(u32 fifo_cnt_byte)
 #else
-void fboot_usb_int_bulkout( void )
+void fboot_usb_int_bulkout( u8 *buf, u32 cnt_byte )
 #endif
 {
 	DBG_BULK0("@@\n Bulk Out Function : otg.dn_filesize=0x%x\n", otg.dn_filesize);
@@ -238,11 +238,6 @@ void fboot_usb_int_bulkout( void )
 	writel(1u<<31|1<<26|2<<18|1<<15|otg.bulkout_max_pktsize<<0,
 			S5P_OTG_DOEPCTL_OUT);
 #else
-	u32 xfer_size, cnt_byte;
-	xfer_size = readl(S5P_OTG_DOEPTSIZ_OUT) & 0x7FFF;
-	cnt_byte = HS_BULK_PKT_SIZE - xfer_size;
-	if(cnt_byte < HS_BULK_PKT_SIZE)
-		tmp_buf[cnt_byte] = 0x00;
 #endif
 
 	/* Pass this up to the interface's handler */
@@ -252,9 +247,8 @@ void fboot_usb_int_bulkout( void )
 		if (!fastboot_interface->rx_handler(&fastboot_bulk_fifo[0], fifo_cnt_byte));//OK 
 	}
 #else
-		if (!fastboot_interface->rx_handler(&tmp_buf, cnt_byte));
+		fastboot_interface->rx_handler(buf, cnt_byte);
 	}
-	s3c_usb_bulk_outep_setdma(tmp_buf, HS_BULK_PKT_SIZE);
 #endif
 }
 
@@ -327,11 +321,6 @@ void fboot_usb_set_descriptors(void)
 	otg.desc.ep2.wMaxPacketSizeL=(u8)otg.bulkout_max_pktsize; /* 64*/
 	otg.desc.ep2.wMaxPacketSizeH=(u8)(otg.bulkout_max_pktsize>>8);
 	otg.desc.ep2.bInterval=0x0; /* not used */
-}
-
-int  fboot_usb_int_hndlr(void)
-{
-	return s3c_udc_int_hndlr();
 }
 
 //-----------------------------------------------------------------------------------
@@ -452,36 +441,14 @@ int fastboot_fifo_size(void)
  * Returns 2 if no USB activity detected
  * Returns -1 on failure, unhandled usb requests and other error conditions
 */
-int fastboot_poll(void)
+int fastboot_poll(int sync)
 {
-	//printf("DEBUG: %s is called.\n", __FUNCTION__);
-	/* No activity */
-	int ret = FASTBOOT_INACTIVE;
-
-	u32 intrusb;
-
-	/* Look at the interrupt registers */
-	intrusb =  readl(S5P_OTG_GINTSTS);
-
 	/* A disconnect happended, this signals that the cable
 	   has been disconnected, return immediately */
 	if (!FBOOT_USBD_IS_CONNECTED())
 		return FASTBOOT_DISCONNECT;
 
-#ifdef CONFIG_USB_CPUMODE
-	else if (FBOOT_USBD_DETECT_IRQ_CPUMODE()) {
-#else
-	else if (FBOOT_USBD_DETECT_IRQ_DMAMODE()) {
-
-#endif
-		if (!fboot_usb_int_hndlr())
-			ret = FASTBOOT_OK;
-		else
-			ret = FASTBOOT_ERROR;
-		FBOOT_USBD_CLEAR_IRQ();
-	}
-
-	return ret;
+	return s3c_udc_int_hndlr(sync);
 }
 
 
@@ -497,21 +464,17 @@ int fastboot_tx_status(const char *buffer, unsigned int buffer_size, const u32 n
 	transfer_size = MIN(64, buffer_size);
 
 //------------------------------ kdj
-	//printf("    Response - \"%s\" (%d bytes)\n", buffer, buffer_size);
+	DBG_BULK0(" Response - \"%s\" (%d bytes)\n", buffer, buffer_size);
 	reply_msg = buffer;
 	fboot_response_flag=1;
 #ifndef CONFIG_USB_CPUMODE
 	fboot_usb_int_bulkin();
 #endif
-	if (need_sync_flag)
-	{
-		while(fboot_response_flag)
-			fastboot_poll();
-		mdelay(10);
-	}
+	while(fboot_response_flag)
+		fastboot_poll(1);
 	return 1;
 }
-
+#if 0
 /* Returns 1 on success
    Returns 0 on failure */
 int fastboot_tx_mem(const char *buffer, unsigned int buffer_size)
@@ -575,6 +538,7 @@ int fastboot_getvar(const char *rx_buffer, char *tx_buffer)
 	/* Place board specific variables here */
 	return 1;
 }
+#endif
 
 #endif /* CONFIG_FASTBOOT */
 

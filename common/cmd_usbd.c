@@ -178,7 +178,7 @@ int do_usbd_dnw ( cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 
 	while (1) {
 		if (S3C_USBD_DETECT_IRQ()) {
-			s3c_udc_int_hndlr();
+			s3c_udc_int_hndlr(0);
 			S3C_USBD_CLEAR_IRQ();
 		}
 

@@ -343,10 +343,10 @@ u8 test_pkt [TEST_PKT_SIZE] __attribute__((aligned(8)))  = {
 #ifndef CONFIG_USB_CPUMODE
 /* BULK XFER SIZE is 256K bytes */
 #define BULK_XFER_SIZE	262144
-u8 usb_ctrl[8] __attribute__((aligned(8)));
-u8 ctrl_buf[128] __attribute__((aligned(8)));
-u8 tmp_buf[HS_BULK_PKT_SIZE] __attribute__((aligned(8)));
-int written_bytes;
+static u8 usb_ctrl[8] __attribute__((aligned(8)));
+static u8 ctrl_buf[128] __attribute__((aligned(8)));
+static u8 tmp_buf[HS_BULK_PKT_SIZE] __attribute__((aligned(8)));
+static int written_bytes;
 
 void s3c_usb_transfer_ep0(void);
 void s3c_usb_set_outep_xfersize(EP_TYPE type, u32 pktcnt, u32 xfersize);
@@ -851,11 +851,13 @@ void s3c_usb_get_desc(void)
 	}
 }
 
-void s3c_usb_clear_feature(void)
+int s3c_usb_clear_feature(void)
 {
+	int ret = 0;
+
 	switch (otg.dev_req.bmRequestType) {
 	case DEVICE_RECIPIENT:
-		DBG_SETUP1("DEVICE_RECIPIENT \n");
+		DBG_SETUP1("DEVICE_RECIPIENT %d\n", otg.dev_req.wValue_L);
 		if (otg.dev_req.wValue_L == 1)
 			remode_wakeup = FALSE;
 		break;
@@ -867,12 +869,16 @@ void s3c_usb_clear_feature(void)
 				get_status.ep_ctrl= 0;
 
 			/* IN	Endpoint */
-			if ((otg.dev_req.wIndex_L & 0x7f) == BULK_IN_EP)
+			if ((otg.dev_req.wIndex_L & 0x7f) == BULK_IN_EP) {
 				get_status.ep_in= 0;
+				ret = BULK_IN_EP;
+			}
 
 			/* OUT Endpoint */
-			if ((otg.dev_req.wIndex_L & 0x7f) == BULK_OUT_EP)
+			if ((otg.dev_req.wIndex_L & 0x7f) == BULK_OUT_EP) {
 				get_status.ep_out= 0;
+				ret = BULK_OUT_EP;
+			}
 		}
 		break;
 
@@ -882,6 +888,7 @@ void s3c_usb_clear_feature(void)
 	}
 	otg.ep0_state = EP0_STATE_INIT;
 
+	return ret;
 }
 
 void s3c_usb_set_feature(void)
@@ -1006,11 +1013,12 @@ void s3c_usb_get_status(void)
 	}
 }
 
-void s3c_usb_ep0_int_hndlr(void)
+int s3c_usb_ep0_int_hndlr(void)
 {
 	u16 i;
 	u32 buf[2]={0x0000, };
 	u16 addr;
+	int ret = 0;
 
 	DBG_SETUP0("Event EP0\n");
 
@@ -1080,6 +1088,9 @@ void s3c_usb_ep0_int_hndlr(void)
 			writel(EPEN_CNAK_EP0_8, S5P_OTG_DIEPCTL0);
 			writel(config_value, S5P_OTG_EP0_FIFO);
 #else
+			writel(1<<28|1<<22|2<<18|1<<15|otg.bulkin_max_pktsize<<0,S5P_OTG_DIEPCTL_IN);
+			writel(1<<28|2<<18|1<<15|otg.bulkout_max_pktsize<<0,S5P_OTG_DOEPCTL_OUT);
+			s3c_usb_bulk_outep_setdma(tmp_buf, HS_BULK_PKT_SIZE);
 			s3c_usb_ctrl_inep_setdma((u8 *)&config_value, 1);
 #endif
 			otg.ep0_state = EP0_STATE_INIT;
@@ -1092,7 +1103,7 @@ void s3c_usb_ep0_int_hndlr(void)
 
 		case STANDARD_CLEAR_FEATURE:
 			DBG_SETUP1("STANDARD_CLEAR_FEATURE :");
-			s3c_usb_clear_feature();
+			ret = s3c_usb_clear_feature();
 			break;
 
 		case STANDARD_SET_FEATURE:
@@ -1135,6 +1146,7 @@ void s3c_usb_ep0_int_hndlr(void)
 #else
 	s3c_usb_transfer_ep0();
 #endif
+	return ret;
 }
 
 void s3c_usb_set_otherspeed_conf_desc(u32 length)
@@ -1533,7 +1545,7 @@ void s3c_usb_transfer_ep0(void)
 	}
 }
 
-
+#if 0
 void s3c_usb_int_bulkin(void)
 {
 	u8* bulkin_buf;
@@ -1573,6 +1585,7 @@ void s3c_usb_int_bulkin(void)
 		writel((DEPCTL_SNAK|DEPCTL_BULK_TYPE), S5P_OTG_DIEPCTL_IN);
 	}
 }
+#endif
 
 void s3c_usb_upload_start(void)
 {
@@ -1837,6 +1850,7 @@ void s3c_usb_int_bulkout(void)
 }
 #endif
 
+#ifdef CONFIG_USB_CPUMODE
 void s3c_usb_dma_in_done(void)
 {
 	s32 remain_cnt;
@@ -1869,7 +1883,6 @@ void s3c_usb_dma_in_done(void)
 		DBG_SETUP1("DMA IN : Transfer Complete\n");
 }
 
-#ifdef CONFIG_USB_CPUMODE
 void s3c_usb_dma_out_done(void)
 {
 	s32 remain_cnt;
@@ -2236,17 +2249,21 @@ void s3c_usb_pkt_receive(void)
 }
 #endif
 
-void s3c_usb_transfer(void)
+void s3c_usb_transfer(int sync)
 {
 	u32 ep_int;
 	u32 check_dma;
 	u32 ep_int_status;
+	u32 ep_ctl;
+	int ret = 0;
 
 	ep_int = readl(S5P_OTG_DAINT);
 	DBG_SETUP0("S5P_OTG_DAINT = 0x%x", ep_int);
 
-	if (ep_int & (1<<CONTROL_EP)) {
+	//-------- TX -----------
+	if (!sync && (ep_int & (1<<CONTROL_EP))) {
 		ep_int_status = readl(S5P_OTG_DIEPINT0);
+		writel(ep_int_status, S5P_OTG_DIEPINT0); /* Interrupt Clear */
 		DBG_SETUP1("S5P_OTG_DIEPINT0 : %x \n", ep_int_status);
 
 #ifdef CONFIG_USB_CPUMODE
@@ -2263,25 +2280,8 @@ void s3c_usb_transfer(void)
 #endif
 		}
 
-		writel(ep_int_status, S5P_OTG_DIEPINT0); /* Interrupt Clear */
-	} else if (ep_int & ((1<<CONTROL_EP)<<16)) {
-		ep_int_status = readl(S5P_OTG_DOEPINT0);
-		DBG_SETUP1("S5P_OTG_DOEPINT0 : %x \n", ep_int_status);
-
-#ifdef CONFIG_USB_CPUMODE
-		s3c_usb_set_outep_xfersize(EP_TYPE_CONTROL, 1, 8);
-		writel(1u<<31|1<<26, S5P_OTG_DOEPCTL0); /*ep0 enable, clear nak */
-
-#else
-		if(ep_int_status & CTRL_OUT_EP_SETUP_PHASE_DONE) {	
-			s3c_usb_ep0_int_hndlr();
-		}
-		if(ep_int_status & TRANSFER_DONE) {
-			s3c_usb_prepare_setup_pkt();
-		}
-#endif
-		writel(ep_int_status, S5P_OTG_DOEPINT0); /* Interrupt Clear */
-	} else if(ep_int & (1<<BULK_IN_EP)) {
+	}
+	if(ep_int & (1<<BULK_IN_EP)) {
 		ep_int_status = readl(S5P_OTG_DIEPINT_IN);
 		DBG_BULK1("S5P_OTG_DIEPINT_IN : %x \n", ep_int_status);
 		writel(ep_int_status, S5P_OTG_DIEPINT_IN); /* Interrupt Clear */
@@ -2305,17 +2305,35 @@ void s3c_usb_transfer(void)
 		check_dma = readl(S5P_OTG_GAHBCFG);
 		if ((check_dma&MODE_DMA)&&(ep_int_status&TRANSFER_DONE)) {
 			if (is_fastboot) {
-				u8 is_done;
-
 				fboot_response_flag=0;
-				is_done = readl(S5P_OTG_DIEPCTL_IN) >> 31;
-				if (is_fboot_ramdump && !is_done)
-					fastboot_tx_continue();
+				s3c_usb_prepare_setup_pkt();
 			} else
 				s3c_usb_upload_continue();
 		}
 #endif
-	} else if (ep_int & ((1<<BULK_OUT_EP)<<16)) {
+	}
+
+	//--------- RX --------
+	if (!sync && (ep_int & ((1<<CONTROL_EP)<<16))) {
+		ep_int_status = readl(S5P_OTG_DOEPINT0);
+		writel(ep_int_status, S5P_OTG_DOEPINT0); /* Interrupt Clear */
+		DBG_SETUP1("S5P_OTG_DOEPINT0 : %x \n", ep_int_status);
+
+#ifdef CONFIG_USB_CPUMODE
+		s3c_usb_set_outep_xfersize(EP_TYPE_CONTROL, 1, 8);
+		writel(1u<<31|1<<26, S5P_OTG_DOEPCTL0); /*ep0 enable, clear nak */
+
+#else
+		if(ep_int_status & CTRL_OUT_EP_SETUP_PHASE_DONE) {
+			ret = s3c_usb_ep0_int_hndlr();
+		}
+		if (ep_int_status & TRANSFER_DONE) {
+			s3c_usb_prepare_setup_pkt();
+		}
+#endif
+	}
+
+	if (!sync && (ep_int & ((1<<BULK_OUT_EP)<<16))) {
 		ep_int_status = readl(S5P_OTG_DOEPINT_OUT);
 		DBG_BULK1("S5P_OTG_DOEPINT_OUT : 0x%x\n", ep_int_status);
 		writel(ep_int_status, S5P_OTG_DOEPINT_OUT); /* Interrupt Clear */
@@ -2325,8 +2343,16 @@ void s3c_usb_transfer(void)
 #ifdef CONFIG_USB_CPUMODE
 			s3c_usb_dma_out_done();
 #else
-			if (is_fastboot)
-				fboot_usb_int_bulkout();
+			if (is_fastboot) {
+				u32 xfer_size, cnt_byte;
+				xfer_size = readl(S5P_OTG_DOEPTSIZ_OUT) & 0x7FFF;
+				cnt_byte = HS_BULK_PKT_SIZE - xfer_size;
+				if(cnt_byte < HS_BULK_PKT_SIZE)
+					tmp_buf[cnt_byte] = 0x00;
+
+				fboot_usb_int_bulkout(tmp_buf, cnt_byte);
+				s3c_usb_bulk_outep_setdma(tmp_buf, HS_BULK_PKT_SIZE);
+			}
 #ifdef CONFIG_DNW_VERSION
 			else if(DNW_v10 == g_dnw_version)
 				dnw_usb_handle_ep_out_xfer_complete();
@@ -2338,14 +2364,13 @@ void s3c_usb_transfer(void)
 	}
 }
 
-int s3c_udc_int_hndlr(void)
+int s3c_udc_int_hndlr(int sync)
 {
 	u32 int_status;
 	int tmp;
-	int ret = -1; //ERROR;
+	int ret = FASTBOOT_INACTIVE;
 
 	int_status = readl(S5P_OTG_GINTSTS); /* Core Interrupt Register */
-	writel(int_status, S5P_OTG_GINTSTS); /* Interrupt Clear */
 	DBG_SETUP0("*** USB OTG Interrupt(S5P_OTG_GINTSTS: 0x%08x) ****\n",
 		int_status);
 
@@ -2404,13 +2429,14 @@ int s3c_udc_int_hndlr(void)
 	}
 #endif
 
-	if ((int_status & INT_IN_EP) || (int_status & INT_OUT_EP)) {
+	if (int_status & (INT_IN_EP | INT_OUT_EP)) {
 		DBG_SETUP1("INT_IN or OUT_EP\n");
 		/* Read only register field */
 
-		s3c_usb_transfer();
+		s3c_usb_transfer(sync);
 		ret = 0;//OK;
 	}
+
 	return ret;
 }
 

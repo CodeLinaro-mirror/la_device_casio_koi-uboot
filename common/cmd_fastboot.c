@@ -2442,7 +2442,7 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 			while (1)
 			{
 				uint64_t current_time = 0;
-				poll_status = fastboot_poll();
+				poll_status = fastboot_poll(0);
 
 				if (1 == check_timeout)
 					current_time = get_ticks();
