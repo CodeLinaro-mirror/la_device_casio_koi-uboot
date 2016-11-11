@@ -292,7 +292,7 @@ extern void fastboot_shutdown(void);
  * Returns 2 if no USB activity detected
  * Returns -1 on failure, unhandled usb requests and other error conditions
 */
-extern int fastboot_poll(void);
+extern int fastboot_poll(int sync);
 
 /* Is this high speed (2.0) or full speed (1.1) ?
    Returns 0 on full speed
@@ -339,6 +339,7 @@ extern int fastboot_flash_write(fastboot_ptentry *ptn, unsigned extra_per_page,
 
 extern void write_from_image(unsigned char *buffer, int flag);
 extern int write_bootloader_img(unsigned char *buffer);
+void fboot_usb_int_bulkout( u8 *buf, u32 cnt_byte );
 #else
 
 /* Stubs for when CONFIG_FASTBOOT is not defined */

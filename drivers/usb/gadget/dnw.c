@@ -69,7 +69,7 @@ int dnw_init(void){
 
 int dnw_usb_int_hndlr(void)
 {
-	return s3c_udc_int_hndlr();
+	return s3c_udc_int_hndlr(0);
 }
 
 #if 0

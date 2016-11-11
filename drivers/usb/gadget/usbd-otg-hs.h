@@ -294,7 +294,7 @@ enum STANDARD_REQUEST_CODE
 int s3c_usbctl_init(void);
 int s3c_usbc_activate (void);
 int s3c_usb_stop( void );
-int s3c_udc_int_hndlr(void);
+int s3c_udc_int_hndlr(int sync);
 
 /* in usbd-otg-hs.c */
 extern unsigned int s3c_usbd_dn_addr;
