@@ -497,7 +497,7 @@
 #define CONFIG_INTEGRATED_IMG
 
 /* version-bootloader */
-#define VERSION_BOOTLOADER "KOI010"
+#define VERSION_BOOTLOADER "KOI011"
 
 #define CONFIG_AUTO_FW_WRITE
 
