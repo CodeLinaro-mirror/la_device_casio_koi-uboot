@@ -40,7 +40,6 @@
 
 #define CONFIG_ARCH_CPU_INIT
 #define CONFIG_DISPLAY_CPUINFO
-#define CONFIG_DISPLAY_BOARDINFO
 
 /* Keep L2 Cache Disabled */
 #define CONFIG_SYS_DCACHE_OFF
@@ -273,8 +272,6 @@
 #define CFG_FASTBOOT_MMC_BUFFER			(0x78000000)
 #endif
 
-#define CFG_DEVICE_PRODUCT_ID			"koi"
-
 /* MMC SPL */
 #define CONFIG_SPL
 #define CONFIG_SPL_15KB
@@ -377,8 +374,6 @@
 /* FLASH and environment organization */
 #define CONFIG_SYS_NO_FLASH
 #undef CONFIG_CMD_IMLS
-
-#define CONFIG_IDENT_STRING		" for KOI"
 
 #define CONFIG_ENV_IS_IN_MMC
 #define CONFIG_SYS_MMC_ENV_DEV		0

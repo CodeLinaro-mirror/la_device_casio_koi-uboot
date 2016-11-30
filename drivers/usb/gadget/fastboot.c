@@ -384,12 +384,12 @@ int fastboot_init(struct cmd_fastboot_interface *interface)
 		return 1;	// cancel
 	}
 
-	device_strings[DEVICE_STRING_MANUFACTURER_INDEX]  = "Samsung S.LSI";
-#ifdef CFG_DEVICE_PRODUCT_ID
-	device_strings[DEVICE_STRING_PRODUCT_INDEX]       = CFG_DEVICE_PRODUCT_ID;
-#else
-	device_strings[DEVICE_STRING_PRODUCT_INDEX]       = "unknown";
-#endif
+	device_strings[DEVICE_STRING_MANUFACTURER_INDEX]  = "CASIO";
+
+	if (get_model())
+		device_strings[DEVICE_STRING_PRODUCT_INDEX]  = "ayu";
+	else
+		device_strings[DEVICE_STRING_PRODUCT_INDEX]  = "koi";
 
 	set_serial_number();
 
