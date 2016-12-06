@@ -743,6 +743,7 @@ int board_late_init(void)
 		printf("Model TX-301\n");
 	} else {
 		printf("Model TX-201\n");
+		pmic_set_ldo2_voltage();
 	}
 
 #ifdef CONFIG_RECOVERY_MODE

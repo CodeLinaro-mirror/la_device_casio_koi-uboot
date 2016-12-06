@@ -91,6 +91,6 @@ extern void IIC0_ERead(unsigned char ChipId,
 		unsigned char IicAddr, unsigned char *IicData);
 extern void IIC0_EWrite(unsigned char ChipId,
 		unsigned char IicAddr, unsigned char IicData);
-
+extern void pmic_set_ldo2_voltage(void);
 #endif /*__PMIC_H__*/
 
