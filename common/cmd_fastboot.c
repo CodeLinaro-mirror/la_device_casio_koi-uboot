@@ -1653,9 +1653,8 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 
 			if (!strcmp("bootloader", cmdbuf + 6))
 			{
-				write_bootloader_img(interface.transfer_buffer);
-				ret = 0;
-				goto finish;
+				if (write_bootloader_img(interface.transfer_buffer) == 0)
+					sprintf(response, "OKAY");
 			}
 			else if (!strcmp("kernel", cmdbuf + 6)) {
 				if (write_raw_kernel(interface.transfer_buffer, download_bytes)==0)
@@ -1852,7 +1851,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 send_tx_status:
 		fastboot_tx_status(response, strlen(response), FASTBOOT_TX_ASYNC);
 
-finish:
 #ifdef CONFIG_USE_LCD
 		LCD_setprogress(0);
 #endif
@@ -2306,7 +2304,7 @@ int write_bootloader_img(unsigned char *buffer)
 	if (memcmp(bldr_hdr->magic, FASTBOOT_BOOTLOADER_MAGIC, 8)) {
 		printf("Magic is not met\n");
 		sprintf(out, "FAILfailed to flash partition");
-		goto finish;
+		return 100;
 	}
 	/*
 		Name of u-boot partition appended by old mkblimg utility is "bootloader".
@@ -2337,12 +2335,9 @@ int write_bootloader_img(unsigned char *buffer)
 		{
 			printf("flashing '%s' failed\n", ptn->name);
 			sprintf(out, "FAILfailed to flash partition");
-			goto finish;
+			break;
 		}
 	}
-	sprintf(out, "OKAY");
-finish:
-	fastboot_tx_status(out, strlen(out), FASTBOOT_TX_SYNC);
 
 	return ret;
 
