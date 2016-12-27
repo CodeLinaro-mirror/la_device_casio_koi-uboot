@@ -650,6 +650,14 @@ static int select_mode(void)
 	return num;
 }
 
+static void inform_to_subcpu(void)
+{
+	struct exynos3_gpio_part2 *gpio2 = (struct exynos3_gpio_part2 *)samsung_get_base_gpio_part2();
+
+	s5p_gpio_direction_output(&gpio2->x1, 4, 1);	// MAIN_SUB_INT = 1
+	mdelay(1000);	// wait for subcpu initialization
+	s5p_gpio_set_value(&gpio2->x1, 4, 0);
+}
 
 /*
  *  0: koi
@@ -714,7 +722,7 @@ int board_late_init(void)
 	unsigned om_status = readl(&pmu->om_stat) & 0x3f;
 	char *reason;
 	int mode;
-	int ret;
+	int ret = 0;
 	char *bootdelay;
 
 	bootdelay = getenv("bootdelay");
@@ -726,16 +734,23 @@ int board_late_init(void)
 	rst_stat = readl(&pmu->rst_stat);
 	printf("rst_stat : 0x%x\n", rst_stat);
 
-	if(rst_stat & SYS_WDTRESET)
+	if(rst_stat & SYS_WDTRESET) {
 		reason = "watchdog";
-	else if(readl(&pmu->inform4) == CONFIG_INFORM_PANIC)
+		ret = 1;
+	}
+	else if(readl(&pmu->inform4) == CONFIG_INFORM_PANIC) {
 		reason = "kernel_panic";
+		ret = 1;
+	}
 	else if(rst_stat & SWRESET)
 		reason = "reboot";
 	else if(rst_stat & PINRESET)
 		reason = "pin_reset";
 	else
 		reason = "undefined";
+
+	if (ret)
+		inform_to_subcpu();
 
 	check_model();
 	writel(model, &pmu->inform7);
