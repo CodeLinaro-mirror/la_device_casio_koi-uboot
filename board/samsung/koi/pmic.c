@@ -317,6 +317,15 @@ void pmic_enable_usb(void)
 	IIC0_EWrite(S2MPS14_WR_ADDR, 0x2A, ldo_ctrl);
 }
 
+void pmic_set_ldo2_voltage(void)
+{
+	unsigned char ldo_ctrl;
+
+	IIC0_ESetport();
+
+	IIC0_EWrite(S2MPS14_WR_ADDR, 0x24, 0x67);
+}
+
 #ifdef CONFIG_USE_LCD
 void pmic_turnon_vdd_lcd(void)
 {
