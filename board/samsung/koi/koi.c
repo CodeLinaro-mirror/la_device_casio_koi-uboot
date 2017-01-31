@@ -334,14 +334,7 @@ static void set_dieid(char *buf)
 	setenv("dieid#", &dieid);
 }
 
-#define INFO_ENTRY_NUM	7
 
-/*
- * return:
- *   0: all information was already written
- *   -1: empty
- *   1=<: information is insufficient
- */
 static int get_bootarg_from_info_partition(char *buf)
 {
 	unsigned long start, count;
@@ -351,7 +344,6 @@ static int get_bootarg_from_info_partition(char *buf)
 	char startstr[20];
 	char arg[50];
 	char *p;
-	int entry_num = INFO_ENTRY_NUM;
 
 	get_boot_part_info(dev_num, 7, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
@@ -381,31 +373,25 @@ static int get_bootarg_from_info_partition(char *buf)
 		strncat(buf, p, 16);
 		/* also set the die-id based on serial no */
 		set_dieid(p);
-		--entry_num;
 	} else {
-		return -1;
+		strcat(buf, " androidboot.serialno=0123456789abcdef");
 	}
 	if (strncmp("btmac", (char *)0x48000018, 5) == 0) {
 		p = (char *)0x4800001e;
 		strcat(buf, " board_shiri_bluetooth.btmac=");
 		strncat(buf, p, 17);
-		--entry_num;
 	}
 	if (strncmp("wifimac", (char *)0x48000030, 7) == 0) {
 		p = (char *)0x48000038;
 		strcat(buf, " board_wifi_bcm.wifimac=");
 		strncat(buf, p, 17);
-		--entry_num;
 	}
-	if (strncmp("mfprocno", (char *)0x4800004a, 8) == 0) {
-		--entry_num;
-	}
-	if (strncmp("mfchkunit", (char *)0x48000059, 9) == 0) {
-		--entry_num;
-	}
-	if (strncmp("mfchkdate", (char *)0x48000073, 9) == 0) {
-		--entry_num;
-	}
+//	if (strncmp("mfprocno", (char *)0x4800004a, 8) == 0) {
+//	}
+//	if (strncmp("mfchkunit", (char *)0x48000059, 9) == 0) {
+//	}
+//	if (strncmp("mfchkdate", (char *)0x48000073, 9) == 0) {
+//	}
 	if (strncmp("micgain", (char *)0x480000b7, 7) == 0) {
 		p = (char *)0x480000bf;
 		strcat(buf, " snd_soc_koi_ak4678.MicGain=");
@@ -417,11 +403,11 @@ static int get_bootarg_from_info_partition(char *buf)
 		sprintf(startstr, "%d", tmp);
 		strcat(buf, " snd_soc_koi_ak4678.IDVol=");
 		strcat(buf, startstr);
-		--entry_num;
 	}
-	return entry_num;
+	return 0;
 }
 
+#if 0
 static int copy_info_partition(void)
 {
 	char arg[50];
@@ -435,7 +421,7 @@ static int copy_info_partition(void)
 	}
 	return -1;
 }
-
+#endif
 
 static unsigned int mkbootimg_hdr[CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE/4];
 
@@ -899,10 +885,7 @@ int board_late_init(void)
 	else
 		strcat(tmp_buf, "androidboot.hardware=koi");
 
-	if ((ret = get_bootarg_from_info_partition(tmp_buf)) < 0) {
-		if (copy_info_partition() == 0)	// copy from old location
-			ret = get_bootarg_from_info_partition(tmp_buf);	// retry
-	}
+	ret = get_bootarg_from_info_partition(tmp_buf);
 	if (ret == 0) {
 		/* power-on write protect info partition */
 		run_command("mmc_wp 0x72c000 1 1", 0);
