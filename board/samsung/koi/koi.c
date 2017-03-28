@@ -867,7 +867,11 @@ int board_late_init(void)
 	memset(tmp_buf,0,sizeof(tmp_buf));
 	sprintf(tmp_buf, " androidboot.bootreason=%s androidboot.bootloader=%s ",
 		reason, VERSION_BOOTLOADER);
-	strcat(tmp_buf, CONFIG_BOOTARGS);
+//	strcat(tmp_buf, CONFIG_BOOTARGS);//not necessary because same string is supplied by kernel dts
+	if (model)
+		strcat(tmp_buf, "androidboot.hardware=ayu");
+	else
+		strcat(tmp_buf, "androidboot.hardware=koi");
 
 	if ((ret = get_bootarg_from_info_partition(tmp_buf)) < 0) {
 		if (copy_info_partition() == 0)	// copy from old location
