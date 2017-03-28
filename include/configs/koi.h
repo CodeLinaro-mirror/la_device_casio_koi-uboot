@@ -325,7 +325,7 @@
 #define CONFIG_FACTORY_RESET_COMMAND			\
 		"ext4format mmc 0:3;ext4format mmc 0:4;reset;"
 
-#define CONFIG_BOOTARGS			"console=ttySAC2,115200 androidboot.hardware=koi"
+/*#define CONFIG_BOOTARGS			"console=ttySAC2,115200"*/
 
 /* Miscellaneous configurable options */
 #define CONFIG_SYS_LONGHELP		/* undef to save memory */
@@ -492,7 +492,7 @@
 #define CONFIG_INTEGRATED_IMG
 
 /* version-bootloader */
-#define VERSION_BOOTLOADER "KOI014"
+#define VERSION_BOOTLOADER "KOI015"
 
 #define CONFIG_AUTO_FW_WRITE
 
