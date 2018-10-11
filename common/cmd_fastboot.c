@@ -517,11 +517,6 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 	char dev_num[2];
 	char *argv[6]  = { NULL, NULL, NULL, NULL, NULL, NULL, };
 	int argc = 0;
-	char *nul_buf;
-#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
-	char *nul_buf_align;
-#endif
-	struct mmc *mmc;
 
 	if ((ptn->length != 0) && (size > ptn->length))
 	{
@@ -536,7 +531,7 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 
 	if (ptn->flags & FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD)
 	{
-		if (addr && check_compress_ext4((char*)addr,ptn->length) != 0) {
+		if (check_compress_ext4((char*)addr,ptn->length) != 0) {
 			argv[2] = device;
 			argv[3] = buffer;
 			argv[4] = start;
@@ -550,75 +545,7 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 
 			ret = do_mmcops(NULL, 0, 6, argv);
 		} else {
-			uint bl_st = ptn->start / CFG_FASTBOOT_SDMMC_BLOCKSIZE;
-			uint bl_cnt = ptn->length / CFG_FASTBOOT_SDMMC_BLOCKSIZE;
-
 			printf("Compressed ext4 image\n");
-
-#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
-			nul_buf_align = calloc(sizeof(char), 512*1024 + 4);
-			if (((unsigned int)nul_buf_align % 8) == 0)
-				nul_buf = nul_buf_align;
-			else
-				nul_buf = nul_buf_align + 4;
-#else
-			nul_buf = calloc(sizeof(char), 512*1024);
-#endif
-			if (nul_buf == NULL) {
-				printf("Error: calloc failed for nul_buf\n");
-				ret = 1;
-				return ret;
-			}
-
-			mmc = find_mmc_device(DEV_NUM);
-
-			if (bl_st&0x3ff)
-			{
-				mmc->block_dev.block_write(DEV_NUM, bl_st, 1024 -(bl_st&0x3ff), nul_buf);
-
-				printf("*** erase start block 0x%x ***\n", bl_st);
-
-				bl_cnt = bl_cnt - (1024-(bl_st&0x3ff));
-				bl_st = (bl_st&(~0x3ff))+1024;
-			}
-
-			if (bl_cnt&0x3ff)
-			{
-				mmc->block_dev.block_write(DEV_NUM, bl_st+bl_cnt-(bl_cnt&0x3ff), bl_cnt&0x3ff, nul_buf);
-
-				printf("*** erase block length 0x%x ***\n", bl_cnt);
-
-				bl_cnt = bl_cnt - (bl_cnt&0x3ff);
-			}
-
-#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
-			free(nul_buf_align);
-#else
-			free(nul_buf);
-#endif
-
-			if (bl_cnt>>10)
-			{
-				argv[2] = buffer;
-				argv[3] = device;
-				argv[4] = start;
-				argv[5] = length;
-
-				sprintf(cmd, "erase");
-				sprintf(buffer, "user");
-				sprintf(device, "%d", DEV_NUM);
-				sprintf(start, "%x", bl_st);
-				sprintf(length, "%x", bl_cnt);
-				printf("mmc %s %s %s %s %s\n", argv[1], argv[2], argv[3], argv[4], argv[5]);
-
-				ret = do_mmcops(NULL, 0, 6, argv);
-			}
-			else
-			{
-				printf("*** erase block length too small ***\n");
-			}
-			if (addr == 0)
-				return 0;
 
 			ret = write_compressed_ext4((char*)addr,
 					ptn->start / CFG_FASTBOOT_SDMMC_BLOCKSIZE);
@@ -739,6 +666,107 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 
 	return ret;
 }
+
+static int erase_ptn_sdmmc(struct fastboot_ptentry *ptn)
+{
+	int ret = 0;
+	char cmd[32], device[32];
+	char start[32], length[32], buffer[32];
+	char *argv[6]  = { NULL, NULL, NULL, NULL, NULL, NULL, };
+	char *nul_buf;
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
+	char *nul_buf_align;
+#endif
+	struct mmc *mmc;
+
+	uint bl_st = ptn->start / CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	uint bl_cnt = ptn->length / CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	uint zero_clr_st = 0;
+	uint zero_clr_cnt = 0;
+
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
+	nul_buf_align = calloc(sizeof(char), CFG_FASTBOOT_SDMMC_BLOCKSIZE * 1024 + 8);
+	if (nul_buf_align == NULL) {
+		printf("Error: calloc failed for nul_buf_align\n");
+		ret = 1;
+		return ret;
+	}
+	if (((unsigned int)nul_buf_align & 0x7) == 0)
+		nul_buf = nul_buf_align;
+	else
+		nul_buf = nul_buf_align + (8 - ((unsigned int)nul_buf_align & 0x7));
+#else
+	nul_buf = calloc(sizeof(char), CFG_FASTBOOT_SDMMC_BLOCKSIZE * 1024);
+	if (nul_buf == NULL) {
+		printf("Error: calloc failed for nul_buf\n");
+		ret = 1;
+		return ret;
+	}
+#endif
+
+	mmc = find_mmc_device(DEV_NUM);
+	if (mmc == NULL) {
+		printf("Error: find_mmc_device return NULL\n");
+		ret = 1;
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
+		free(nul_buf_align);
+#else
+		free(nul_buf);
+#endif
+		return ret;
+	}
+
+	if (bl_st & 0x3ff) {
+		zero_clr_st = bl_st;
+		zero_clr_cnt = 1024 - (bl_st & 0x3ff);
+		printf("*** erase start: 0x%x, size: 0x%x ***\n", zero_clr_st, zero_clr_cnt);
+		mmc->block_dev.block_write(DEV_NUM, zero_clr_st, zero_clr_cnt, nul_buf);
+
+		bl_cnt = bl_cnt - (1024 - (bl_st & 0x3ff));
+		bl_st = (bl_st & (~0x3ff)) + 1024;
+	}
+
+	if (bl_cnt & 0x3ff) {
+		zero_clr_st = bl_st + bl_cnt - (bl_cnt & 0x3ff);
+		zero_clr_cnt = bl_cnt & 0x3ff;
+		printf("*** erase start: 0x%x, size: 0x%x ***\n", zero_clr_st, zero_clr_cnt);
+		mmc->block_dev.block_write(DEV_NUM, zero_clr_st, zero_clr_cnt, nul_buf);
+
+		bl_cnt = bl_cnt - (bl_cnt & 0x3ff);
+	}
+
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
+	free(nul_buf_align);
+#else
+	free(nul_buf);
+#endif
+
+	if (bl_cnt >> 10) {
+		argv[1] = cmd;
+		argv[2] = buffer;
+		argv[3] = device;
+		argv[4] = start;
+		argv[5] = length;
+
+		sprintf(cmd, "erase");
+		sprintf(buffer, "user");
+		sprintf(device, "%d", DEV_NUM);
+		sprintf(start, "%x", bl_st);
+		sprintf(length, "%x", bl_cnt);
+		printf("*** erase by mmc erase ***\n");
+		printf("mmc %s %s %s %s %s\n", argv[1], argv[2], argv[3], argv[4], argv[5]);
+
+		ret = do_mmcops(NULL, 0, 6, argv);
+		if (ret)
+			printf("Error: do_mmcops ret:%d\n", ret);
+	} else {
+		printf("*** erase block length too small ***\n");
+	}
+
+	return ret;
+}
+
+
 #endif
 
 #if defined(CONFIG_RAMDUMP_MODE)
@@ -1366,6 +1394,11 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				ret = 0;
 				goto send_tx_status;
 			}
+			if (get_lock_state()) {
+				sprintf(response,"FAILcannot erase,locked");
+				ret = 0;
+				goto send_tx_status;
+			}
 
 			char start[32], length[32];
 			int status;
@@ -1384,6 +1417,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 #endif
 
 			if (OmPin == BOOT_MMCSD) {
+#if 0
 				// Temporary (but, simplest) implementation
 				char run_cmd[80];
 				status = 1;
@@ -1423,38 +1457,16 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					status = run_command(run_cmd, 0);
 				}
 #endif
+#endif
 			} else if(OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
-			#if 0
-				char run_cmd[80];
-				status = 1;
-				if (!strcmp(ptn->name, "system")) {
-					sprintf(run_cmd, "ext4format mmc 0:2");
-					status = run_command(run_cmd, 0);
-				} else if (!strcmp(ptn->name, "userdata")) {
-					sprintf(run_cmd, "ext4format mmc 0:3");
-					status = run_command(run_cmd, 0);
-				} else if (!strcmp(ptn->name, "cache")) {
-					sprintf(run_cmd, "ext4format mmc 0:4");
-					status = run_command(run_cmd, 0);
-#ifdef CONFIG_FAT
-				} else if (!strcmp(ptn->name, "fat")) {
-					sprintf(run_cmd, "fatformat mmc 0:1");
-					status = run_command(run_cmd, 0);
-#endif
-#ifdef CONFIG_KERNEL_RECOVERY_MODE
-				} else if (!strcmp(ptn->name, "recovery")) {
-					sprintf(run_cmd, "ext4format mmc 0:1");
-					status = run_command(run_cmd, 0);
-#endif
-#ifdef CONFIG_BOOT
-				} else if (!strcmp(ptn->name, "boot")) {
-					sprintf(run_cmd, "ext4format mmc 0:6");
-					status = run_command(run_cmd, 0);
-#endif
+				if (!strcmp(ptn->name, "system") ||
+					!strcmp(ptn->name, "oem") ||
+					!strcmp(ptn->name, "userdata") ||
+					!strcmp(ptn->name, "cache")) {
+					status = erase_ptn_sdmmc(ptn);
+				} else {
+					status = 0;
 				}
-			#else
-				status = get_lock_state();
-			#endif
 			}
 //#else
 			else if(OmPin == BOOT_ONENAND) {
@@ -1771,9 +1783,8 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					sprintf(response, "INFOErasing userdata and unlocking the device");
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 
-					//	run_command("ext4format mmc 0:3;ext4format mmc 0:4;", 0);
-					write_to_ptn_sdmmc(fastboot_flash_find_ptn("userdata"), 0, 0);
-					write_to_ptn_sdmmc(fastboot_flash_find_ptn("cache"), 0, 0);
+					erase_ptn_sdmmc(fastboot_flash_find_ptn("userdata"));
+					erase_ptn_sdmmc(fastboot_flash_find_ptn("cache"));
 
 					put_lock_state(0);
 					sprintf(response, "INFORun \"fastboot -w\" to make valid filesystem.");
@@ -2344,7 +2355,7 @@ int write_bootloader_img(unsigned char *buffer)
 }
 
 
-int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
+int do_fastboot(cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 {
 	int ret = 1;
 	int check_timeout = 0;
@@ -2352,8 +2363,10 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	uint64_t timeout_ticks = 0;
 	long timeout_seconds = -1;
 	int continue_from_disconnect = 0;
+#if 0
 	struct fastboot_ptentry *ptn;
 	unsigned int addr, size;
+#endif
 /* checking boot mode before to set partition table	*/
 	switch(OmPin) {
 	#ifndef CFG_FASTBOOT_SDMMCBSP
@@ -2383,7 +2396,7 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	if (set_partition_table())
 		return 1;
 #endif
-
+#if 0
 	if ((argc > 1) && (0 == strcmp(argv[1], "flash"))){
 		ptn = fastboot_flash_find_ptn(argv[2]);
 		if(ptn == NULL) {
@@ -2397,7 +2410,7 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 		write_to_ptn_sdmmc(ptn, addr, size);
 		return 1;
 	}
-
+#endif
 	/* Time out */
 	if (2 == argc)
 	{
@@ -2830,6 +2843,7 @@ void AutoFirmwareUpdate(int model)
 		if (file_size) {
 			printf("oem size = %ld\n", file_size);
 			ptn = fastboot_flash_find_ptn("oem");
+			erase_ptn_sdmmc(ptn);
 			write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 		}
 	}
@@ -2855,6 +2869,7 @@ void AutoFirmwareUpdate(int model)
 	if (file_size) {
 		printf("system size = %ld\n", file_size);
 		ptn = fastboot_flash_find_ptn("system");
+		erase_ptn_sdmmc(ptn);
 		write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 	}
 
@@ -2863,6 +2878,7 @@ void AutoFirmwareUpdate(int model)
 	if (file_size) {
 		printf("userdata size = %ld\n", file_size);
 		ptn = fastboot_flash_find_ptn("userdata");
+		erase_ptn_sdmmc(ptn);
 		write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 	}
 
@@ -2871,6 +2887,7 @@ void AutoFirmwareUpdate(int model)
 	if (file_size) {
 		printf("cache size = %ld\n", file_size);
 		ptn = fastboot_flash_find_ptn("cache");
+		erase_ptn_sdmmc(ptn);
 		write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 	}
 }
