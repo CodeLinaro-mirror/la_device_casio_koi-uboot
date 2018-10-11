@@ -890,7 +890,7 @@ int board_late_init(void)
 		/* power-on write protect info partition */
 		run_command("mmc_wp 0x72c000 1 1", 0);
 	}
-	if (check_recovery_in_misc())
+	if (mode == 0 && check_recovery_in_misc())
 		mode = CONFIG_FACTORY_RESET_MODE;
 
 	rw_img_hdr(mode==CONFIG_FACTORY_RESET_MODE ? 1:0, "read");
