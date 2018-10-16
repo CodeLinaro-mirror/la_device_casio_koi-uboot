@@ -716,6 +716,12 @@ static int erase_ptn_sdmmc(struct fastboot_ptentry *ptn)
 		return ret;
 	}
 
+	if (bl_cnt < 1024) {
+		printf("*** erase start: 0x%x, size: 0x%x ***\n", bl_st, bl_cnt);
+		mmc->block_dev.block_write(DEV_NUM, bl_st, bl_cnt, nul_buf);
+		bl_cnt = 0;
+	} else {
+
 	if (bl_st & 0x3ff) {
 		zero_clr_st = bl_st;
 		zero_clr_cnt = 1024 - (bl_st & 0x3ff);
@@ -735,6 +741,7 @@ static int erase_ptn_sdmmc(struct fastboot_ptentry *ptn)
 		bl_cnt = bl_cnt - (bl_cnt & 0x3ff);
 	}
 
+	}
 #if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
 	free(nul_buf_align);
 #else
@@ -1412,6 +1419,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				if (!strcmp(ptn->name, "system") ||
 					!strcmp(ptn->name, "oem") ||
 					!strcmp(ptn->name, "userdata") ||
+					!strcmp(ptn->name, "misc") ||
 					!strcmp(ptn->name, "cache")) {
 					status = erase_ptn_sdmmc(ptn);
 				} else {
@@ -2097,16 +2105,6 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
 	pcount++;
 #endif
-	/* recovery */
-	get_boot_part_info(dev_num, PART_NUM_RECOVERY, &start, &count, &pid);
-	if (pid != 0x83 && pid != 0xee)
-		goto part_type_error;
-	strcpy(ptable[pcount].name, "recovery");
-	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
-	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
-	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
-	pcount++;
-
 	/* System */
 	get_boot_part_info(dev_num, PART_NUM_SYSTEM, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
@@ -2152,6 +2150,16 @@ static int set_partition_table_sdmmc()
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "boot");
+	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
+	pcount++;
+
+	/* recovery */
+	get_boot_part_info(dev_num, PART_NUM_RECOVERY, &start, &count, &pid);
+	if (pid != 0x83 && pid != 0xee)
+		goto part_type_error;
+	strcpy(ptable[pcount].name, "recovery");
 	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
@@ -2214,11 +2222,14 @@ part_type_error:
 	return -1;
 }
 #endif
+void Lcd_copy_new_logo(void);
+
 int write_bootloader_img(unsigned char *buffer)
 {
 	char out[256] __attribute__ ((aligned(8)));
 
 	int i, ret=0;
+	int revert_to_old = 0;
 	struct fastboot_ptentry *ptn;
 	struct fastboot_bootldr_img_hdr tmp;
 	struct fastboot_bootldr_img_hdr *bldr_hdr = (struct fastboot_bootldr_img_hdr *) buffer;
@@ -2235,11 +2246,14 @@ int write_bootloader_img(unsigned char *buffer)
 		return 100;
 	}
 	/*
-		Name of u-boot partition appended by old mkblimg utility is "bootloader".
-		Rename it to "u-boot" for compatibility.
+		Name of u-boot partition appended by old (before KOI017) mkblimg utility
+		is "bootloader". Rename it to "u-boot" for compatibility.
 	*/
-	if (strcmp("bootloader", bldr_hdr->img_info[0].name) == 0)
+	if (strcmp("bootloader", bldr_hdr->img_info[0].name) == 0) {
+		// It seems that bootloader is going to be reverted to the old version
+		revert_to_old = 1;
 		strcpy(bldr_hdr->img_info[0].name, "u-boot");
+	}
 
 	for(i = 0; i< bldr_hdr->image_num; i++)
 	{
@@ -2265,6 +2279,10 @@ int write_bootloader_img(unsigned char *buffer)
 			sprintf(out, "FAILfailed to flash partition");
 			break;
 		}
+	}
+	if (revert_to_old) {
+		Lcd_copy_new_logo();	// copy the bootlogo to the old location
+		erase_ptn_sdmmc(fastboot_flash_find_ptn("recovery"));
 	}
 
 	return ret;

@@ -53,6 +53,10 @@ static unsigned long part_blknum[MAX_GPT_PART] = {
 };
 #endif
 
+void Lcd_copy_old_logo(void);
+void Lcd_read_bootlogo(void);
+int s5p_lcd_draw_bootlogo(void);
+
 #define	DEV_NUM 0
 
 DECLARE_GLOBAL_DATA_PTR;
@@ -407,6 +411,7 @@ static int get_bootarg_from_nvinfo_partition(char *buf)
 	return 0;
 }
 
+
 static unsigned int mkbootimg_hdr[CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE/4];
 
 static void get_bootarg_from_img_hdr(char *buf)
@@ -418,6 +423,27 @@ static void get_bootarg_from_img_hdr(char *buf)
 		strcat(buf, " ");
 		strncat(buf, (char *)&fb_hdr->cmdline[0], strlen((char *)&fb_hdr->cmdline[0]));
 	}
+}
+
+static int restore_recovery(void)
+{
+	struct fastboot_boot_img_hdr *fb_hdr = (struct fastboot_boot_img_hdr *)mkbootimg_hdr;
+	char arg[50];
+
+	if (memcmp(fb_hdr->magic, (void *)FASTBOOT_BOOT_MAGIC, 8) == 0)
+		return 0;
+
+	sprintf(arg, "mmc read 0 0x48000000 0x%x 0xA000", CONFIG_RECOVERY_PARTITION_OLD_BLK);
+	run_command(arg, 0);
+	if (memcmp((void *)0x48000000, (void *)FASTBOOT_BOOT_MAGIC, 8)) {
+		printf("There is no valid recovery\n");
+		return 0;
+	}
+	sprintf(arg, "mmc write 0 0x48000000 0x%x 0xA000", CONFIG_RECOVERY_PARTITION_BLK);
+	run_command(arg, 0);
+	memcpy(mkbootimg_hdr, (void *)0x48000000, CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE);
+
+	return 1;
 }
 
 static void rw_img_hdr(int recovery, char *rw)
@@ -749,6 +775,12 @@ int board_late_init(void)
 	if (OmPin != BOOT_MMCSD) {
 		run_command("lcd 0", 0);
 
+		Lcd_read_bootlogo();
+		if (s5p_lcd_draw_bootlogo()) {
+			Lcd_copy_old_logo();
+			s5p_lcd_draw_bootlogo();
+		}
+
 		mode = readl(&pmu->inform4);
 		if (mode == 0) {	// normal boot
 			pressed_key = check_key();
@@ -763,11 +795,9 @@ int board_late_init(void)
 			}
 		} else if (mode == CONFIG_FASTBOOT_MODE) {
 			show_selected(0, 1);
-		} else if (mode == CONFIG_FACTORY_RESET_MODE) {
-			Lcd_read_bootlogo();
-			s5p_lcd_draw_bootlogo();
 		}
 	}
+
 	memset(tmp_buf,0,sizeof(tmp_buf));
 
 	if (OmPin == BOOT_MMCSD) {
@@ -785,10 +815,8 @@ int board_late_init(void)
 	} else {
 		int create_gpt = 0;
 
-		if (find_gpt_part_name("recovery") != 0
-			|| find_gpt_part_name("boot") != 0
-			|| find_gpt_part_name("nvinfo") != 0
-			|| find_gpt_part_name("bootloader") != 0) {
+		if (find_gpt_part_name("nvinfo") != 0 ||
+			find_gpt_part_name("bloader") != 0) {
 			create_gpt = 1;
 		} else if (model && find_gpt_part_name("oem") != 0) {
 			create_gpt = 1;
@@ -817,6 +845,20 @@ int board_late_init(void)
 		/* power-on write protect info partition */
 		run_command("mmc_wp 0x72c000 1 1", 0);
 	}
+
+	if (check_update_bootloader()) {
+		writel(CONFIG_UPDATE_RESET_MODE, &pmu->inform4);
+		printf("bootloader update complete\n");
+		run_command("reset", 0);
+	}
+
+	rw_img_hdr(1, "read");
+	if (restore_recovery() || mode == CONFIG_UPDATE_RESET_MODE) {
+		mode = CONFIG_FACTORY_RESET_MODE;
+		printf("goto recovery 2nd-phase\n");
+		writel(0x0, &pmu->inform4);
+	}
+
 	if (mode == 0 && check_recovery_in_misc())
 		mode = CONFIG_FACTORY_RESET_MODE;
 
@@ -824,18 +866,8 @@ int board_late_init(void)
 	get_bootarg_from_img_hdr(tmp_buf);
 	setenv("bootargs", tmp_buf);
 
-	if (mode == CONFIG_FACTORY_RESET_MODE) {
-		writel(CONFIG_UPDATE_RESET_MODE, &pmu->inform4);
+	if (mode == CONFIG_FACTORY_RESET_MODE)
 		boot_kernel(1);
-	}
-
-	if (mode == CONFIG_UPDATE_RESET_MODE) {
-		writel(0x0, &pmu->inform4);
-		/* check if we need to update the bootloader as well */
-		check_update_bootloader();
-
-		run_command("reset", 0);
-	}
 
 	if (mode == CONFIG_FASTBOOT_MODE) {
 		writel(0x0, &pmu->inform4);

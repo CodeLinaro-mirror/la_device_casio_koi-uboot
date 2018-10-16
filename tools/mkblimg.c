@@ -4,7 +4,7 @@
 #include <arpa/inet.h>
 
 #define FASTBOOT_BOOT_MAGIC_SIZE 8
-#define FASTBOOT_BOOTLDR_IMG_NUM 3
+#define FASTBOOT_BOOTLDR_IMG_NUM 2
 
 #define FASTBOOT_BOOTLOADER_MAGIC "BOOTLDR!"
 
@@ -26,9 +26,8 @@ struct {
 	const char *fname;	// file name
 	const char *pname;	// partition name
 } image[FASTBOOT_BOOTLDR_IMG_NUM] = {
-	{"u-boot.bin", "bootloader"},
-	{"spl/koi-spl.bin", "bl2"},
-	{"../../../vendor/casio/koi/prebuilts/bootlogo.bmp", "bootlogo"}
+	{"u-boot.bin", "u-boot"},
+	{"spl/koi-spl.bin", "bl2"}
 };
 
 

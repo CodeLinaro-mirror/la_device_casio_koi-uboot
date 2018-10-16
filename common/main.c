@@ -88,7 +88,7 @@ extern void Lcd_read_bootlogo(void);
 extern void Backlight_Turnon(void);
 extern void Display_Turnon(void);
 extern void Display_Turnoff(void);
-extern void s5p_lcd_draw_bootlogo(void);
+extern int s5p_lcd_draw_bootlogo(void);
 #endif
 
 #ifdef CONFIG_PMIC_WAIT_LOW_JITTER
@@ -383,14 +383,6 @@ void main_loop (void)
 #if defined(CONFIG_UPDATE_TFTP)
 	update_tftp (0UL);
 #endif /* CONFIG_UPDATE_TFTP */
-
-#ifdef CONFIG_USE_LCD // display turnon
-	//Display_Turnon();
-	Lcd_read_bootlogo();
-	s5p_lcd_draw_bootlogo();
-	mdelay(200);
-	//Backlight_Turnon();
-#endif
 
 #ifdef CONFIG_PMIC_WAIT_LOW_JITTER
 	pmic_enable_low_jitter();

@@ -49,12 +49,12 @@ static void SWTrigger_for_te(void);
 
 #define LOGO_RESERVED_ADDR  (0x47000000)
 
-unsigned char *boot_logo[4];	// 4frame animation logo set. currently not used.
-unsigned char *pboot_logo_data;
-unsigned char *pboot_logo_data2;
+static unsigned char *pboot_logo_data;
 
+#ifdef CONFIG_CHARGER_LOGO
 unsigned char *charger_logo[4];
 unsigned char *pcharger_logo_data;
+#endif
 
 static unsigned int gFgColor = 0xFF;
 static unsigned int gLeftColor = LCD_BGCOLOR;
@@ -252,6 +252,7 @@ unsigned int s5p_lcd_search_start_blk(const unsigned char *partition_name)
 	return 0;
 }
 
+#ifdef CONFIG_CHARGER_LOGO
 void Lcd_read_charger_logo(void)
 {
 	char run_cmd[100];
@@ -274,6 +275,7 @@ void Lcd_read_charger_logo(void)
 	charger_logo[2] = (unsigned char *)(pcharger_logo_data + BAT_CHG_BITMAP_LEN*2);
 	charger_logo[3] = (unsigned char *)(pcharger_logo_data + BAT_CHG_BITMAP_LEN*3);
 }
+#endif
 
 #define BMP_FILE_TYPE 0x4d42
 typedef struct tag_bmp_file_header
@@ -298,7 +300,7 @@ typedef struct tag_bmp_file_header
 
 bmp_info_header logo_bmp_info_head;
 
-void s5p_lcd_draw_bootlogo(void)
+int s5p_lcd_draw_bootlogo(void)
 {
 #if USE_LCD_TEST_PATTERN
 	int i, j;
@@ -333,9 +335,8 @@ void s5p_lcd_draw_bootlogo(void)
 
 	memcpy(&logo_bmp_info_head, (const void*)pboot_logo_data, sizeof(bmp_info_header));
 	if(BMP_FILE_TYPE!=logo_bmp_info_head.bfType || !logo_bmp_info_head.bfSize) {
-		printf("Err: Check logo format not match !\n");
-		memcpy(CFG_LCD_FBUFFER, pboot_logo_data, LCD_WIDTH * LCD_HEIGHT * 4);
-		return;
+		printf("Invalid logo bmp header\n");
+		return 1;
 	}
 
 	bmp_width = logo_bmp_info_head.biWidth;
@@ -358,6 +359,32 @@ void s5p_lcd_draw_bootlogo(void)
 #if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 	SWTrigger_for_te();
 #endif
+	return 0;
+}
+
+void Lcd_copy_old_logo(void)
+{
+	char run_cmd[80];
+
+	pboot_logo_data = LOGO_RESERVED_ADDR;
+	sprintf(run_cmd, "mmc read 0 %lx %lx %lx", pboot_logo_data,
+			MOVI_BOOT_LOGO_START_OLD_BLK, MOVI_BOOT_LOGO_BLKCNT);
+	run_command(run_cmd, 0);
+	sprintf(run_cmd, "movi w z l 0 %lx", pboot_logo_data);
+	run_command(run_cmd, 0);
+}
+
+void Lcd_copy_new_logo(void)
+{
+	char run_cmd[80];
+
+	pboot_logo_data = LOGO_RESERVED_ADDR;
+	sprintf(run_cmd, "movi r z l 0 %lx", pboot_logo_data);
+	run_command(run_cmd, 0);
+
+	sprintf(run_cmd, "mmc write 0 %lx %lx %lx", pboot_logo_data,
+			MOVI_BOOT_LOGO_START_OLD_BLK, MOVI_BOOT_LOGO_BLKCNT);
+	run_command(run_cmd, 0);
 }
 
 void Lcd_read_bootlogo(void)
@@ -374,16 +401,12 @@ void Lcd_read_bootlogo(void)
 	pboot_logo_data = LOGO_RESERVED_ADDR;
 #endif
 
-	start_blk = s5p_lcd_search_start_blk("bootlogo");
-	blkcnt = LCD_WIDTH*LCD_HEIGHT*4/512;	// for RAW 
-	printf("%s bootlogo.. %ld, %ld, %08x  %08x\n", "reading",start_blk, blkcnt, pboot_logo_data, pboot_logo_data2);
-
 
 	// Reading Logo area does not require emmc Open/Close
 #if USE_RAW_IMAGE
 	sprintf(run_cmd,"mmc read 0 %lx %lx %lx ", CFG_LCD_FBUFFER, start_blk, blkcnt);
 #else
-	sprintf(run_cmd,"movi r z l 0 %lx ", pboot_logo_data);
+	sprintf(run_cmd,"movi r z l 0 %lx", pboot_logo_data);
 #endif
 	run_command(run_cmd,0);	
 #ifdef CONFIG_SHIRI_LCD
@@ -402,10 +425,10 @@ void Lcd_read_bootlogo(void)
 			*((unsigned int *)(CFG_LCD_FBUFFER + (i * LCD_WIDTH + j) *4 )) |= tmpR << 16 | tmpB;;
 		}
 	}
-#endif
-#endif
-#endif
 #if defined(CONFIG_MACH_SHIRI) || defined(CONFIG_MACH_KOI)
 	SWTrigger_for_te();
+#endif
+#endif
+#endif
 #endif
 }
