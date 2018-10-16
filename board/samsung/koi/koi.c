@@ -335,7 +335,7 @@ static void set_dieid(char *buf)
 }
 
 
-static int get_bootarg_from_info_partition(char *buf)
+static int get_bootarg_from_nvinfo_partition(char *buf)
 {
 	unsigned long start, count;
 	unsigned char pid;
@@ -345,7 +345,7 @@ static int get_bootarg_from_info_partition(char *buf)
 	char arg[50];
 	char *p;
 
-	get_boot_part_info(dev_num, 7, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_NVINFO, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		return -1;
 
@@ -407,22 +407,6 @@ static int get_bootarg_from_info_partition(char *buf)
 	return 0;
 }
 
-#if 0
-static int copy_info_partition(void)
-{
-	char arg[50];
-
-	strcpy(arg, "mmc read 0 0x48000000 0x72AD10 0x1");
-	run_command(arg, 0);
-	if (strncmp("serial", (char *)0x48000000, 6) == 0) {
-		strcpy(arg, "mmc write 0 0x48000000 0x72C000 0x1");
-		run_command(arg, 0);
-		return 0;
-	}
-	return -1;
-}
-#endif
-
 static unsigned int mkbootimg_hdr[CFG_FASTBOOT_MKBOOTIMAGE_PAGE_SIZE/4];
 
 static void get_bootarg_from_img_hdr(char *buf)
@@ -439,47 +423,37 @@ static void get_bootarg_from_img_hdr(char *buf)
 static void rw_img_hdr(int recovery, char *rw)
 {
 	char arg[50];
-	char str[20];
-	int partition_blk;
+	int partition_blk = recovery ? CONFIG_RECOVERY_PARTITION_BLK : CONFIG_BOOT_PARTITION_BLK;
 
-	sprintf(arg, "mmc %s 0 0x%x ", rw, mkbootimg_hdr);
-	if (recovery)
-		partition_blk = CONFIG_RECOVERY_PARTITION_BLK;
-	else
-		partition_blk = CONFIG_BOOT_PARTITION_BLK;
-	sprintf(str, "0x%x 0x4", partition_blk);
-	strcat(arg, str);
+	sprintf(arg, "mmc %s 0 0x%x 0x%x 0x4", rw, mkbootimg_hdr, partition_blk);
 	run_command(arg, 0);
 }
 
-void check_update_bootloader(void)
+static int check_update_bootloader(void)
 {
 	unsigned long start, count;
 	unsigned char pid;
 	int dev_num = 0;
-	char startstr[20];
 	char arg[50];
 
-	get_boot_part_info(dev_num, 8, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_BLOADER, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
-		return;
+		return 0;
 
-	strcpy(arg, "mmc read 0 0x48000000 ");
-	sprintf(startstr, "0x%x ", start);
-	strcat(arg, startstr);
-	strcat(arg, "0x1000");
+	sprintf(arg, "mmc read 0 0x48000000 0x%x 0x1000", start);
 	run_command(arg, 0);
 
-	if (memcmp(FASTBOOT_BOOTLOADER_MAGIC, (char *)0x48000000, 8) == 0) {
-		write_bootloader_img((unsigned char *)0x48000000);
-		/* zero-out the first byte of bootloader partition */
-		memset((void *)0x48000000, 0, 4);
-		strcpy(arg, "mmc write 0 0x48000000 ");
-		sprintf(startstr, "0x%x ", start);
-		strcat(arg, startstr);
-		strcat(arg, "0x1");
-		run_command(arg, 0);
-	}
+	if (memcmp(FASTBOOT_BOOTLOADER_MAGIC, (char *)0x48000000, 8))
+		return 0;
+
+	write_bootloader_img((unsigned char *)0x48000000);
+
+	/* zero-out the first byte of bootloader partition */
+	memset((void *)0x48000000, 0, 8);
+	sprintf(arg, "mmc write 0 0x48000000 0x%x 0x1", start);
+	run_command(arg, 0);
+
+	return 1;
 }
 
 static int rw_raw_kernel(int recovery, unsigned char *buffer, char *rw)
@@ -533,6 +507,7 @@ void boot_kernel(int recovery)
 	struct fastboot_boot_img_hdr *fb_hdr = (struct fastboot_boot_img_hdr *)mkbootimg_hdr;
 	char ramdisk_size[32];
 
+	printf("boot_kernel %d\n", recovery);
 	/* write protect boot(u-boot, bl1, ...) partition */
 	run_command("mmc_wp 0x0 1 0", 0);
 	rw_raw_kernel(recovery, NULL, "read");
@@ -709,20 +684,18 @@ static int check_recovery_in_misc(void)
 	unsigned long start, count;
 	unsigned char pid;
 	int dev_num = 0;
-	char startstr[20];
 	char arg[50];
 
-	get_boot_part_info(dev_num, 5, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_MISC, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		return 0;
 
-	strcpy(arg, "mmc read 0 0x48000000 ");
-	sprintf(startstr, "0x%x ", start);
-	strcat(arg, startstr);
-	strcat(arg, "0x1");
+	sprintf(arg, "mmc read 0 0x48000000 0x%x 0x1", start);
 	run_command(arg, 0);
-	if (strncmp("boot-recovery", (char *)0x48000000, 13) == 0)
+	if (strncmp("boot-recovery", (char *)0x48000000, 13) == 0) {
+		printf("found boot-recovery\n");
 		return 1;
+	}
 	return 0;
 }
 
@@ -773,48 +746,28 @@ int board_late_init(void)
 		pmic_set_ldo2_voltage();
 	}
 
-#ifdef CONFIG_RECOVERY_MODE
-	u32 second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
+	if (OmPin != BOOT_MMCSD) {
+		run_command("lcd 0", 0);
 
-	if (second_boot_info == 1) {
-		printf("###Recovery Mode(SDMMC)###\n");
-		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
-		setenv("bootcmd", CONFIG_RECOVERYCOMMAND_SDMMC);
-	}
-#ifdef CONFIG_EXYNOS_DA
-	second_boot_info = readl(CONFIG_SECONDARY_BOOT_INFORM_BASE);
-	if (second_boot_info == 2) {
-		printf("###USB Download### om:%d\n", readl(&pmu->inform3));
-		writel(0x0, CONFIG_SECONDARY_BOOT_INFORM_BASE);
-		writel(BOOT_EMMC_4_4, &pmu->inform3);
-		run_command(CFG_DNW_AUTO_CFG_PARTITION, 0); // make partition
-		setenv("bootcmd", "dnw v05");
-		printf("###USB Download### om:%d\n", readl(&pmu->inform3));
-	}
-#endif
-#endif
-  if (OmPin != BOOT_MMCSD) {
-	run_command("lcd 0", 0);
-
-	mode = readl(&pmu->inform4);
-	if (mode == 0) {	// normal boot
-		pressed_key = check_key();
-		if (pressed_key & 1) {	// Volume up
-			if (select_mode() == 0) {
-				mode = CONFIG_FASTBOOT_MODE;
-				show_selected(0, 1);
-			} else {
-				mode = CONFIG_FACTORY_RESET_MODE;
-				show_selected(1, 1);
+		mode = readl(&pmu->inform4);
+		if (mode == 0) {	// normal boot
+			pressed_key = check_key();
+			if (pressed_key & 1) {	// Volume up
+				if (select_mode() == 0) {
+					mode = CONFIG_FASTBOOT_MODE;
+					show_selected(0, 1);
+				} else {
+					mode = CONFIG_FACTORY_RESET_MODE;
+					show_selected(1, 1);
+				}
 			}
+		} else if (mode == CONFIG_FASTBOOT_MODE) {
+			show_selected(0, 1);
+		} else if (mode == CONFIG_FACTORY_RESET_MODE) {
+			Lcd_read_bootlogo();
+			s5p_lcd_draw_bootlogo();
 		}
-	} else if (mode == CONFIG_FASTBOOT_MODE) {
-		show_selected(0, 1);
-	} else if (mode == CONFIG_FACTORY_RESET_MODE) {
-		Lcd_read_bootlogo();
-		s5p_lcd_draw_bootlogo();
 	}
-  }
 	memset(tmp_buf,0,sizeof(tmp_buf));
 
 	if (OmPin == BOOT_MMCSD) {
@@ -834,7 +787,7 @@ int board_late_init(void)
 
 		if (find_gpt_part_name("recovery") != 0
 			|| find_gpt_part_name("boot") != 0
-			|| find_gpt_part_name("info") != 0
+			|| find_gpt_part_name("nvinfo") != 0
 			|| find_gpt_part_name("bootloader") != 0) {
 			create_gpt = 1;
 		} else if (model && find_gpt_part_name("oem") != 0) {
@@ -842,32 +795,6 @@ int board_late_init(void)
 		} else if (model == 0 && find_gpt_part_name("oem") == 0) {
 			create_gpt = 1;
 		}
-	#if 0
-		else {
-			unsigned long start, count;
-			unsigned char pid;
-			int i;
-
-			/* check if partitions are aligned with the partition
-			 * information obtained from the partition table.
-			 */
-			for (i = 0; i < MAX_GPT_PART; i++) {
-				get_boot_part_info(DEV_NUM, i+1, &start, &count, &pid);
-				if (i == 0 && start != CONFIG_GPT_RECOVERY_START_BLK) {
-					create_gpt = 1;
-					break;
-				} else if (pid != 0xee) {
-					printf("Part%d: NOT GPT PARTITION ERROR !!\n", i);
-					create_gpt = 1;
-					break;
-				} else if (count != part_blknum[i]) {
-					printf("Part%d: Block Number differ!!\n", i);
-					create_gpt = 1;
-					break;
-				}
-			}
-		}
-	#endif
 		if (create_gpt) {
 			run_command("env default -f",0);
 		//	run_command("run make_gpt_part",0);
@@ -885,7 +812,7 @@ int board_late_init(void)
 	else
 		strcat(tmp_buf, "androidboot.hardware=koi");
 
-	ret = get_bootarg_from_info_partition(tmp_buf);
+	ret = get_bootarg_from_nvinfo_partition(tmp_buf);
 	if (ret == 0) {
 		/* power-on write protect info partition */
 		run_command("mmc_wp 0x72c000 1 1", 0);
@@ -893,7 +820,7 @@ int board_late_init(void)
 	if (mode == 0 && check_recovery_in_misc())
 		mode = CONFIG_FACTORY_RESET_MODE;
 
-	rw_img_hdr(mode==CONFIG_FACTORY_RESET_MODE ? 1:0, "read");
+	rw_img_hdr(mode == CONFIG_FACTORY_RESET_MODE ? 1 : 0, "read");
 	get_bootarg_from_img_hdr(tmp_buf);
 	setenv("bootargs", tmp_buf);
 
@@ -907,12 +834,10 @@ int board_late_init(void)
 		/* check if we need to update the bootloader as well */
 		check_update_bootloader();
 
-		run_command(CONFIG_UPDATE_RESET_COMMAND, 0);
+		run_command("reset", 0);
 	}
 
-
-
-	if(mode == CONFIG_FASTBOOT_MODE) {
+	if (mode == CONFIG_FASTBOOT_MODE) {
 		writel(0x0, &pmu->inform4);
 		printf("Download Mode \n");
 		run_command("fastboot", 0);

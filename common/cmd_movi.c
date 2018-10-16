@@ -88,16 +88,6 @@ int do_movi(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[])
 			goto usage;
 		attribute = 0x3;
 		break;
-	case 'k':
-		if (argc != 5)
-			goto usage;
-		attribute = 0x5;
-		break;
-	case 'r':
-		if (argc != 6)
-			goto usage;
-		attribute = 0x6;
-		break;
 #ifdef CONFIG_CHARGER_LOGO
 	case 'c':
 		if (argc != (6 - location))
@@ -209,46 +199,6 @@ int do_movi(cmd_tbl_t * cmdtp, int flag, int argc, char *argv[])
 		       dev_num, start_blk, blkcnt);
 		sprintf(run_cmd, "mmc %s %d 0x%lx 0x%lx 0x%lx",
 			rw ? "write" : "read", dev_num,
-			addr, start_blk, blkcnt);
-		run_command(run_cmd, dev_num);
-		printf("completed\n");
-		return 1;
-	}
-
-	/* kernel r/w */
-	if (attribute == 0x5) {
-		for (i=0, image = raw_area_control.image; i<15; i++) {
-			if (image[i].attribute == attribute)
-				break;
-		}
-		start_blk = image[i].start_blk;
-		blkcnt = image[i].used_blk;
-		printf("%s kernel..device %d Start %ld, Count %ld ", rw ? "writing" : "reading",
-			dev_num, start_blk, blkcnt);
-		sprintf(run_cmd, "mmc %s %d 0x%lx 0x%lx 0x%lx",
-			rw ? "write" : "read", dev_num,
-			addr, start_blk, blkcnt);
-		run_command(run_cmd, dev_num);
-		printf("completed\n");
-		return 1;
-	}
-
-	/* root file system r/w */
-	if (attribute == 0x6) {
-		rfs_size = simple_strtoul(argv[5], NULL, 16);
-
-		for (i=0, image = raw_area_control.image; i<15; i++) {
-			if (image[i].attribute == attribute)
-				break;
-		}
-		start_blk = image[i].start_blk;
-		blkcnt = rfs_size/MOVI_BLKSIZE +
-			((rfs_size&(MOVI_BLKSIZE-1)) ? 1 : 0);
-		image[i].used_blk = blkcnt;
-		printf("%s RFS..device %d Start %ld, Count %ld ", rw ? "writing":"reading",
-			dev_num, start_blk, blkcnt);
-		sprintf(run_cmd,"mmc %s %d 0x%lx 0x%lx 0x%lx",
-			rw ? "write":"read", dev_num,
 			addr, start_blk, blkcnt);
 		run_command(run_cmd, dev_num);
 		printf("completed\n");

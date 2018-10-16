@@ -1105,17 +1105,17 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				if (is_all || !strcmp(ptn->name, "kernel"))
 				{
 					if (is_all)
-						sprintf(response, "INFOpartition-size:kernel: %x", PART_SIZE_KERNEL);
+						sprintf(response, "INFOpartition-size:kernel: %x", CONFIG_KERNEL_DUMMY_SIZE);
 					else
-						sprintf(response, "INFO%x", PART_SIZE_KERNEL);
+						sprintf(response, "INFO%x", CONFIG_KERNEL_DUMMY_SIZE);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 				if (is_all || !strcmp(ptn->name, "ramdisk"))
 				{
 					if (is_all)
-						sprintf(response, "INFOpartition-size:ramdisk: %x",PART_SIZE_ROOTFS );
+						sprintf(response, "INFOpartition-size:ramdisk: %x",CONFIG_RAMDISK_DUMMY_SIZE );
 					else
-						sprintf(response, "INFO%x",PART_SIZE_ROOTFS );
+						sprintf(response, "INFO%x",CONFIG_RAMDISK_DUMMY_SIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 #ifdef CONFIG_CHARGER_LOGO
@@ -1138,29 +1138,27 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 #endif
-#ifdef CONFIG_BOOT
 				if (is_all || !strcmp(ptn->name, "boot"))
 				{
+					get_boot_part_info(dev_num, PART_NUM_BOOT, &start, &count, &pid);
 					if (is_all)
-						sprintf(response, "INFOpartition-size:boot: %x",PART_SIZE_BOOT);
+						sprintf(response, "INFOpartition-size:boot: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE);
 					else
-						sprintf(response, "INFO%x",PART_SIZE_BOOT);
+						sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-#endif
-#ifdef CONFIG_KERNEL_RECOVERY_MODE
 				if (is_all || !strcmp(ptn->name, "recovery"))
 				{
+					get_boot_part_info(dev_num, PART_NUM_RECOVERY, &start, &count, &pid);
 					if (is_all)
-						sprintf(response, "INFOpartition-size:recovery: %x",PART_SIZE_RECOVERY_MODE);
+						sprintf(response, "INFOpartition-size:recovery: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE);
 					else
-						sprintf(response, "INFO%x",PART_SIZE_RECOVERY_MODE);
+						sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-#endif
 				if (is_all || !strcmp(ptn->name, "system"))
 				{
-					get_boot_part_info(dev_num, 2, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_SYSTEM, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:system: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
@@ -1169,7 +1167,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				}
 				if (is_all || !strcmp(ptn->name, "userdata"))
 				{
-					get_boot_part_info(dev_num, 3, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_USERDATA, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:userdata: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
@@ -1178,27 +1176,25 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				}
 				if (is_all || !strcmp(ptn->name, "cache"))
 				{
-					get_boot_part_info(dev_num, 4, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_CACHE, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:cache: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
 						sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-#ifdef CONFIG_MISC
 				if (is_all || !strcmp(ptn->name, "misc"))
 				{
-					get_boot_part_info(dev_num, 5, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_MISC, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:misc: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
 						sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-#endif
 				if (is_all || !strcmp(ptn->name, "bootloader"))
 				{
-					get_boot_part_info(dev_num, 8, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_BLOADER, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:bootloader: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
@@ -1207,7 +1203,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				}
 				if (get_model() && (is_all || !strcmp(ptn->name, "oem")))
 				{
-					get_boot_part_info(dev_num, 9, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_OEM, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:oem: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
@@ -1217,7 +1213,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 #ifdef CONFIG_FAT
 				if (is_all || !strcmp(ptn->name, "fat"))
 				{
-					get_boot_part_info(dev_num, 1, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_FAT, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:fat: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
@@ -1239,9 +1235,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				if(is_all)
 					max_part = 4;
 #elif defined (CONFIG_CMD_GPT)
-				char *p[]={"recovery","system","userdata","cache", "misc", "boot", "info", "bootloader", "oem"};
+				char *p[]={"recovery","system","userdata","cache", "misc", "boot", "oem"};
 				if(is_all)
-					max_part = get_model() ? 9 : 6;
+					max_part = get_model() ? 7 : 6;
 #endif
 
 				for (i = 0; i < max_part; i++) {
@@ -1259,22 +1255,20 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 						goto send_tx_status;
 #ifdef CONFIG_FAT
 					} else if (!strcmp(ptn->name, "fat")) {
-						get_boot_part_info(dev_num, 1, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_FAT, &start, &count, &pid);
 						if (pid == 0x0C)
 							strcpy(response + 4, "FAT");
 #endif
-#ifdef CONFIG_KERNEL_RECOVERY_MODE
 					} else if (!strcmp(ptn->name, "recovery")) {
-						get_boot_part_info(dev_num, 1, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_RECOVERY, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:recovery: ext4");
 							else
 								strcpy(response + 4, "ext4");
 						}
-#endif
 					} else if (!strcmp(ptn->name, "system")) {
-						get_boot_part_info(dev_num, 2, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_SYSTEM, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:system: ext4");
@@ -1282,7 +1276,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 								strcpy(response + 4, "ext4");
 						}
 					} else if (!strcmp(ptn->name, "userdata")) {
-						get_boot_part_info(dev_num, 3, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_USERDATA, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:userdata: ext4");
@@ -1290,35 +1284,31 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 								strcpy(response + 4, "ext4");
 						}
 					} else if (!strcmp(ptn->name, "cache")) {
-						get_boot_part_info(dev_num, 4, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_CACHE, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:cache: ext4");
 							else
 								strcpy(response + 4, "ext4");
 						}
-#ifdef CONFIG_MISC
 					} else if (!strcmp(ptn->name, "misc")) {
-						get_boot_part_info(dev_num, 5, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_MISC, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:misc: ext4");
 							else
 								strcpy(response + 4, "ext4");
 						}
-#endif
-#ifdef CONFIG_BOOT
 					} else if (!strcmp(ptn->name, "boot")) {
-						get_boot_part_info(dev_num, 6, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_BOOT, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:boot: ext4");
 							else
 								strcpy(response + 4, "ext4");
 						}
-#endif
 					} else if (!strcmp(ptn->name, "oem")) {
-						get_boot_part_info(dev_num, 9, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_OEM, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:oem: ext4");
@@ -1417,47 +1407,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 #endif
 
 			if (OmPin == BOOT_MMCSD) {
-#if 0
-				// Temporary (but, simplest) implementation
-				char run_cmd[80];
-				status = 1;
-				if (!strcmp(ptn->name, "system"))
-				{
-					sprintf(run_cmd, "ext4format mmc 0:2");
-					status = run_command(run_cmd, 0);
-				}
-				else if (!strcmp(ptn->name, "userdata"))
-				{
-					sprintf(run_cmd, "ext4format mmc 0:3");
-					status = run_command(run_cmd, 0);
-				}
-				else if (!strcmp(ptn->name, "cache"))
-				{
-					sprintf(run_cmd, "ext4format mmc 0:4");
-					status = run_command(run_cmd, 0);
-				}
-#ifdef CONFIG_FAT
-				else if (!strcmp(ptn->name, "fat"))
-				{
-					sprintf(run_cmd, "fatformat mmc 0:1");
-					status = run_command(run_cmd, 0);
-				}
-#endif
-#ifdef CONFIG_KERNEL_RECOVERY_MODE
-				else if (!strcmp(ptn->name, "recovery"))
-				{
-					sprintf(run_cmd, "ext4format mmc 0:1");
-					status = run_command(run_cmd, 0);
-				}
-#endif
-#ifdef CONFIG_BOOT
-				else if (!strcmp(ptn->name, "boot"))
-				{
-					sprintf(run_cmd, "ext4format mmc 0:6");
-					status = run_command(run_cmd, 0);
-				}
-#endif
-#endif
+
 			} else if(OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
 				if (!strcmp(ptn->name, "system") ||
 					!strcmp(ptn->name, "oem") ||
@@ -1467,25 +1417,6 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				} else {
 					status = 0;
 				}
-			}
-//#else
-			else if(OmPin == BOOT_ONENAND) {
-#if defined(CFG_FASTBOOT_ONENANDBSP)
-				int argc_erase = 4;
-				/* do_nand and do_onenand do not check argv[0] */
-				char *argv_erase[5]  = { NULL, "erase",  NULL, NULL, NULL, };
-
-				argv_erase[2] = start;
-				argv_erase[3] = length;
-
-				sprintf(start, "0x%x", ptn->start);
-				sprintf(length, "0x%x", ptn->length);
-
-				if (ptn->length == 0)
-					argc_erase = 3;
-
-				status = CFG_FASTBOOT_FLASHCMD(NULL, 0, argc_erase, argv_erase);
-#endif
 			}
 
 			if (status)
@@ -2152,20 +2083,6 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
 	pcount++;
 
-	/* Kernel */
-	strcpy(ptable[pcount].name, "kernel");
-	ptable[pcount].start = 0;
-	ptable[pcount].length = 0;
-	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
-	pcount++;
-
-	/* Ramdisk */
-	strcpy(ptable[pcount].name, "ramdisk");
-	ptable[pcount].start = 0;
-	ptable[pcount].length = PART_SIZE_ROOTFS;
-	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
-	pcount++;
-
 #ifdef CONFIG_CHARGER_LOGO
 	strcpy(ptable[pcount].name, "charger");
 	ptable[pcount].start = 0;
@@ -2181,7 +2098,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 #endif
 	/* recovery */
-	get_boot_part_info(dev_num, 1, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_RECOVERY, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "recovery");
@@ -2191,7 +2108,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* System */
-	get_boot_part_info(dev_num, 2, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_SYSTEM, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "system");
@@ -2201,7 +2118,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* Data */
-	get_boot_part_info(dev_num, 3, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_USERDATA, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "userdata");
@@ -2211,7 +2128,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* Cache */
-	get_boot_part_info(dev_num, 4, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_CACHE, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "cache");
@@ -2221,7 +2138,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* Misc */
-	get_boot_part_info(dev_num, 5, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_MISC, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "misc");
@@ -2231,7 +2148,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* boot */
-	get_boot_part_info(dev_num, 6, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_BOOT, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "boot");
@@ -2240,18 +2157,18 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
 	pcount++;
 
-	/* info */
-	get_boot_part_info(dev_num, 7, &start, &count, &pid);
+	/* nvinfo */
+	get_boot_part_info(dev_num, PART_NUM_NVINFO, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
-	strcpy(ptable[pcount].name, "info");
+	strcpy(ptable[pcount].name, "nvinfo");
 	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
 	pcount++;
 
 	/* bootloader */
-	get_boot_part_info(dev_num, 8, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_BLOADER, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "bootloader");
@@ -2261,7 +2178,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* oem */
-	get_boot_part_info(dev_num, 9, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_OEM, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "oem");
@@ -2272,7 +2189,7 @@ static int set_partition_table_sdmmc()
 
 #ifdef CONFIG_FAT
 	/* fat */
-	get_boot_part_info(dev_num, 1, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_FAT, &start, &count, &pid);
 	if (pid != 0xc && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "fat");
