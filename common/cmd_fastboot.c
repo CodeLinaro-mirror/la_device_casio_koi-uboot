@@ -517,11 +517,6 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 	char dev_num[2];
 	char *argv[6]  = { NULL, NULL, NULL, NULL, NULL, NULL, };
 	int argc = 0;
-	char *nul_buf;
-#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
-	char *nul_buf_align;
-#endif
-	struct mmc *mmc;
 
 	if ((ptn->length != 0) && (size > ptn->length))
 	{
@@ -536,7 +531,7 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 
 	if (ptn->flags & FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD)
 	{
-		if (addr && check_compress_ext4((char*)addr,ptn->length) != 0) {
+		if (check_compress_ext4((char*)addr,ptn->length) != 0) {
 			argv[2] = device;
 			argv[3] = buffer;
 			argv[4] = start;
@@ -550,75 +545,7 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 
 			ret = do_mmcops(NULL, 0, 6, argv);
 		} else {
-			uint bl_st = ptn->start / CFG_FASTBOOT_SDMMC_BLOCKSIZE;
-			uint bl_cnt = ptn->length / CFG_FASTBOOT_SDMMC_BLOCKSIZE;
-
 			printf("Compressed ext4 image\n");
-
-#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
-			nul_buf_align = calloc(sizeof(char), 512*1024 + 4);
-			if (((unsigned int)nul_buf_align % 8) == 0)
-				nul_buf = nul_buf_align;
-			else
-				nul_buf = nul_buf_align + 4;
-#else
-			nul_buf = calloc(sizeof(char), 512*1024);
-#endif
-			if (nul_buf == NULL) {
-				printf("Error: calloc failed for nul_buf\n");
-				ret = 1;
-				return ret;
-			}
-
-			mmc = find_mmc_device(DEV_NUM);
-
-			if (bl_st&0x3ff)
-			{
-				mmc->block_dev.block_write(DEV_NUM, bl_st, 1024 -(bl_st&0x3ff), nul_buf);
-
-				printf("*** erase start block 0x%x ***\n", bl_st);
-
-				bl_cnt = bl_cnt - (1024-(bl_st&0x3ff));
-				bl_st = (bl_st&(~0x3ff))+1024;
-			}
-
-			if (bl_cnt&0x3ff)
-			{
-				mmc->block_dev.block_write(DEV_NUM, bl_st+bl_cnt-(bl_cnt&0x3ff), bl_cnt&0x3ff, nul_buf);
-
-				printf("*** erase block length 0x%x ***\n", bl_cnt);
-
-				bl_cnt = bl_cnt - (bl_cnt&0x3ff);
-			}
-
-#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
-			free(nul_buf_align);
-#else
-			free(nul_buf);
-#endif
-
-			if (bl_cnt>>10)
-			{
-				argv[2] = buffer;
-				argv[3] = device;
-				argv[4] = start;
-				argv[5] = length;
-
-				sprintf(cmd, "erase");
-				sprintf(buffer, "user");
-				sprintf(device, "%d", DEV_NUM);
-				sprintf(start, "%x", bl_st);
-				sprintf(length, "%x", bl_cnt);
-				printf("mmc %s %s %s %s %s\n", argv[1], argv[2], argv[3], argv[4], argv[5]);
-
-				ret = do_mmcops(NULL, 0, 6, argv);
-			}
-			else
-			{
-				printf("*** erase block length too small ***\n");
-			}
-			if (addr == 0)
-				return 0;
 
 			ret = write_compressed_ext4((char*)addr,
 					ptn->start / CFG_FASTBOOT_SDMMC_BLOCKSIZE);
@@ -739,6 +666,114 @@ static int write_to_ptn_sdmmc(struct fastboot_ptentry *ptn, unsigned int addr, u
 
 	return ret;
 }
+
+static int erase_ptn_sdmmc(struct fastboot_ptentry *ptn)
+{
+	int ret = 0;
+	char cmd[32], device[32];
+	char start[32], length[32], buffer[32];
+	char *argv[6]  = { NULL, NULL, NULL, NULL, NULL, NULL, };
+	char *nul_buf;
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
+	char *nul_buf_align;
+#endif
+	struct mmc *mmc;
+
+	uint bl_st = ptn->start / CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	uint bl_cnt = ptn->length / CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	uint zero_clr_st = 0;
+	uint zero_clr_cnt = 0;
+
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
+	nul_buf_align = calloc(sizeof(char), CFG_FASTBOOT_SDMMC_BLOCKSIZE * 1024 + 8);
+	if (nul_buf_align == NULL) {
+		printf("Error: calloc failed for nul_buf_align\n");
+		ret = 1;
+		return ret;
+	}
+	if (((unsigned int)nul_buf_align & 0x7) == 0)
+		nul_buf = nul_buf_align;
+	else
+		nul_buf = nul_buf_align + (8 - ((unsigned int)nul_buf_align & 0x7));
+#else
+	nul_buf = calloc(sizeof(char), CFG_FASTBOOT_SDMMC_BLOCKSIZE * 1024);
+	if (nul_buf == NULL) {
+		printf("Error: calloc failed for nul_buf\n");
+		ret = 1;
+		return ret;
+	}
+#endif
+
+	mmc = find_mmc_device(DEV_NUM);
+	if (mmc == NULL) {
+		printf("Error: find_mmc_device return NULL\n");
+		ret = 1;
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
+		free(nul_buf_align);
+#else
+		free(nul_buf);
+#endif
+		return ret;
+	}
+
+	if (bl_cnt < 1024) {
+		printf("*** erase start: 0x%x, size: 0x%x ***\n", bl_st, bl_cnt);
+		mmc->block_dev.block_write(DEV_NUM, bl_st, bl_cnt, nul_buf);
+		bl_cnt = 0;
+	} else {
+
+	if (bl_st & 0x3ff) {
+		zero_clr_st = bl_st;
+		zero_clr_cnt = 1024 - (bl_st & 0x3ff);
+		printf("*** erase start: 0x%x, size: 0x%x ***\n", zero_clr_st, zero_clr_cnt);
+		mmc->block_dev.block_write(DEV_NUM, zero_clr_st, zero_clr_cnt, nul_buf);
+
+		bl_cnt = bl_cnt - (1024 - (bl_st & 0x3ff));
+		bl_st = (bl_st & (~0x3ff)) + 1024;
+	}
+
+	if (bl_cnt & 0x3ff) {
+		zero_clr_st = bl_st + bl_cnt - (bl_cnt & 0x3ff);
+		zero_clr_cnt = bl_cnt & 0x3ff;
+		printf("*** erase start: 0x%x, size: 0x%x ***\n", zero_clr_st, zero_clr_cnt);
+		mmc->block_dev.block_write(DEV_NUM, zero_clr_st, zero_clr_cnt, nul_buf);
+
+		bl_cnt = bl_cnt - (bl_cnt & 0x3ff);
+	}
+
+	}
+#if defined(CONFIG_MMC_64BIT_BUS) || defined(CONFIG_CPU_EXYNOS5410_EVT2)
+	free(nul_buf_align);
+#else
+	free(nul_buf);
+#endif
+
+	if (bl_cnt >> 10) {
+		argv[1] = cmd;
+		argv[2] = buffer;
+		argv[3] = device;
+		argv[4] = start;
+		argv[5] = length;
+
+		sprintf(cmd, "erase");
+		sprintf(buffer, "user");
+		sprintf(device, "%d", DEV_NUM);
+		sprintf(start, "%x", bl_st);
+		sprintf(length, "%x", bl_cnt);
+		printf("*** erase by mmc erase ***\n");
+		printf("mmc %s %s %s %s %s\n", argv[1], argv[2], argv[3], argv[4], argv[5]);
+
+		ret = do_mmcops(NULL, 0, 6, argv);
+		if (ret)
+			printf("Error: do_mmcops ret:%d\n", ret);
+	} else {
+		printf("*** erase block length too small ***\n");
+	}
+
+	return ret;
+}
+
+
 #endif
 
 #if defined(CONFIG_RAMDUMP_MODE)
@@ -1077,17 +1112,17 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				if (is_all || !strcmp(ptn->name, "kernel"))
 				{
 					if (is_all)
-						sprintf(response, "INFOpartition-size:kernel: %x", PART_SIZE_KERNEL);
+						sprintf(response, "INFOpartition-size:kernel: %x", CONFIG_KERNEL_DUMMY_SIZE);
 					else
-						sprintf(response, "INFO%x", PART_SIZE_KERNEL);
+						sprintf(response, "INFO%x", CONFIG_KERNEL_DUMMY_SIZE);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 				if (is_all || !strcmp(ptn->name, "ramdisk"))
 				{
 					if (is_all)
-						sprintf(response, "INFOpartition-size:ramdisk: %x",PART_SIZE_ROOTFS );
+						sprintf(response, "INFOpartition-size:ramdisk: %x",CONFIG_RAMDISK_DUMMY_SIZE );
 					else
-						sprintf(response, "INFO%x",PART_SIZE_ROOTFS );
+						sprintf(response, "INFO%x",CONFIG_RAMDISK_DUMMY_SIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 #ifdef CONFIG_CHARGER_LOGO
@@ -1110,29 +1145,27 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
 #endif
-#ifdef CONFIG_BOOT
 				if (is_all || !strcmp(ptn->name, "boot"))
 				{
+					get_boot_part_info(dev_num, PART_NUM_BOOT, &start, &count, &pid);
 					if (is_all)
-						sprintf(response, "INFOpartition-size:boot: %x",PART_SIZE_BOOT);
+						sprintf(response, "INFOpartition-size:boot: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE);
 					else
-						sprintf(response, "INFO%x",PART_SIZE_BOOT);
+						sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-#endif
-#ifdef CONFIG_KERNEL_RECOVERY_MODE
 				if (is_all || !strcmp(ptn->name, "recovery"))
 				{
+					get_boot_part_info(dev_num, PART_NUM_RECOVERY, &start, &count, &pid);
 					if (is_all)
-						sprintf(response, "INFOpartition-size:recovery: %x",PART_SIZE_RECOVERY_MODE);
+						sprintf(response, "INFOpartition-size:recovery: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE);
 					else
-						sprintf(response, "INFO%x",PART_SIZE_RECOVERY_MODE);
+						sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE);
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-#endif
 				if (is_all || !strcmp(ptn->name, "system"))
 				{
-					get_boot_part_info(dev_num, 2, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_SYSTEM, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:system: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
@@ -1141,7 +1174,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				}
 				if (is_all || !strcmp(ptn->name, "userdata"))
 				{
-					get_boot_part_info(dev_num, 3, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_USERDATA, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:userdata: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
@@ -1150,27 +1183,25 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				}
 				if (is_all || !strcmp(ptn->name, "cache"))
 				{
-					get_boot_part_info(dev_num, 4, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_CACHE, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:cache: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
 						sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-#ifdef CONFIG_MISC
 				if (is_all || !strcmp(ptn->name, "misc"))
 				{
-					get_boot_part_info(dev_num, 5, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_MISC, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:misc: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
 						sprintf(response, "INFO%x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 				}
-#endif
 				if (is_all || !strcmp(ptn->name, "bootloader"))
 				{
-					get_boot_part_info(dev_num, 8, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_BLOADER, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:bootloader: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
@@ -1179,7 +1210,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				}
 				if (get_model() && (is_all || !strcmp(ptn->name, "oem")))
 				{
-					get_boot_part_info(dev_num, 9, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_OEM, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:oem: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
@@ -1189,7 +1220,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 #ifdef CONFIG_FAT
 				if (is_all || !strcmp(ptn->name, "fat"))
 				{
-					get_boot_part_info(dev_num, 1, &start, &count, &pid);
+					get_boot_part_info(dev_num, PART_NUM_FAT, &start, &count, &pid);
 					if (is_all)
 						sprintf(response, "INFOpartition-size:fat: %x",count * CFG_FASTBOOT_SDMMC_BLOCKSIZE );
 					else
@@ -1211,9 +1242,9 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				if(is_all)
 					max_part = 4;
 #elif defined (CONFIG_CMD_GPT)
-				char *p[]={"recovery","system","userdata","cache", "misc", "boot", "info", "bootloader", "oem"};
+				char *p[]={"recovery","system","userdata","cache", "misc", "boot", "oem"};
 				if(is_all)
-					max_part = get_model() ? 9 : 6;
+					max_part = get_model() ? 7 : 6;
 #endif
 
 				for (i = 0; i < max_part; i++) {
@@ -1231,22 +1262,20 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 						goto send_tx_status;
 #ifdef CONFIG_FAT
 					} else if (!strcmp(ptn->name, "fat")) {
-						get_boot_part_info(dev_num, 1, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_FAT, &start, &count, &pid);
 						if (pid == 0x0C)
 							strcpy(response + 4, "FAT");
 #endif
-#ifdef CONFIG_KERNEL_RECOVERY_MODE
 					} else if (!strcmp(ptn->name, "recovery")) {
-						get_boot_part_info(dev_num, 1, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_RECOVERY, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:recovery: ext4");
 							else
 								strcpy(response + 4, "ext4");
 						}
-#endif
 					} else if (!strcmp(ptn->name, "system")) {
-						get_boot_part_info(dev_num, 2, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_SYSTEM, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:system: ext4");
@@ -1254,7 +1283,7 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 								strcpy(response + 4, "ext4");
 						}
 					} else if (!strcmp(ptn->name, "userdata")) {
-						get_boot_part_info(dev_num, 3, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_USERDATA, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:userdata: ext4");
@@ -1262,35 +1291,31 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 								strcpy(response + 4, "ext4");
 						}
 					} else if (!strcmp(ptn->name, "cache")) {
-						get_boot_part_info(dev_num, 4, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_CACHE, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:cache: ext4");
 							else
 								strcpy(response + 4, "ext4");
 						}
-#ifdef CONFIG_MISC
 					} else if (!strcmp(ptn->name, "misc")) {
-						get_boot_part_info(dev_num, 5, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_MISC, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:misc: ext4");
 							else
 								strcpy(response + 4, "ext4");
 						}
-#endif
-#ifdef CONFIG_BOOT
 					} else if (!strcmp(ptn->name, "boot")) {
-						get_boot_part_info(dev_num, 6, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_BOOT, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:boot: ext4");
 							else
 								strcpy(response + 4, "ext4");
 						}
-#endif
 					} else if (!strcmp(ptn->name, "oem")) {
-						get_boot_part_info(dev_num, 9, &start, &count, &pid);
+						get_boot_part_info(dev_num, PART_NUM_OEM, &start, &count, &pid);
 						if (pid == 0x83 || pid == 0xee) {
 							if (is_all)
 								strcpy(response + 4, "partition-type:oem: ext4");
@@ -1366,6 +1391,11 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 				ret = 0;
 				goto send_tx_status;
 			}
+			if (get_lock_state()) {
+				sprintf(response,"FAILcannot erase,locked");
+				ret = 0;
+				goto send_tx_status;
+			}
 
 			char start[32], length[32];
 			int status;
@@ -1384,96 +1414,17 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 #endif
 
 			if (OmPin == BOOT_MMCSD) {
-				// Temporary (but, simplest) implementation
-				char run_cmd[80];
-				status = 1;
-				if (!strcmp(ptn->name, "system"))
-				{
-					sprintf(run_cmd, "ext4format mmc 0:2");
-					status = run_command(run_cmd, 0);
-				}
-				else if (!strcmp(ptn->name, "userdata"))
-				{
-					sprintf(run_cmd, "ext4format mmc 0:3");
-					status = run_command(run_cmd, 0);
-				}
-				else if (!strcmp(ptn->name, "cache"))
-				{
-					sprintf(run_cmd, "ext4format mmc 0:4");
-					status = run_command(run_cmd, 0);
-				}
-#ifdef CONFIG_FAT
-				else if (!strcmp(ptn->name, "fat"))
-				{
-					sprintf(run_cmd, "fatformat mmc 0:1");
-					status = run_command(run_cmd, 0);
-				}
-#endif
-#ifdef CONFIG_KERNEL_RECOVERY_MODE
-				else if (!strcmp(ptn->name, "recovery"))
-				{
-					sprintf(run_cmd, "ext4format mmc 0:1");
-					status = run_command(run_cmd, 0);
-				}
-#endif
-#ifdef CONFIG_BOOT
-				else if (!strcmp(ptn->name, "boot"))
-				{
-					sprintf(run_cmd, "ext4format mmc 0:6");
-					status = run_command(run_cmd, 0);
-				}
-#endif
+
 			} else if(OmPin == BOOT_EMMC_4_4 || OmPin == BOOT_EMMC) {
-			#if 0
-				char run_cmd[80];
-				status = 1;
-				if (!strcmp(ptn->name, "system")) {
-					sprintf(run_cmd, "ext4format mmc 0:2");
-					status = run_command(run_cmd, 0);
-				} else if (!strcmp(ptn->name, "userdata")) {
-					sprintf(run_cmd, "ext4format mmc 0:3");
-					status = run_command(run_cmd, 0);
-				} else if (!strcmp(ptn->name, "cache")) {
-					sprintf(run_cmd, "ext4format mmc 0:4");
-					status = run_command(run_cmd, 0);
-#ifdef CONFIG_FAT
-				} else if (!strcmp(ptn->name, "fat")) {
-					sprintf(run_cmd, "fatformat mmc 0:1");
-					status = run_command(run_cmd, 0);
-#endif
-#ifdef CONFIG_KERNEL_RECOVERY_MODE
-				} else if (!strcmp(ptn->name, "recovery")) {
-					sprintf(run_cmd, "ext4format mmc 0:1");
-					status = run_command(run_cmd, 0);
-#endif
-#ifdef CONFIG_BOOT
-				} else if (!strcmp(ptn->name, "boot")) {
-					sprintf(run_cmd, "ext4format mmc 0:6");
-					status = run_command(run_cmd, 0);
-#endif
+				if (!strcmp(ptn->name, "system") ||
+					!strcmp(ptn->name, "oem") ||
+					!strcmp(ptn->name, "userdata") ||
+					!strcmp(ptn->name, "misc") ||
+					!strcmp(ptn->name, "cache")) {
+					status = erase_ptn_sdmmc(ptn);
+				} else {
+					status = 0;
 				}
-			#else
-				status = get_lock_state();
-			#endif
-			}
-//#else
-			else if(OmPin == BOOT_ONENAND) {
-#if defined(CFG_FASTBOOT_ONENANDBSP)
-				int argc_erase = 4;
-				/* do_nand and do_onenand do not check argv[0] */
-				char *argv_erase[5]  = { NULL, "erase",  NULL, NULL, NULL, };
-
-				argv_erase[2] = start;
-				argv_erase[3] = length;
-
-				sprintf(start, "0x%x", ptn->start);
-				sprintf(length, "0x%x", ptn->length);
-
-				if (ptn->length == 0)
-					argc_erase = 3;
-
-				status = CFG_FASTBOOT_FLASHCMD(NULL, 0, argc_erase, argv_erase);
-#endif
 			}
 
 			if (status)
@@ -1771,9 +1722,8 @@ static int rx_handler (const unsigned char *buffer, unsigned int buffer_size)
 					sprintf(response, "INFOErasing userdata and unlocking the device");
 					fastboot_tx_status(response, strlen(response), FASTBOOT_TX_SYNC);
 
-					//	run_command("ext4format mmc 0:3;ext4format mmc 0:4;", 0);
-					write_to_ptn_sdmmc(fastboot_flash_find_ptn("userdata"), 0, 0);
-					write_to_ptn_sdmmc(fastboot_flash_find_ptn("cache"), 0, 0);
+					erase_ptn_sdmmc(fastboot_flash_find_ptn("userdata"));
+					erase_ptn_sdmmc(fastboot_flash_find_ptn("cache"));
 
 					put_lock_state(0);
 					sprintf(response, "INFORun \"fastboot -w\" to make valid filesystem.");
@@ -2141,20 +2091,6 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
 	pcount++;
 
-	/* Kernel */
-	strcpy(ptable[pcount].name, "kernel");
-	ptable[pcount].start = 0;
-	ptable[pcount].length = 0;
-	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
-	pcount++;
-
-	/* Ramdisk */
-	strcpy(ptable[pcount].name, "ramdisk");
-	ptable[pcount].start = 0;
-	ptable[pcount].length = PART_SIZE_ROOTFS;
-	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
-	pcount++;
-
 #ifdef CONFIG_CHARGER_LOGO
 	strcpy(ptable[pcount].name, "charger");
 	ptable[pcount].start = 0;
@@ -2169,18 +2105,8 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MOVI_CMD;
 	pcount++;
 #endif
-	/* recovery */
-	get_boot_part_info(dev_num, 1, &start, &count, &pid);
-	if (pid != 0x83 && pid != 0xee)
-		goto part_type_error;
-	strcpy(ptable[pcount].name, "recovery");
-	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
-	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
-	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
-	pcount++;
-
 	/* System */
-	get_boot_part_info(dev_num, 2, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_SYSTEM, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "system");
@@ -2190,7 +2116,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* Data */
-	get_boot_part_info(dev_num, 3, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_USERDATA, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "userdata");
@@ -2200,7 +2126,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* Cache */
-	get_boot_part_info(dev_num, 4, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_CACHE, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "cache");
@@ -2210,7 +2136,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* Misc */
-	get_boot_part_info(dev_num, 5, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_MISC, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "misc");
@@ -2220,7 +2146,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* boot */
-	get_boot_part_info(dev_num, 6, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_BOOT, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "boot");
@@ -2229,18 +2155,28 @@ static int set_partition_table_sdmmc()
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
 	pcount++;
 
-	/* info */
-	get_boot_part_info(dev_num, 7, &start, &count, &pid);
+	/* recovery */
+	get_boot_part_info(dev_num, PART_NUM_RECOVERY, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
-	strcpy(ptable[pcount].name, "info");
+	strcpy(ptable[pcount].name, "recovery");
+	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
+	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
+	pcount++;
+
+	/* nvinfo */
+	get_boot_part_info(dev_num, PART_NUM_NVINFO, &start, &count, &pid);
+	if (pid != 0x83 && pid != 0xee)
+		goto part_type_error;
+	strcpy(ptable[pcount].name, "nvinfo");
 	ptable[pcount].start = start * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	ptable[pcount].length = count * CFG_FASTBOOT_SDMMC_BLOCKSIZE;
 	ptable[pcount].flags = FASTBOOT_PTENTRY_FLAGS_USE_MMC_CMD;
 	pcount++;
 
 	/* bootloader */
-	get_boot_part_info(dev_num, 8, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_BLOADER, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "bootloader");
@@ -2250,7 +2186,7 @@ static int set_partition_table_sdmmc()
 	pcount++;
 
 	/* oem */
-	get_boot_part_info(dev_num, 9, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_OEM, &start, &count, &pid);
 	if (pid != 0x83 && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "oem");
@@ -2261,7 +2197,7 @@ static int set_partition_table_sdmmc()
 
 #ifdef CONFIG_FAT
 	/* fat */
-	get_boot_part_info(dev_num, 1, &start, &count, &pid);
+	get_boot_part_info(dev_num, PART_NUM_FAT, &start, &count, &pid);
 	if (pid != 0xc && pid != 0xee)
 		goto part_type_error;
 	strcpy(ptable[pcount].name, "fat");
@@ -2286,11 +2222,14 @@ part_type_error:
 	return -1;
 }
 #endif
+void Lcd_copy_new_logo(void);
+
 int write_bootloader_img(unsigned char *buffer)
 {
 	char out[256] __attribute__ ((aligned(8)));
 
 	int i, ret=0;
+	int revert_to_old = 0;
 	struct fastboot_ptentry *ptn;
 	struct fastboot_bootldr_img_hdr tmp;
 	struct fastboot_bootldr_img_hdr *bldr_hdr = (struct fastboot_bootldr_img_hdr *) buffer;
@@ -2307,11 +2246,14 @@ int write_bootloader_img(unsigned char *buffer)
 		return 100;
 	}
 	/*
-		Name of u-boot partition appended by old mkblimg utility is "bootloader".
-		Rename it to "u-boot" for compatibility.
+		Name of u-boot partition appended by old (before KOI017) mkblimg utility
+		is "bootloader". Rename it to "u-boot" for compatibility.
 	*/
-	if (strcmp("bootloader", bldr_hdr->img_info[0].name) == 0)
+	if (strcmp("bootloader", bldr_hdr->img_info[0].name) == 0) {
+		// It seems that bootloader is going to be reverted to the old version
+		revert_to_old = 1;
 		strcpy(bldr_hdr->img_info[0].name, "u-boot");
+	}
 
 	for(i = 0; i< bldr_hdr->image_num; i++)
 	{
@@ -2338,13 +2280,17 @@ int write_bootloader_img(unsigned char *buffer)
 			break;
 		}
 	}
+	if (revert_to_old) {
+		Lcd_copy_new_logo();	// copy the bootlogo to the old location
+		erase_ptn_sdmmc(fastboot_flash_find_ptn("recovery"));
+	}
 
 	return ret;
 
 }
 
 
-int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
+int do_fastboot(cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 {
 	int ret = 1;
 	int check_timeout = 0;
@@ -2352,8 +2298,10 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	uint64_t timeout_ticks = 0;
 	long timeout_seconds = -1;
 	int continue_from_disconnect = 0;
+#if 0
 	struct fastboot_ptentry *ptn;
 	unsigned int addr, size;
+#endif
 /* checking boot mode before to set partition table	*/
 	switch(OmPin) {
 	#ifndef CFG_FASTBOOT_SDMMCBSP
@@ -2383,7 +2331,7 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 	if (set_partition_table())
 		return 1;
 #endif
-
+#if 0
 	if ((argc > 1) && (0 == strcmp(argv[1], "flash"))){
 		ptn = fastboot_flash_find_ptn(argv[2]);
 		if(ptn == NULL) {
@@ -2397,7 +2345,7 @@ int do_fastboot (cmd_tbl_t *cmdtp, int flag, int argc, char *argv[])
 		write_to_ptn_sdmmc(ptn, addr, size);
 		return 1;
 	}
-
+#endif
 	/* Time out */
 	if (2 == argc)
 	{
@@ -2830,6 +2778,7 @@ void AutoFirmwareUpdate(int model)
 		if (file_size) {
 			printf("oem size = %ld\n", file_size);
 			ptn = fastboot_flash_find_ptn("oem");
+			erase_ptn_sdmmc(ptn);
 			write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 		}
 	}
@@ -2855,6 +2804,7 @@ void AutoFirmwareUpdate(int model)
 	if (file_size) {
 		printf("system size = %ld\n", file_size);
 		ptn = fastboot_flash_find_ptn("system");
+		erase_ptn_sdmmc(ptn);
 		write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 	}
 
@@ -2863,6 +2813,7 @@ void AutoFirmwareUpdate(int model)
 	if (file_size) {
 		printf("userdata size = %ld\n", file_size);
 		ptn = fastboot_flash_find_ptn("userdata");
+		erase_ptn_sdmmc(ptn);
 		write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 	}
 
@@ -2871,6 +2822,7 @@ void AutoFirmwareUpdate(int model)
 	if (file_size) {
 		printf("cache size = %ld\n", file_size);
 		ptn = fastboot_flash_find_ptn("cache");
+		erase_ptn_sdmmc(ptn);
 		write_to_ptn_sdmmc(ptn, 0x40000000, file_size);
 	}
 }

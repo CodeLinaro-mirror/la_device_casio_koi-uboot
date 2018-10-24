@@ -164,7 +164,7 @@ int find_efi_part_name(block_dev_desc_t * dev_desc, const char *name)
 		if (!is_pte_valid(&gpt_pte[i]))
 			break;
 
-		if(!strncmp((print_efiname(&gpt_pte[i])), name, sizeof(name)))
+		if(!strncmp((print_efiname(&gpt_pte[i])), name, 16))
 		{
 
 			printf("Find match partition!%s:%s\n",print_efiname(&gpt_pte[i]),name);
